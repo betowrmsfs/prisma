@@ -472,6 +472,6 @@ if ($locId > 0) {
 
     </div>
   </div>
-</section>
+                    </section>
 
 <script src="<?= e(lstAsset('scripts/listar_documentos_armazenados.js')) ?>"></script>
