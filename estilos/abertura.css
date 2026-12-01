@@ -1,0 +1,571 @@
+/* ==========================================================
+   PRISMA - Abertura de Ocorrência Jurídica
+   Local: /prisma/estilos/abertura.css
+   ========================================================== */
+
+#jurAberturaRoot {
+    --prisma-navy: #33445f;
+    --prisma-navy-dark: #222d32;
+    --prisma-navy-deep: #0d213c;
+    --prisma-surface: #edf0f4;
+    --prisma-border: #dce3ec;
+    --prisma-text: #1e293b;
+    --prisma-muted: #64748b;
+    --prisma-gold: #D4A94F;
+    --prisma-gold-hover: #c4973f;
+    --bg-1: #2b3d59;
+    --bg-2: #132c4e;
+    --swoosh: #3b5984;
+    --ring: #5a7ca9;
+    --navy: #33445f;
+    --navy-2: #1a3861;
+    --ice: #edf0f4;
+    --sky: #dbeafe;
+    --line: #cbd5e1;
+    --muted: #64748b;
+    --fmb: 14px;
+    --prisma-backdrop-light: rgba(241, 245, 249, 0.72);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    color: var(--prisma-text);
+    position: relative;
+    z-index: 1;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 18px clamp(16px, 3vw, 32px) 28px;
+}
+
+#jurAberturaRoot,
+#jurAberturaRoot * {
+    box-sizing: border-box;
+}
+
+body.jur-abertura-standalone {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    color: #1e293b;
+    min-height: 100vh;
+    overflow-x: hidden;
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at 25% 15%, #2b3d59 0%, #1a3861 48%, #132c4e 100%) fixed;
+}
+
+.jur-swoosh {
+    position: fixed;
+    right: -4vw;
+    bottom: -6vh;
+    width: min(56vw, 520px);
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(90, 124, 169, 0.22) 0%, rgba(19, 44, 78, 0) 72%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+#jurAberturaRoot .jur-path-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: rgba(19, 44, 78, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+#jurAberturaRoot .jur-path-bar a {
+    color: var(--prisma-gold);
+    text-decoration: none;
+    font-weight: 700;
+}
+
+#jurAberturaRoot .jur-path-bar a:hover {
+    text-decoration: underline;
+}
+
+#jurAberturaRoot .jur-path-sep {
+    color: #94a3b8;
+}
+
+#jurAberturaRoot .btn-prisma {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    white-space: nowrap;
+}
+
+#jurAberturaRoot .btn-prisma-primary {
+    background: var(--prisma-gold);
+    color: #1e293b;
+    border-color: var(--prisma-gold);
+}
+
+#jurAberturaRoot .btn-prisma-primary:hover {
+    background: var(--prisma-gold-hover);
+    border-color: var(--prisma-gold-hover);
+    color: #1e293b;
+    box-shadow: 0 4px 12px rgba(212, 169, 79, 0.28);
+}
+
+#jurAberturaRoot .btn-prisma-primary:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+#jurAberturaRoot .btn-prisma-light {
+    background: #ffffff;
+    color: var(--prisma-navy);
+    border-color: #cbd5e1;
+}
+
+#jurAberturaRoot .btn-prisma-light:hover {
+    background: var(--prisma-surface);
+    color: #132c4e;
+}
+
+#jurAberturaRoot .jur-grid-main {
+    display: flex;
+    align-items: stretch;
+    gap: 20px;
+}
+
+#jurAberturaRoot .jur-form-col {
+    flex: 1;
+    min-width: 0;
+}
+
+#jurAberturaRoot .jur-foto-col {
+    width: 268px;
+    flex: none;
+    display: flex;
+}
+
+#jurAberturaRoot .jur-card {
+    background: var(--prisma-surface);
+    border: 1px solid var(--prisma-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 12px 28px rgba(10, 20, 45, 0.28);
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+#jurAberturaRoot .jur-card-header {
+    background: var(--prisma-navy);
+    color: #ffffff;
+    padding: 12px 16px;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#jurAberturaRoot .jur-card-header i {
+    color: var(--prisma-gold);
+    margin-right: 6px;
+}
+
+#jurAberturaRoot .jur-card-body {
+    padding: 18px;
+    flex: 1;
+}
+
+#jurAberturaRoot .jur-aviso {
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #78350f;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+#jurAberturaRoot .cols {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 14px;
+}
+
+#jurAberturaRoot .span2 {
+    grid-column: span 2;
+}
+
+#jurAberturaRoot .full {
+    grid-column: 1 / -1;
+}
+
+#jurAberturaRoot label.lbl {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+#jurAberturaRoot .field {
+    display: flex;
+    align-items: stretch;
+    margin-bottom: var(--fmb);
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#jurAberturaRoot .field:focus-within {
+    border-color: #5a7ca9;
+    box-shadow: 0 0 0 3px rgba(90, 124, 169, 0.2);
+}
+
+#jurAberturaRoot .field .ico {
+    width: 38px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    background: var(--prisma-navy);
+    color: #ffffff;
+    font-size: 13px;
+}
+
+#jurAberturaRoot .field input,
+#jurAberturaRoot .field select,
+#jurAberturaRoot .field textarea {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    padding: 8px 11px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--prisma-text);
+    background: transparent;
+}
+
+#jurAberturaRoot .field input,
+#jurAberturaRoot .field select {
+    height: 36px;
+}
+
+#jurAberturaRoot .field textarea {
+    resize: vertical;
+    min-height: 124px;
+    line-height: 1.45;
+}
+
+#jurAberturaRoot .field.ro {
+    background: #e2e8f0;
+}
+
+#jurAberturaRoot .field.ro input,
+#jurAberturaRoot .field.ro select {
+    color: #475569;
+    cursor: not-allowed;
+}
+
+#jurAberturaRoot .field input[type="text"],
+#jurAberturaRoot .field textarea,
+#jurAberturaRoot .field select,
+#jurAberturaRoot .results {
+    text-transform: uppercase;
+}
+
+#jurAberturaRoot .search {
+    position: relative;
+}
+
+#jurAberturaRoot .search .clear {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    border: 0;
+    border-left: 1px solid #cbd5e1;
+    background: #f1f5f9;
+    color: var(--prisma-navy);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+#jurAberturaRoot .search .clear:hover {
+    background: var(--prisma-navy);
+    color: #ffffff;
+}
+
+#jurAberturaRoot .search.has .field {
+    background: #eff6ff;
+    border-color: var(--prisma-navy);
+}
+
+#jurAberturaRoot .results {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% - var(--fmb) + 4px);
+    z-index: 40;
+    max-height: 260px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 16px 32px rgba(15, 23, 42, 0.25);
+}
+
+#jurAberturaRoot .results.open {
+    display: block;
+}
+
+#jurAberturaRoot .results button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 9px 12px;
+    border: 0;
+    border-bottom: 1px solid #edf0f4;
+    background: transparent;
+    color: var(--prisma-text);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+#jurAberturaRoot .results button:last-child {
+    border-bottom: 0;
+}
+
+#jurAberturaRoot .results button:hover,
+#jurAberturaRoot .results button.on {
+    background: #dbeafe;
+    color: #132c4e;
+}
+
+#jurAberturaRoot .results button small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--prisma-muted);
+}
+
+#jurAberturaRoot .results .vazio {
+    padding: 12px;
+    font-size: 12.5px;
+    color: var(--prisma-muted);
+}
+
+#jurAberturaRoot .sev {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: var(--fmb);
+}
+
+#jurAberturaRoot .sev label {
+    position: relative;
+    cursor: pointer;
+    margin: 0;
+}
+
+#jurAberturaRoot .sev input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#jurAberturaRoot .sev .box {
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#jurAberturaRoot .sev .box i {
+    color: var(--prisma-navy);
+}
+
+#jurAberturaRoot .sev label:hover .box {
+    background: #eff6ff;
+    border-color: #5a7ca9;
+}
+
+#jurAberturaRoot .sev input:checked + .box {
+    background: var(--prisma-navy);
+    border-color: var(--prisma-navy);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(51, 68, 95, 0.25);
+}
+
+#jurAberturaRoot .sev input:checked + .box i {
+    color: var(--prisma-gold);
+}
+
+#jurAberturaRoot .jur-foto-card-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex: 1;
+}
+
+#jurAberturaRoot .jur-foto-frame {
+    padding: 3px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--prisma-gold), transparent 72%);
+}
+
+#jurAberturaRoot .foto {
+    width: 176px;
+    height: 176px;
+    border-radius: 11px;
+    background: #ffffff;
+    border: 1px solid #dce3ec;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    color: var(--prisma-navy);
+    font-size: 52px;
+}
+
+#jurAberturaRoot .foto img {
+    display: none;
+    width: 176px;
+    height: 176px;
+    object-fit: cover;
+    object-position: center top;
+}
+
+#jurAberturaRoot .foto.has-img img {
+    display: block;
+}
+
+#jurAberturaRoot .foto.has-img i {
+    display: none;
+}
+
+#jurAberturaRoot .jur-foto-legenda {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--prisma-muted);
+    text-align: center;
+    word-break: break-word;
+}
+
+#jurAberturaRoot .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid #dce3ec;
+}
+
+.swal2-container.swal-fil-container {
+    background: rgba(241, 245, 249, 0.72) !important;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.swal-fil-popup {
+    background: #132c4e !important;
+    color: #f1f5f9 !important;
+    border-radius: 12px !important;
+    padding: 22px 24px !important;
+    max-width: 460px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 30px 70px rgba(15, 23, 42, 0.35), 0 0 0 6px rgba(255, 255, 255, 0.6) !important;
+}
+
+.swal-fil-titulo {
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    color: #f1f5f9 !important;
+}
+
+.swal-fil-html {
+    font-size: 13.5px !important;
+    color: #e2e8f0 !important;
+}
+
+.swal-fil-btn {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid #D4A94F;
+    background: #D4A94F;
+    color: #1e293b;
+    cursor: pointer;
+}
+
+.swal-fil-btn:hover {
+    background: #c4973f;
+    border-color: #c4973f;
+}
+
+.swal2-cancel.swal-fil-btn {
+    background: transparent;
+    color: #e2e8f0;
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+@media (max-width: 1180px) {
+    #jurAberturaRoot .cols {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 820px) {
+    #jurAberturaRoot .jur-grid-main {
+        flex-direction: column;
+    }
+
+    #jurAberturaRoot .jur-foto-col {
+        width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    #jurAberturaRoot .cols {
+        grid-template-columns: 1fr;
+    }
+
+    #jurAberturaRoot .span2 {
+        grid-column: 1 / -1;
+    }
+
+    #jurAberturaRoot .sev {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+

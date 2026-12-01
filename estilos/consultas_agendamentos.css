@@ -1,0 +1,294 @@
+/* Barra de caminho (breadcrumb) idêntica à tela de Andamento */
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+.prisma-caminho-bar a {
+  color: var(--gold, #d4a94f);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Barra superior: Título à esquerda; Pesquisa, Data, Turno e botões na mesma linha */
+.con-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.con-toolbar-titulo {
+  min-width: 180px;
+}
+.con-toolbar-controles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.con-filtro-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.con-busca-campo {
+  width: 230px;
+  min-width: 170px;
+  flex: 0 0 auto;
+  height: 36px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-800);
+  color: var(--text-500);
+}
+.con-busca-campo:focus-within,
+.con-data-campo:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+}
+.con-busca-campo input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.con-busca-campo input::placeholder {
+  color: var(--text-600);
+}
+
+/* Campo de data no mesmo padrão visual dos demais filtros */
+.con-data-campo {
+  width: 160px;
+  min-width: 150px;
+  flex: 0 0 auto;
+  height: 36px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-800);
+  color: var(--text-500);
+}
+.con-data-campo input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  color-scheme: inherit;
+}
+
+.con-filtro-select {
+  height: 36px;
+  width: 140px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-800);
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.con-filtro-select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+}
+.con-filtro-form .btn-primary,
+.con-filtro-form .alunos-limpar {
+  height: 36px;
+  min-width: 118px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.con-total {
+  font-size: 12.5px;
+  color: var(--text-500);
+  margin-bottom: 12px;
+}
+
+/* Grade: 4 cards por linha, todos os resultados na mesma página */
+#gridConsultas {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1200px) {
+  #gridConsultas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  #gridConsultas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Topo do card (barra azul #33445f igual ao card de Alunos) */
+.con-card-topo {
+  width: calc(100% + 28px);
+  margin: 0 -14px 6px;
+  padding: 9px 14px;
+  background: #33445f;
+  border-bottom: 1px solid #222d32;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.con-data-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+  letter-spacing: 0.03em;
+}
+.con-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 0.5px solid rgba(255, 255, 255, 0.28);
+}
+
+/* Foto do usuário que agendou: círculo de 70px, 100% arredondado */
+.con-avatar-bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 6px auto 4px;
+}
+.con-avatar {
+  width: 70px;
+  height: 70px;
+  min-width: 70px;
+  border-radius: 100%;
+  object-fit: cover;
+  background: #edf0f4;
+  border: 2px solid var(--gold, #d4a94f);
+  display: block;
+}
+.con-aula-info {
+  font-size: 12px;
+  font-weight: 600;
+  color: #33445f;
+  text-align: center;
+}
+
+.con-detalhes {
+  list-style: none;
+  padding: 0;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #4b5563;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.con-detalhes strong {
+  color: #33445f;
+  font-weight: 600;
+}
+.con-detalhes a {
+  color: #2563eb;
+  text-decoration: underline;
+  word-break: break-all;
+}
+.con-por {
+  font-size: 11px;
+  color: var(--text-500);
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* Atualização contínua sem escurecer nem piscar a tela */
+#areaResultadosConsultas {
+  min-height: 120px;
+}
+#areaResultadosConsultas.is-atualizando {
+  opacity: 1;
+  transition: none;
+}
+
+@media (max-width: 980px) {
+  .con-toolbar-controles {
+    margin-left: 0;
+    width: 100%;
+  }
+  .con-busca-campo {
+    flex: 1;
+    width: auto;
+  }
+}
+
+@media print {
+  .prisma-caminho-bar,
+  .con-toolbar-controles {
+    display: none !important;
+  }
+  #areaResultadosConsultas.is-atualizando {
+    opacity: 1 !important;
+  }
+}

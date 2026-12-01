@@ -1,0 +1,387 @@
+/* ==========================================================================
+   PRISMA - Listar Documentos Armazenados
+   Caminho: /prisma/estilos/listar_documentos_armazenados.css
+   ========================================================================== */
+
+/* Barra de caminho (breadcrumb) idêntica ao padrão PRISMA */
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.prisma-caminho-bar a {
+  color: var(--gold, #d4a94f);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Área principal (ocupa toda a largura disponível) */
+.ldoc-principal {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.ldoc-cabecalho {
+  margin-bottom: 18px;
+}
+
+.ldoc-carregando {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+/* Formulário de filtros */
+.ldoc-filtros {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-800);
+}
+
+.ldoc-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+}
+
+.ldoc-campo-busca {
+  flex: 1.6 1 260px;
+}
+
+.ldoc-rotulo {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-200);
+}
+
+.ldoc-busca {
+  height: 38px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-700, #132c4e);
+  color: var(--text-500);
+}
+
+.ldoc-busca:focus-within,
+.ldoc-select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+  outline: none;
+}
+
+.ldoc-busca input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.ldoc-busca input::placeholder {
+  color: var(--text-600);
+}
+
+.ldoc-select {
+  width: 100%;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ldoc-select option {
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100);
+}
+
+/* Botões do formulário */
+.ldoc-acoes-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ldoc-btn {
+  height: 38px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ldoc-btn-primario {
+  border: 0.5px solid var(--gold);
+  background: var(--gold);
+  color: #0b1b33;
+  font-weight: 600;
+}
+
+.ldoc-btn-primario:hover {
+  box-shadow: 0 6px 16px rgba(212, 169, 79, 0.3);
+}
+
+.ldoc-btn-secundario {
+  border: 0.5px solid var(--gold);
+  background: linear-gradient(135deg, #132c4e 0%, #33445f 100%);
+  color: var(--gold);
+}
+
+.ldoc-btn-secundario:hover {
+  background: var(--gold);
+  color: #0b1b33;
+}
+
+.ldoc-btn-ghost {
+  border: 0.5px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-300);
+}
+
+.ldoc-btn-ghost:hover {
+  color: var(--text-100);
+  border-color: var(--text-600);
+  background: var(--bg-600);
+}
+
+/* Resumo, estados e listagem */
+.ldoc-resumo {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  color: var(--text-400);
+}
+
+.ldoc-resumo strong {
+  color: var(--gold);
+}
+
+.ldoc-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-500);
+}
+
+.ldoc-estado i {
+  font-size: 22px;
+  color: var(--gold);
+}
+
+.ldoc-estado.erro,
+.ldoc-estado.erro i {
+  color: #f87171;
+}
+
+/* Nível 1: aluno */
+.ldoc-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ldoc-aluno {
+  border: 0.5px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  overflow: hidden;
+}
+
+.ldoc-aluno-cab {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: #33445f;
+  border-bottom: 1px solid #222d32;
+}
+
+.ldoc-codigo {
+  min-width: 80px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.ldoc-nome {
+  flex: 1;
+  min-width: 180px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.ldoc-qtd {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bg-900, #0b1b33);
+  background: var(--gold);
+  padding: 3px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Nível 2: documentos do aluno */
+.ldoc-docs {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.ldoc-doc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px 9px 34px;
+  border-top: 0.5px dashed var(--line-strong);
+}
+
+.ldoc-doc:first-child {
+  border-top: none;
+}
+
+.ldoc-doc::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.ldoc-doc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ldoc-doc-info strong {
+  font-size: 13px;
+  color: var(--text-100);
+}
+
+.ldoc-doc-info span {
+  font-size: 12px;
+  color: var(--text-400);
+}
+
+.ldoc-doc-info em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--text-500);
+  word-break: break-all;
+}
+
+.ldoc-ver {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 0.5px solid var(--gold);
+  color: var(--gold);
+  font-size: 17px;
+  background: linear-gradient(135deg, #132c4e 0%, #33445f 100%);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ldoc-ver:hover {
+  background: var(--gold);
+  color: #0b1b33;
+}
+
+/* Paginação */
+.ldoc-paginacao {
+  margin-top: 18px;
+}
+
+/* Responsivo */
+@media (max-width: 640px) {
+  .ldoc-campo,
+  .ldoc-campo-busca {
+    flex: 1 1 100%;
+  }
+  .ldoc-acoes-form {
+    width: 100%;
+  }
+  .ldoc-nome {
+    min-width: 0;
+  }
+}

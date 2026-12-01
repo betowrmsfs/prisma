@@ -1,0 +1,460 @@
+/* ==========================================================================
+   PRISMA - Estilos de Consulta de Documentos
+   Caminho: /prisma/estilos/consultar_documentos.css
+   ========================================================================== */
+
+/* Barra de caminho (breadcrumb) idêntica ao padrão PRISMA */
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.prisma-caminho-bar a {
+  color: var(--gold, #d4a94f);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Cabeçalho e blocos (ocupa toda a largura disponível) */
+.cons-card-principal {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.cons-cabecalho {
+  margin-bottom: 18px;
+}
+
+.cons-bloco {
+  border: 0.5px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 16px;
+  background: var(--bg-800);
+  min-width: 0;
+}
+
+.cons-titulo-bloco {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-100);
+}
+
+.cons-titulo-bloco i {
+  color: var(--gold);
+}
+
+.cons-titulo-docs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cons-titulo-docs .cons-titulo-bloco {
+  margin-bottom: 14px;
+}
+
+.cons-acoes-topo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.cons-contagem {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bg-900, #0b1b33);
+  background: var(--gold);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+/* Botão Imprimir todos */
+.cons-btn-imprimir-todos {
+  height: 34px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  border: 0.5px solid var(--gold);
+  background: linear-gradient(135deg, #132c4e 0%, #33445f 100%);
+  color: var(--gold);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cons-btn-imprimir-todos[hidden] {
+  display: none;
+}
+
+.cons-btn-imprimir-todos:hover,
+.cons-btn-imprimir-todos:focus-visible {
+  transform: translateY(-1px);
+  background: var(--gold);
+  color: #0b1b33;
+  box-shadow: 0 8px 18px rgba(212, 169, 79, 0.3);
+  outline: none;
+}
+
+/* Pesquisa de aluno */
+.cons-busca-campo {
+  height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-700, #132c4e);
+  color: var(--text-500);
+  width: 100%;
+}
+
+.cons-busca-campo:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+}
+
+.cons-input-busca {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.cons-input-busca::placeholder {
+  color: var(--text-600);
+}
+
+.cons-resultado-lista {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.cons-item-aluno {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cons-item-aluno:hover {
+  border-color: var(--gold);
+  background: rgba(212, 169, 79, 0.08);
+}
+
+.cons-item-codigo {
+  flex-shrink: 0;
+  min-width: 70px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.cons-item-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cons-vazio {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-500);
+}
+
+/* Aluno selecionado */
+.cons-aluno-selecionado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(212, 169, 79, 0.1);
+  border: 0.5px solid var(--gold);
+}
+
+.cons-aluno-rotulo {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--text-500);
+  margin-bottom: 2px;
+}
+
+.cons-aluno-selecionado strong {
+  font-size: 14px;
+  color: var(--text-100);
+}
+
+/* Estados (carregando, vazio, erro) */
+.cons-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-500);
+}
+
+.cons-estado i {
+  font-size: 22px;
+  color: var(--gold);
+}
+
+.cons-estado-erro i {
+  color: #f87171;
+}
+
+.cons-diagnostico {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-600);
+  word-break: break-word;
+}
+
+/* Grade de cards: 3 por linha */
+.cons-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cons-grid:empty {
+  display: none;
+}
+
+.cons-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-800);
+  border: 0.5px solid var(--line-strong);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cons-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 12px 26px rgba(212, 169, 79, 0.16);
+}
+
+/* Topo do card (barra azul padrão PRISMA) */
+.cons-card-topo {
+  padding: 9px 14px;
+  background: #33445f;
+  border-bottom: 1px solid #222d32;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cons-id {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.cons-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(212, 169, 79, 0.18);
+  color: #ffffff;
+  border: 0.5px solid var(--gold);
+  white-space: nowrap;
+}
+
+.cons-tag i {
+  color: var(--gold);
+}
+
+/* Corpo do card: conteúdo centralizado */
+.cons-corpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 16px 14px;
+}
+
+.cons-documento {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.cons-linha {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-300);
+  word-break: break-word;
+}
+
+.cons-linha i {
+  color: var(--gold);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.cons-arquivo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 0.5px dashed var(--line-strong);
+  font-size: 11px;
+  color: var(--text-500);
+  word-break: break-all;
+  text-align: left;
+}
+
+.cons-arquivo i {
+  color: var(--gold);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* Ações do card: visualizar e imprimir */
+.cons-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding-top: 6px;
+}
+
+.cons-acao-btn {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 0.5px solid var(--gold);
+  background: linear-gradient(135deg, #132c4e 0%, #33445f 100%);
+  color: var(--gold);
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cons-acao-btn:hover,
+.cons-acao-btn:focus-visible {
+  transform: translateY(-1px);
+  background: var(--gold);
+  color: #0b1b33;
+  box-shadow: 0 8px 18px rgba(212, 169, 79, 0.3);
+  outline: none;
+}
+
+/* Paginação: espaçamento sobre a classe paginacao-alunos (alunos.css) */
+.cons-paginacao {
+  margin-top: 18px;
+}
+
+.cons-paginacao:empty {
+  display: none;
+}
+
+/* Responsivo: em telas pequenas, 1 card por linha */
+@media (max-width: 640px) {
+  .cons-grid {
+    grid-template-columns: 1fr;
+  }
+  .cons-aluno-selecionado {
+    align-items: flex-start;
+  }
+}
