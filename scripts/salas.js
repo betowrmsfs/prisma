@@ -91,13 +91,19 @@
 
   function avisar(icone, titulo, texto) {
     return new Promise(function (resolve) {
+      /* Sucesso agora aparece como toast, no padrão do feriados */
+      if (icone === 'success') {
+        mostrarToast(titulo, texto);
+        resolve();
+        return;
+      }
+
       if (window.Swal) {
         var config = Object.assign({}, ALERTA_BASE, {
           icon: icone,
           title: titulo,
           html: '<p class="swal-fil-intro swal-fil-intro-unica">' + escaparHtml(String(texto || '')) + '</p>',
-          timer: icone === 'success' ? 1600 : undefined,
-          showConfirmButton: icone !== 'success'
+          showConfirmButton: true
         });
         Swal.fire(config).then(resolve);
       } else {
@@ -134,10 +140,8 @@
     var fTitulo = flashEl.dataset.titulo;
     var fTexto  = flashEl.dataset.texto;
 
-    if (fTipo === 'toast') {
+    if (fTipo === 'toast' || fTipo === 'excluido') {
       mostrarToast(fTitulo, fTexto);
-    } else if (fTipo === 'excluido') {
-      avisar('success', fTitulo, fTexto);
     } else if (fTipo === 'erro') {
       avisar('error', fTitulo, fTexto);
     }
