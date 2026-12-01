@@ -1,0 +1,175 @@
+/* ==========================================================
+   PRISMA - Estilos dos gráficos SVG (charts.js)
+   Local: /prisma/estilos/graficos.css
+   Usa as variáveis de cor (:root) definidas em dash.css.
+   As regras aqui sobrepõem os atributos de cor do SVG gerado pelo charts.js.
+   ========================================================== */
+
+/* Contêiner do gráfico: define as variáveis que o charts.js usa */
+.dash-chart {
+  position: relative;
+  width: 100%;
+  margin-top: 8px;
+  user-select: none;
+  --accent: var(--gold, #d4a94f);
+  --err: #f87171;
+  --fg: var(--text-100, #f1f5f9);
+  --fg-mute: var(--text-500, #7b8ba5);
+  --fg-faint: var(--text-600, #4b5b75);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.dash-chart .chart {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* Linhas de grade horizontais */
+.dash-chart .chart-grid {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+}
+
+/* Valores do eixo e rótulos das semanas */
+.dash-chart .chart-axis {
+  fill: var(--text-500, #7b8ba5);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+/* Degradê sob a linha: topo dourado, base transparente */
+.dash-chart stop:first-child {
+  stop-color: var(--gold, #d4a94f);
+  stop-opacity: 0.32;
+}
+.dash-chart stop:last-child {
+  stop-color: var(--gold, #d4a94f);
+  stop-opacity: 0;
+}
+
+/* Linha principal */
+.dash-chart .chart-line {
+  fill: none;
+  stroke: var(--gold, #d4a94f);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Linha desenhada da esquerda para a direita ao carregar */
+.dash-chart .chart-line--draw {
+  stroke-dasharray: var(--len, 1000);
+  stroke-dashoffset: var(--len, 1000);
+  animation: dash-desenhar-linha 1.4s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+}
+
+@keyframes dash-desenhar-linha {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Área sob a linha surge suavemente */
+.dash-chart .chart-area--fade {
+  animation: dash-surgir-area 0.9s ease 0.3s both;
+}
+
+@keyframes dash-surgir-area {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Linha vertical e ponto de destaque: aparecem ao passar o mouse */
+.dash-chart .chart-cross {
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.dash-chart .chart-dot {
+  fill: var(--gold, #d4a94f);
+  stroke: var(--bg-700, #132c4e);
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.dash-chart:hover .chart-cross,
+.dash-chart:hover .chart-dot {
+  opacity: 1;
+}
+
+/* Balão com o valor do ponto sob o mouse */
+.dash-chart .chart-tip {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 14px));
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--bg-600, #1b3a63);
+  color: var(--text-100, #f1f5f9);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.dash-chart:hover .chart-tip {
+  opacity: 1;
+}
+
+.dash-chart .chart-tip .muted {
+  color: var(--text-500, #7b8ba5);
+}
+
+.dash-chart .chart-tip b {
+  margin-left: 4px;
+  color: var(--gold, #d4a94f);
+  font-weight: 600;
+}
+
+/* Barras (gráfico de barras, se usado em outra tela) */
+.dash-chart .chart-bar {
+  fill: var(--gold, #d4a94f);
+  transition: opacity 0.2s ease;
+}
+
+.dash-chart .chart-bar--quiet {
+  fill: rgba(91, 139, 196, 0.35);
+}
+
+/* Gráfico de anel (distribuição) */
+.dash-chart .ring-track {
+  fill: none;
+  stroke: var(--bg-600, #1b3a63);
+  stroke-width: 14;
+}
+
+.dash-chart .ring-seg {
+  fill: none;
+  stroke-width: 14;
+}
+
+.dash-chart .ring-center {
+  fill: var(--text-100, #f1f5f9);
+}
+
+/* Responsivo: o balão não sai da área do gráfico em telas pequenas */
+@media (max-width: 560px) {
+  .dash-chart .chart-tip {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-chart .chart-line--draw,
+  .dash-chart .chart-area--fade {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,0 +1,513 @@
+/* Barra de caminho (breadcrumb) idêntica ao padrão PRISMA */
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.prisma-caminho-bar a {
+  color: var(--gold, #d4a94f);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Barra superior: título + grade de filtros ocupando toda a largura */
+.dias-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-bottom: 18px;
+  width: 100%;
+}
+
+.dias-toolbar-titulo {
+  min-width: 0;
+}
+
+.dias-toolbar-controles {
+  width: 100%;
+  margin-left: 0;
+}
+
+.dias-filtro-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px 12px;
+  margin: 0;
+  width: 100%;
+}
+
+.dias-select-campo {
+  height: 38px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-800);
+  color: var(--text-500);
+  margin: 0;
+}
+
+.dias-select-campo:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+}
+
+.dias-select-campo select {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+.dias-select-campo select option {
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100);
+}
+
+.dias-filtro-form .alunos-limpar {
+  height: 38px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 14px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Grade: 4 cards por linha em telas largas */
+.alunos-grid.dias-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Card agrupado por sala / período / disciplina */
+.aluno-card.dias-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  text-align: left;
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  min-width: 0;
+}
+
+.dias-card-topo {
+  width: calc(100% + 28px);
+  margin: -14px -14px 10px;
+  padding: 9px 14px;
+  background: #33445f;
+  border-bottom: 1px solid #222d32;
+  border-top-left-radius: 9px;
+  border-top-right-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.dias-sala-titulo {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dias-periodo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 0.5px solid rgba(255, 255, 255, 0.28);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dias-disciplina-box {
+  background: #f8fafc;
+  border-left: 3px solid #33445f;
+  border-radius: 4px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.35;
+}
+
+.dias-disciplina-box strong {
+  display: block;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.dias-disciplina-sub {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.dias-lista-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.dias-lista-container {
+  max-height: 190px;
+  overflow-y: auto;
+  padding-right: 4px;
+  flex: 1 1 auto;
+}
+
+.dias-item-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px dashed #e2e8f0;
+  font-size: 12px;
+  color: #1e293b;
+}
+
+.dias-item-linha:last-child {
+  border-bottom: none;
+}
+
+.dias-item-linha.is-feriado {
+  background-color: #fef2f2;
+  border-radius: 5px;
+  color: #991b1b;
+  margin-bottom: 3px;
+}
+
+.dias-item-data {
+  font-weight: 700;
+  color: inherit;
+}
+
+.dias-item-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: #33445f;
+  color: #ffffff;
+}
+
+.dias-item-linha.is-inativo {
+  opacity: 0.6;
+}
+
+.dias-item-sub {
+  font-size: 10.5px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.dias-item-linha.is-feriado .dias-item-sub {
+  color: #b91c1c;
+}
+
+.dias-btn-excluir-item {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 0.5px solid rgba(51, 68, 95, 0.2);
+  background: transparent;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dias-btn-excluir-item:hover {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: rgba(185, 28, 28, 0.35);
+}
+
+.dias-vazio-lista {
+  font-size: 12px;
+  color: #64748b;
+  text-align: center;
+  padding: 16px 8px;
+}
+
+.dias-card-rodape {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dias-contadores {
+  font-size: 11px;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.dias-btn-inserir {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 0.5px solid #33445f;
+  background: #f1f5f9;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dias-btn-inserir:hover {
+  background: #33445f;
+  color: #ffffff;
+}
+
+.dias-modal-select {
+  cursor: pointer;
+}
+
+/* Atualização silenciosa sem piscar */
+#areaResultadosDias.is-atualizando {
+  opacity: 0.68;
+  transition: opacity 0.14s ease;
+  pointer-events: none;
+}
+
+/* Toast elegante (padrão PRISMA / Ações Tomadas) */
+.aluno-toast-area {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.aluno-toast {
+  position: relative;
+  overflow: hidden;
+  width: 320px;
+  max-width: calc(100vw - 44px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 18px 18px;
+  border-radius: 14px;
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100, #f1f5f9);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.12));
+  border-left: 4px solid var(--gold, #d4a94f);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.32), 0 0 0 1px rgba(212, 169, 79, 0.12);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: aluno-toast-entrada 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.aluno-toast.is-saindo {
+  animation: aluno-toast-saida 0.35s ease-in both;
+}
+
+.aluno-toast-icone {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #34d399, #059669);
+  color: #ffffff;
+  font-size: 22px;
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+  animation: aluno-toast-icone 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both;
+}
+
+.aluno-toast-icone::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid rgba(16, 185, 129, 0.45);
+  animation: aluno-toast-pulso 1.8s ease-out 0.6s infinite;
+}
+
+.aluno-toast-corpo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aluno-toast-titulo {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--gold, #d4a94f);
+}
+
+.aluno-toast-texto {
+  font-size: 13px;
+  color: var(--text-200, #e2e8f0);
+  line-height: 1.35;
+}
+
+.aluno-toast-barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(212, 169, 79, 0.15);
+}
+
+.aluno-toast-progresso {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--gold, #d4a94f), #f5d98a);
+  animation: aluno-toast-progresso linear both;
+}
+
+@keyframes aluno-toast-entrada {
+  0%   { opacity: 0; transform: translateX(48px) scale(0.94); }
+  60%  { opacity: 1; transform: translateX(-6px) scale(1.01); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes aluno-toast-saida {
+  to { opacity: 0; transform: translateX(48px) scale(0.96); }
+}
+
+@keyframes aluno-toast-icone {
+  0%   { transform: scale(0) rotate(-40deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes aluno-toast-pulso {
+  0%   { transform: scale(0.9); opacity: 0.9; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+@keyframes aluno-toast-progresso {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aluno-toast,
+  .aluno-toast.is-saindo,
+  .aluno-toast-icone,
+  .aluno-toast-icone::after,
+  .aluno-toast-progresso {
+    animation: none !important;
+  }
+}
+
+/* Responsivo */
+@media (max-width: 1280px) {
+  .alunos-grid.dias-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .dias-filtro-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .alunos-grid.dias-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .dias-filtro-form {
+    grid-template-columns: 1fr;
+  }
+  .alunos-grid.dias-grid {
+    grid-template-columns: 1fr;
+  }
+}

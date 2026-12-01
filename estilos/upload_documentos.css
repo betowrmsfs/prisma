@@ -1,0 +1,712 @@
+/* ==========================================================================
+   PRISMA - Estilos de Upload de Documentos
+   Caminho: /prisma/estilos/upload_documentos.css
+   ========================================================================== */
+
+/* Barra de caminho (breadcrumb) idêntica ao padrão PRISMA */
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.prisma-caminho-bar a {
+  color: var(--gold, #d4a94f);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Cabeçalho do formulário */
+.upl-card {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.upl-cabecalho {
+  margin-bottom: 18px;
+}
+
+/* Blocos do formulário */
+.upl-bloco {
+  border: 0.5px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 16px;
+  background: var(--bg-800);
+  min-width: 0;
+}
+
+.upl-titulo-bloco {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-100);
+}
+
+.upl-titulo-bloco i {
+  color: var(--gold);
+}
+
+.upl-bloqueado {
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+.upl-bloco:disabled,
+fieldset.upl-bloco:disabled {
+  opacity: 0.55;
+}
+
+fieldset.upl-bloco:not(:disabled) {
+  opacity: 1;
+}
+
+/* Busca de aluno */
+.upl-busca-campo {
+  height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-700, #132c4e);
+  color: var(--text-500);
+  width: 100%;
+}
+
+.upl-busca-campo:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+}
+
+.upl-input-busca {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.upl-input-busca::placeholder {
+  color: var(--text-600);
+}
+
+.upl-resultado-lista {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.upl-item-aluno {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.upl-item-aluno:hover {
+  border-color: var(--gold);
+  background: rgba(212, 169, 79, 0.08);
+}
+
+.upl-item-codigo {
+  flex-shrink: 0;
+  min-width: 70px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.upl-item-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upl-vazio {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-500);
+}
+
+/* Aluno selecionado */
+.upl-aluno-selecionado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(212, 169, 79, 0.1);
+  border: 0.5px solid var(--gold);
+}
+
+.upl-aluno-rotulo {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--text-500);
+  margin-bottom: 2px;
+}
+
+.upl-aluno-selecionado strong {
+  font-size: 14px;
+  color: var(--text-100);
+}
+
+.upl-aluno-acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Badge com o total de documentos do aluno */
+.upl-badge-docs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border-radius: 999px;
+  border: 0.5px solid var(--gold);
+  background: linear-gradient(135deg, #132c4e 0%, #33445f 100%);
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.upl-badge-docs[hidden] {
+  display: none;
+}
+
+.upl-badge-docs i {
+  color: var(--gold);
+  font-size: 16px;
+}
+
+.upl-badge-docs:hover,
+.upl-badge-docs:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(212, 169, 79, 0.25);
+  outline: none;
+}
+
+.upl-badge-total {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold);
+  color: #0b1b33;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Grade de campos */
+.upl-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.upl-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  position: relative;
+}
+
+.upl-campo label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-200);
+}
+
+.upl-input {
+  width: 100%;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+select.upl-input {
+  cursor: pointer;
+}
+
+.upl-input::placeholder {
+  color: var(--text-600);
+}
+
+.upl-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+}
+
+.upl-input:disabled {
+  cursor: not-allowed;
+}
+
+/* Sugestões de pasta */
+.upl-sugestoes {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--gold);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+}
+
+.upl-item-pasta {
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.upl-item-pasta:hover,
+.upl-item-pasta:focus {
+  background: rgba(212, 169, 79, 0.14);
+  outline: none;
+}
+
+/* Arquivo */
+.upl-campo-arquivo {
+  margin-top: 4px;
+}
+
+.upl-arquivo-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.upl-botao-arquivo {
+  align-self: flex-start;
+  height: 38px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+fieldset:disabled .upl-botao-arquivo {
+  pointer-events: none;
+}
+
+.upl-arquivo-texto {
+  font-size: 12.5px;
+  color: var(--text-500);
+  word-break: break-all;
+}
+
+/* Rodapé de ações */
+.upl-rodape {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.upl-rodape button {
+  height: 38px;
+  min-width: 118px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.upl-rodape button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Modal de documentos cadastrados (azul e dourado)
+   ========================================================================== */
+.upl-modal-docs {
+  z-index: 1060;
+}
+
+.upl-modal-dialog {
+  width: 100%;
+  max-width: 680px;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-700, #132c4e);
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 169, 79, 0.15);
+  overflow: hidden;
+  outline: none;
+}
+
+.upl-modal-head {
+  background: linear-gradient(135deg, #132c4e 0%, #33445f 100%);
+  border-bottom: 1px solid var(--gold);
+}
+
+.upl-modal-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.upl-modal-head h3 i {
+  font-size: 19px;
+  color: var(--gold);
+}
+
+.upl-modal-body {
+  flex: 1;
+  padding: 16px 18px;
+  overflow-y: auto;
+  max-height: 64vh;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+}
+
+.upl-modal-aluno {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-100);
+}
+
+.upl-modal-contagem {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bg-900, #0b1b33);
+  background: var(--gold);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.upl-doc-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--bg-800);
+  border: 0.5px solid var(--line-strong);
+  border-left: 3px solid var(--gold);
+}
+
+.upl-doc-item:last-child {
+  margin-bottom: 0;
+}
+
+.upl-doc-titulo {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.upl-doc-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--text-300);
+}
+
+.upl-doc-linha span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.upl-doc-linha i {
+  color: var(--gold);
+  font-size: 14px;
+}
+
+.upl-doc-arquivo {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-500);
+  word-break: break-all;
+}
+
+.upl-doc-arquivo i {
+  color: var(--gold);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.upl-modal-vazio {
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-500);
+}
+
+.upl-modal-vazio i {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 28px;
+  color: var(--gold);
+}
+
+.upl-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 18px;
+  background: var(--bg-800);
+  border-top: 1px solid var(--gold);
+}
+
+/* Toast elegante (idêntico ao padrão PRISMA / tipo_documentos) */
+.aluno-toast-area {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.aluno-toast {
+  position: relative;
+  overflow: hidden;
+  width: 320px;
+  max-width: calc(100vw - 44px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 18px 18px;
+  border-radius: 14px;
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100, #f1f5f9);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.12));
+  border-left: 4px solid var(--gold, #d4a94f);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.32), 0 0 0 1px rgba(212, 169, 79, 0.12);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: aluno-toast-entrada 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.aluno-toast.is-saindo {
+  animation: aluno-toast-saida 0.35s ease-in both;
+}
+
+.aluno-toast-icone {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #34d399, #059669);
+  color: #ffffff;
+  font-size: 22px;
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+  animation: aluno-toast-icone 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both;
+}
+
+.aluno-toast-icone::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid rgba(16, 185, 129, 0.45);
+  animation: aluno-toast-pulso 1.8s ease-out 0.6s infinite;
+}
+
+.aluno-toast-corpo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aluno-toast-titulo {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--gold, #d4a94f);
+}
+
+.aluno-toast-texto {
+  font-size: 13px;
+  color: var(--text-200, #e2e8f0);
+  line-height: 1.35;
+}
+
+.aluno-toast-barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(212, 169, 79, 0.15);
+}
+
+.aluno-toast-progresso {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--gold, #d4a94f), #f5d98a);
+  animation: aluno-toast-progresso linear both;
+}
+
+@keyframes aluno-toast-entrada {
+  0%   { opacity: 0; transform: translateX(48px) scale(0.94); }
+  60%  { opacity: 1; transform: translateX(-6px) scale(1.01); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes aluno-toast-saida {
+  to { opacity: 0; transform: translateX(48px) scale(0.96); }
+}
+
+@keyframes aluno-toast-icone {
+  0%   { transform: scale(0) rotate(-40deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes aluno-toast-pulso {
+  0%   { transform: scale(0.9); opacity: 0.9; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+@keyframes aluno-toast-progresso {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aluno-toast,
+  .aluno-toast.is-saindo,
+  .aluno-toast-icone,
+  .aluno-toast-icone::after,
+  .aluno-toast-progresso {
+    animation: none !important;
+  }
+}
+
+/* Responsivo */
+@media (max-width: 720px) {
+  .upl-grade {
+    grid-template-columns: 1fr;
+  }
+  .upl-rodape button {
+    flex: 1;
+  }
+  .upl-aluno-selecionado {
+    align-items: flex-start;
+  }
+}
