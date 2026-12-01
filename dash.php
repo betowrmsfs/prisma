@@ -29,7 +29,19 @@ if (!function_exists('asset')) {
 }
 
 /* Variáveis do template, com valores padrão caso não existam */
-$saudacao     = $saudacao ?? 'Olá';
+/*
+ * Saudação calculada aqui, sempre no fuso de Cuiabá/MT (America/Cuiaba, UTC-4),
+ * independentemente do fuso configurado no servidor PHP (que costuma ser UTC).
+ * Bom dia: 05h–11h59 | Boa tarde: 12h–17h59 | Boa noite: 18h–04h59
+ */
+$horaCuiaba = (int) (new DateTime('now', new DateTimeZone('America/Cuiaba')))->format('G');
+if ($horaCuiaba >= 5 && $horaCuiaba < 12) {
+    $saudacao = 'Bom dia';
+} elseif ($horaCuiaba >= 12 && $horaCuiaba < 18) {
+    $saudacao = 'Boa tarde';
+} else {
+    $saudacao = 'Boa noite';
+}
 $primeiroNome = $primeiroNome ?? '';
 $count_notif  = max(0, (int) ($count_notif ?? 0));
 
