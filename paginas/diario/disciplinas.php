@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_disciplina'])) {
             }
 
             $_SESSION['flash_disciplinas'] = [
-                'tipo'   => 'excluido',
+                'tipo'   => 'toast',
                 'titulo' => 'Excluído!',
                 'texto'  => 'Disciplina excluída com sucesso!'
             ];

@@ -384,6 +384,16 @@
   to   { transform: scaleX(0); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .aluno-toast,
+  .aluno-toast.is-saindo,
+  .aluno-toast-icone,
+  .aluno-toast-icone::after,
+  .aluno-toast-progresso {
+    animation: none !important;
+  }
+}
+
 /* Responsivo: 3, 2 e 1 cards por linha em telas menores */
 @media (max-width: 1280px) {
   .alunos-grid.disc-grid {
