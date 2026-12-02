@@ -59,11 +59,15 @@
 
 .dias-filtro-form {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
   gap: 10px 12px;
   margin: 0;
   width: 100%;
+}
+
+.dias-filtro-form:has(.alunos-limpar) {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
 }
 
 .dias-select-campo {
@@ -495,7 +499,8 @@
 }
 
 @media (max-width: 1024px) {
-  .dias-filtro-form {
+  .dias-filtro-form,
+  .dias-filtro-form:has(.alunos-limpar) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .alunos-grid.dias-grid {
@@ -504,7 +509,8 @@
 }
 
 @media (max-width: 640px) {
-  .dias-filtro-form {
+  .dias-filtro-form,
+  .dias-filtro-form:has(.alunos-limpar) {
     grid-template-columns: 1fr;
   }
   .alunos-grid.dias-grid {
