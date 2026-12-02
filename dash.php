@@ -1,9 +1,4 @@
 <?php
-/**
- * PRISMA - Página Visão geral (dashboard)
- * Local: /prisma/dash.php  (incluída pelo template.php)
- * Usa as variáveis do template: $pdo, $saudacao, $primeiroNome, $count_notif
- */
 
 if (!defined('DENTRO_DO_SISTEMA')) {
     header('Location: blank.php?pagina=dashboard');
