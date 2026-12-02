@@ -24,7 +24,7 @@
 
   var focoAnterior  = null;
   var FUNDO_CLARO   = 'rgba(241, 245, 249, 0.72)';
-  var TEMPO_TOAST   = 2400;
+  var TEMPO_TOAST   = 2200;
   var reqAtual      = null;
   var debounceBusca = null;
 
@@ -52,7 +52,7 @@
     return div.innerHTML;
   }
 
-  function mostrarToast(titulo, texto) {
+  function areaToast() {
     var area = document.getElementById('aluno-toast-area');
     if (!area) {
       area = document.createElement('div');
@@ -60,41 +60,69 @@
       area.className = 'aluno-toast-area';
       document.body.appendChild(area);
     }
+    return area;
+  }
 
-    var toast = document.createElement('div');
-    toast.className = 'aluno-toast';
-    toast.setAttribute('role', 'status');
+  function mostrarToast(titulo, texto) {
+    return new Promise(function (resolve) {
+      var toast = document.createElement('div');
+      toast.className = 'aluno-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
 
-    toast.innerHTML =
-      '<div class="aluno-toast-icone"><i class="ti ti-check" aria-hidden="true"></i></div>' +
-      '<div class="aluno-toast-corpo">' +
-        '<span class="aluno-toast-titulo">' + escaparHtml(titulo) + '</span>' +
-        '<span class="aluno-toast-texto">' + escaparHtml(texto) + '</span>' +
-      '</div>' +
-      '<div class="aluno-toast-barra"><div class="aluno-toast-progresso" style="animation-duration:' + TEMPO_TOAST + 'ms"></div></div>';
+      var icone = document.createElement('div');
+      icone.className = 'aluno-toast-icone';
+      var i = document.createElement('i');
+      i.className = 'ti ti-check';
+      i.setAttribute('aria-hidden', 'true');
+      icone.appendChild(i);
 
-    area.appendChild(toast);
+      var corpo = document.createElement('div');
+      corpo.className = 'aluno-toast-corpo';
+      var tituloEl = document.createElement('span');
+      tituloEl.className = 'aluno-toast-titulo';
+      tituloEl.textContent = titulo;
+      var textoEl = document.createElement('span');
+      textoEl.className = 'aluno-toast-texto';
+      textoEl.textContent = texto;
+      corpo.appendChild(tituloEl);
+      corpo.appendChild(textoEl);
 
-    var encerrado = false;
-    function sair() {
-      if (encerrado) return;
-      encerrado = true;
-      clearTimeout(timer);
-      toast.classList.add('is-saindo');
-      setTimeout(function () {
-        if (toast.parentNode) toast.parentNode.removeChild(toast);
-      }, 350);
-    }
-    var timer = setTimeout(sair, TEMPO_TOAST);
-    toast.addEventListener('click', sair);
+      var barra = document.createElement('div');
+      barra.className = 'aluno-toast-barra';
+      var progresso = document.createElement('div');
+      progresso.className = 'aluno-toast-progresso';
+      progresso.style.animationDuration = TEMPO_TOAST + 'ms';
+      barra.appendChild(progresso);
+
+      toast.appendChild(icone);
+      toast.appendChild(corpo);
+      toast.appendChild(barra);
+      areaToast().appendChild(toast);
+
+      var encerrado = false;
+      var temporizador = null;
+
+      function sair() {
+        if (encerrado) return;
+        encerrado = true;
+        clearTimeout(temporizador);
+        toast.classList.add('is-saindo');
+        setTimeout(function () {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+          resolve();
+        }, 350);
+      }
+
+      temporizador = setTimeout(sair, TEMPO_TOAST);
+      toast.addEventListener('click', sair);
+    });
   }
 
   function avisar(icone, titulo, texto) {
     return new Promise(function (resolve) {
-      /* Sucesso agora aparece como toast, no padrão do feriados */
       if (icone === 'success') {
-        mostrarToast(titulo, texto);
-        resolve();
+        mostrarToast(titulo, texto).then(resolve);
         return;
       }
 

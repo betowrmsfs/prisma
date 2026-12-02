@@ -22,7 +22,7 @@
 
   var focoAnterior  = null;
   var FUNDO_CLARO   = 'rgba(241, 245, 249, 0.72)';
-  var TEMPO_TOAST   = 2400;
+  var TEMPO_TOAST   = 2200;
   var reqAtual      = null;
   var debounceBusca = null;
 
@@ -50,7 +50,7 @@
     return div.innerHTML;
   }
 
-  function mostrarToast(titulo, texto) {
+  function areaToast() {
     var area = document.getElementById('aluno-toast-area');
     if (!area) {
       area = document.createElement('div');
@@ -58,44 +58,78 @@
       area.className = 'aluno-toast-area';
       document.body.appendChild(area);
     }
+    return area;
+  }
 
-    var toast = document.createElement('div');
-    toast.className = 'aluno-toast';
-    toast.setAttribute('role', 'status');
+  function mostrarToast(titulo, texto) {
+    return new Promise(function (resolve) {
+      var toast = document.createElement('div');
+      toast.className = 'aluno-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
 
-    toast.innerHTML =
-      '<div class="aluno-toast-icone"><i class="ti ti-check" aria-hidden="true"></i></div>' +
-      '<div class="aluno-toast-corpo">' +
-        '<span class="aluno-toast-titulo">' + escaparHtml(titulo) + '</span>' +
-        '<span class="aluno-toast-texto">' + escaparHtml(texto) + '</span>' +
-      '</div>' +
-      '<div class="aluno-toast-barra"><div class="aluno-toast-progresso" style="animation-duration:' + TEMPO_TOAST + 'ms"></div></div>';
+      var icone = document.createElement('div');
+      icone.className = 'aluno-toast-icone';
+      var i = document.createElement('i');
+      i.className = 'ti ti-check';
+      i.setAttribute('aria-hidden', 'true');
+      icone.appendChild(i);
 
-    area.appendChild(toast);
+      var corpo = document.createElement('div');
+      corpo.className = 'aluno-toast-corpo';
+      var tituloEl = document.createElement('span');
+      tituloEl.className = 'aluno-toast-titulo';
+      tituloEl.textContent = titulo;
+      var textoEl = document.createElement('span');
+      textoEl.className = 'aluno-toast-texto';
+      textoEl.textContent = texto;
+      corpo.appendChild(tituloEl);
+      corpo.appendChild(textoEl);
 
-    var encerrado = false;
-    function sair() {
-      if (encerrado) return;
-      encerrado = true;
-      clearTimeout(timer);
-      toast.classList.add('is-saindo');
-      setTimeout(function () {
-        if (toast.parentNode) toast.parentNode.removeChild(toast);
-      }, 350);
-    }
-    var timer = setTimeout(sair, TEMPO_TOAST);
-    toast.addEventListener('click', sair);
+      var barra = document.createElement('div');
+      barra.className = 'aluno-toast-barra';
+      var progresso = document.createElement('div');
+      progresso.className = 'aluno-toast-progresso';
+      progresso.style.animationDuration = TEMPO_TOAST + 'ms';
+      barra.appendChild(progresso);
+
+      toast.appendChild(icone);
+      toast.appendChild(corpo);
+      toast.appendChild(barra);
+      areaToast().appendChild(toast);
+
+      var encerrado = false;
+      var temporizador = null;
+
+      function sair() {
+        if (encerrado) return;
+        encerrado = true;
+        clearTimeout(temporizador);
+        toast.classList.add('is-saindo');
+        setTimeout(function () {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+          resolve();
+        }, 350);
+      }
+
+      temporizador = setTimeout(sair, TEMPO_TOAST);
+      toast.addEventListener('click', sair);
+    });
   }
 
   function avisar(icone, titulo, texto) {
     return new Promise(function (resolve) {
+      if (icone === 'success') {
+        mostrarToast(titulo, texto).then(resolve);
+        return;
+      }
+
       if (window.Swal) {
         var config = Object.assign({}, ALERTA_BASE, {
           icon: icone,
           title: titulo,
           html: '<p class="swal-fil-intro swal-fil-intro-unica">' + escaparHtml(String(texto || '')) + '</p>',
-          timer: icone === 'success' ? 1600 : undefined,
-          showConfirmButton: icone !== 'success'
+          showConfirmButton: true
         });
         Swal.fire(config).then(resolve);
       } else {
@@ -132,10 +166,8 @@
     var fTitulo = flashEl.dataset.titulo;
     var fTexto  = flashEl.dataset.texto;
 
-    if (fTipo === 'toast') {
+    if (fTipo === 'toast' || fTipo === 'excluido') {
       mostrarToast(fTitulo, fTexto);
-    } else if (fTipo === 'excluido') {
-      avisar('success', fTitulo, fTexto);
     } else if (fTipo === 'erro') {
       avisar('error', fTitulo, fTexto);
     }
@@ -292,13 +324,16 @@
   /* ============ Controle do Modal ============ */
   function abrirModal(origem) {
     focoAnterior = origem || document.activeElement;
+    modal.removeAttribute('hidden');
     modal.hidden = false;
+    modal.style.display = '';
     document.body.classList.add('aluno-modal-aberto');
   }
 
   function fecharModal() {
     if (modal.hidden) return;
     modal.hidden = true;
+    modal.setAttribute('hidden', '');
     document.body.classList.remove('aluno-modal-aberto');
     if (focoAnterior && typeof focoAnterior.focus === 'function') {
       focoAnterior.focus();
@@ -306,37 +341,51 @@
   }
 
   function abrirCadastro(dados, origem) {
-    var alterando = !!dados;
+    var alterando = !!(dados && (dados.id || dados.descricao !== undefined || dados.celula !== undefined));
 
     form.reset();
-    campoAcao.value         = alterando ? 'alterar' : 'inserir';
-    campoId.value           = alterando ? dados.id : '0';
-    tituloTexto.textContent = alterando ? 'Alterar série' : 'Nova série';
-    campoDescricao.value    = alterando ? dados.descricao : '';
-    selectCelulaForm.value  = alterando ? (dados.celula || '') : '';
+    if (botaoGravar) {
+      botaoGravar.disabled = false;
+      botaoGravar.innerHTML = '<i class="ti ti-device-floppy" aria-hidden="true"></i>Gravar';
+    }
+
+    if (campoAcao)        campoAcao.value         = alterando ? 'alterar' : 'inserir';
+    if (campoId)          campoId.value           = alterando ? String(dados.id || '0') : '0';
+    if (tituloTexto)      tituloTexto.textContent = alterando ? 'Alterar série' : 'Nova série';
+    if (campoDescricao)   campoDescricao.value    = alterando ? String(dados.descricao || '') : '';
+    if (selectCelulaForm) selectCelulaForm.value  = alterando ? String(dados.celula || '') : '';
 
     abrirModal(origem);
-    campoDescricao.focus();
+
+    if (campoDescricao && typeof campoDescricao.focus === 'function') {
+      setTimeout(function () {
+        campoDescricao.focus();
+      }, 0);
+    }
   }
 
-  botaoNovo.addEventListener('click', function () {
+  botaoNovo.addEventListener('click', function (ev) {
+    ev.preventDefault();
     abrirCadastro(null, botaoNovo);
   });
 
   /* ============ Ações nos cards e paginação ============ */
   if (areaResultados) {
     areaResultados.addEventListener('click', function (ev) {
-      var botao = ev.target.closest('button[data-acao]');
+      var botao = ev.target.closest('button[data-acao], [data-acao="alterar"], [data-acao="excluir"]');
       if (botao) {
-        if (botao.dataset.acao === 'alterar') {
+        ev.preventDefault();
+        var acao = botao.dataset.acao || botao.getAttribute('data-acao');
+
+        if (acao === 'alterar') {
           abrirCadastro({
-            id:        botao.dataset.id,
-            descricao: botao.dataset.descricao,
-            celula:    botao.dataset.celula
+            id:        botao.dataset.id || botao.getAttribute('data-id') || '0',
+            descricao: botao.dataset.descricao || botao.getAttribute('data-descricao') || '',
+            celula:    botao.dataset.celula || botao.getAttribute('data-celula') || ''
           }, botao);
-        } else if (botao.dataset.acao === 'excluir') {
-          var id        = botao.dataset.id;
-          var descricao = botao.dataset.descricao;
+        } else if (acao === 'excluir') {
+          var id        = botao.dataset.id || botao.getAttribute('data-id');
+          var descricao = botao.dataset.descricao || botao.getAttribute('data-descricao') || ('Registro #' + id);
 
           confirmar('Tem certeza?', 'A série "' + descricao + '" será excluída permanentemente.').then(function (ok) {
             if (!ok) return;

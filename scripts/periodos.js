@@ -25,7 +25,7 @@
 
   var focoAnterior  = null;
   var FUNDO_CLARO   = 'rgba(241, 245, 249, 0.72)';
-  var TEMPO_TOAST   = 2400;
+  var TEMPO_TOAST   = 2200;
   var reqAtual      = null;
   var debounceBusca = null;
 
@@ -53,7 +53,7 @@
     return div.innerHTML;
   }
 
-  function mostrarToast(titulo, texto) {
+  function areaToast() {
     var area = document.getElementById('aluno-toast-area');
     if (!area) {
       area = document.createElement('div');
@@ -61,44 +61,78 @@
       area.className = 'aluno-toast-area';
       document.body.appendChild(area);
     }
+    return area;
+  }
 
-    var toast = document.createElement('div');
-    toast.className = 'aluno-toast';
-    toast.setAttribute('role', 'status');
+  function mostrarToast(titulo, texto) {
+    return new Promise(function (resolve) {
+      var toast = document.createElement('div');
+      toast.className = 'aluno-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
 
-    toast.innerHTML =
-      '<div class="aluno-toast-icone"><i class="ti ti-check" aria-hidden="true"></i></div>' +
-      '<div class="aluno-toast-corpo">' +
-        '<span class="aluno-toast-titulo">' + escaparHtml(titulo) + '</span>' +
-        '<span class="aluno-toast-texto">' + escaparHtml(texto) + '</span>' +
-      '</div>' +
-      '<div class="aluno-toast-barra"><div class="aluno-toast-progresso" style="animation-duration:' + TEMPO_TOAST + 'ms"></div></div>';
+      var icone = document.createElement('div');
+      icone.className = 'aluno-toast-icone';
+      var i = document.createElement('i');
+      i.className = 'ti ti-check';
+      i.setAttribute('aria-hidden', 'true');
+      icone.appendChild(i);
 
-    area.appendChild(toast);
+      var corpo = document.createElement('div');
+      corpo.className = 'aluno-toast-corpo';
+      var tituloEl = document.createElement('span');
+      tituloEl.className = 'aluno-toast-titulo';
+      tituloEl.textContent = titulo;
+      var textoEl = document.createElement('span');
+      textoEl.className = 'aluno-toast-texto';
+      textoEl.textContent = texto;
+      corpo.appendChild(tituloEl);
+      corpo.appendChild(textoEl);
 
-    var encerrado = false;
-    function sair() {
-      if (encerrado) return;
-      encerrado = true;
-      clearTimeout(timer);
-      toast.classList.add('is-saindo');
-      setTimeout(function () {
-        if (toast.parentNode) toast.parentNode.removeChild(toast);
-      }, 350);
-    }
-    var timer = setTimeout(sair, TEMPO_TOAST);
-    toast.addEventListener('click', sair);
+      var barra = document.createElement('div');
+      barra.className = 'aluno-toast-barra';
+      var progresso = document.createElement('div');
+      progresso.className = 'aluno-toast-progresso';
+      progresso.style.animationDuration = TEMPO_TOAST + 'ms';
+      barra.appendChild(progresso);
+
+      toast.appendChild(icone);
+      toast.appendChild(corpo);
+      toast.appendChild(barra);
+      areaToast().appendChild(toast);
+
+      var encerrado = false;
+      var temporizador = null;
+
+      function sair() {
+        if (encerrado) return;
+        encerrado = true;
+        clearTimeout(temporizador);
+        toast.classList.add('is-saindo');
+        setTimeout(function () {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+          resolve();
+        }, 350);
+      }
+
+      temporizador = setTimeout(sair, TEMPO_TOAST);
+      toast.addEventListener('click', sair);
+    });
   }
 
   function avisar(icone, titulo, texto) {
     return new Promise(function (resolve) {
+      if (icone === 'success') {
+        mostrarToast(titulo, texto).then(resolve);
+        return;
+      }
+
       if (window.Swal) {
         var config = Object.assign({}, ALERTA_BASE, {
           icon: icone,
           title: titulo,
           html: '<p class="swal-fil-intro swal-fil-intro-unica">' + escaparHtml(String(texto || '')) + '</p>',
-          timer: icone === 'success' ? 1600 : undefined,
-          showConfirmButton: icone !== 'success'
+          showConfirmButton: true
         });
         Swal.fire(config).then(resolve);
       } else {
@@ -135,10 +169,8 @@
     var fTitulo = flashEl.dataset.titulo;
     var fTexto  = flashEl.dataset.texto;
 
-    if (fTipo === 'toast') {
+    if (fTipo === 'toast' || fTipo === 'excluido') {
       mostrarToast(fTitulo, fTexto);
-    } else if (fTipo === 'excluido') {
-      avisar('success', fTitulo, fTexto);
     } else if (fTipo === 'erro') {
       avisar('error', fTitulo, fTexto);
     }
@@ -305,12 +337,14 @@
   function abrirModal(origem) {
     focoAnterior = origem || document.activeElement;
     modal.hidden = false;
+    modal.removeAttribute('hidden');
     document.body.classList.add('aluno-modal-aberto');
   }
 
   function fecharModal() {
     if (modal.hidden) return;
     modal.hidden = true;
+    modal.setAttribute('hidden', '');
     document.body.classList.remove('aluno-modal-aberto');
     if (focoAnterior && typeof focoAnterior.focus === 'function') {
       focoAnterior.focus();
@@ -321,29 +355,33 @@
     var alterando = !!dados;
 
     form.reset();
-    campoAcao.value         = alterando ? 'alterar' : 'inserir';
-    campoId.value           = alterando ? dados.id : '0';
-    tituloTexto.textContent = alterando ? 'Alterar período' : 'Novo período';
-    campoSigla.value        = alterando ? (dados.sigla || '') : '';
-    campoDescricao.value    = alterando ? (dados.descricao || '') : '';
-    campoDtaInicio.value    = alterando ? (dados.dtainicio || '') : '';
-    campoDtaFim.value       = alterando ? (dados.dtafim || '') : '';
-    campoAno.value          = alterando ? (dados.ano || '') : String(new Date().getFullYear());
+    if (campoAcao)      campoAcao.value         = alterando ? 'alterar' : 'inserir';
+    if (campoId)        campoId.value           = alterando ? (dados.id || '0') : '0';
+    if (tituloTexto)    tituloTexto.textContent = alterando ? 'Alterar período' : 'Novo período';
+    if (campoSigla)     campoSigla.value        = alterando ? (dados.sigla || '') : '';
+    if (campoDescricao) campoDescricao.value    = alterando ? (dados.descricao || '') : '';
+    if (campoDtaInicio) campoDtaInicio.value    = alterando ? (dados.dtainicio || '') : '';
+    if (campoDtaFim)    campoDtaFim.value       = alterando ? (dados.dtafim || '') : '';
+    if (campoAno)       campoAno.value          = alterando ? (dados.ano || '') : String(new Date().getFullYear());
 
     abrirModal(origem);
-    campoSigla.focus();
+    if (campoSigla && typeof campoSigla.focus === 'function') {
+      campoSigla.focus();
+    }
   }
 
-  botaoNovo.addEventListener('click', function () {
+  botaoNovo.addEventListener('click', function (ev) {
+    ev.preventDefault();
     abrirCadastro(null, botaoNovo);
   });
 
   /* ============ Ações nos cards e paginação ============ */
   if (areaResultados) {
     areaResultados.addEventListener('click', function (ev) {
-      var botao = ev.target.closest('button[data-acao]');
-      if (botao) {
+      var botao = ev.target.closest('button[data-acao], [data-acao]');
+      if (botao && areaResultados.contains(botao)) {
         if (botao.dataset.acao === 'alterar') {
+          ev.preventDefault();
           abrirCadastro({
             id:        botao.dataset.id,
             sigla:     botao.dataset.sigla,
@@ -352,17 +390,20 @@
             dtafim:    botao.dataset.dtafim,
             ano:       botao.dataset.ano
           }, botao);
-        } else if (botao.dataset.acao === 'excluir') {
+          return;
+        }
+        if (botao.dataset.acao === 'excluir') {
+          ev.preventDefault();
           var id    = botao.dataset.id;
           var label = botao.dataset.sigla || botao.dataset.descricao;
 
           confirmar('Tem certeza?', 'O período "' + label + '" será excluído permanentemente.').then(function (ok) {
             if (!ok) return;
-            campoExcluirId.value = id;
-            formExcluir.submit();
+            if (campoExcluirId) campoExcluirId.value = id;
+            if (formExcluir) formExcluir.submit();
           });
+          return;
         }
-        return;
       }
 
       var linkPag = ev.target.closest('.paginacao-alunos a');
@@ -404,16 +445,16 @@
 
   /* ============ Validação antes do envio ============ */
   form.addEventListener('submit', function (ev) {
-    var sigla     = campoSigla.value.trim();
-    var descricao = campoDescricao.value.trim();
-    var dtainicio = campoDtaInicio.value.trim();
-    var dtafim    = campoDtaFim.value.trim();
-    var ano       = campoAno.value.trim();
+    var sigla     = campoSigla ? campoSigla.value.trim() : '';
+    var descricao = campoDescricao ? campoDescricao.value.trim() : '';
+    var dtainicio = campoDtaInicio ? campoDtaInicio.value.trim() : '';
+    var dtafim    = campoDtaFim ? campoDtaFim.value.trim() : '';
+    var ano       = campoAno ? campoAno.value.trim() : '';
 
     if (sigla === '') {
       ev.preventDefault();
       avisar('warning', 'Atenção!', 'Informe a sigla do período.').then(function () {
-        campoSigla.focus();
+        if (campoSigla) campoSigla.focus();
       });
       return;
     }
@@ -421,7 +462,7 @@
     if (sigla.length > 20) {
       ev.preventDefault();
       avisar('warning', 'Atenção!', 'A sigla deve ter no máximo 20 caracteres.').then(function () {
-        campoSigla.focus();
+        if (campoSigla) campoSigla.focus();
       });
       return;
     }
@@ -429,7 +470,7 @@
     if (descricao === '') {
       ev.preventDefault();
       avisar('warning', 'Atenção!', 'Informe a descrição do período.').then(function () {
-        campoDescricao.focus();
+        if (campoDescricao) campoDescricao.focus();
       });
       return;
     }
@@ -437,7 +478,7 @@
     if (descricao.length > 100) {
       ev.preventDefault();
       avisar('warning', 'Atenção!', 'A descrição deve ter no máximo 100 caracteres.').then(function () {
-        campoDescricao.focus();
+        if (campoDescricao) campoDescricao.focus();
       });
       return;
     }
@@ -445,7 +486,7 @@
     if (dtainicio === '') {
       ev.preventDefault();
       avisar('warning', 'Atenção!', 'Informe a data de início do período.').then(function () {
-        campoDtaInicio.focus();
+        if (campoDtaInicio) campoDtaInicio.focus();
       });
       return;
     }
@@ -453,7 +494,7 @@
     if (dtafim === '') {
       ev.preventDefault();
       avisar('warning', 'Atenção!', 'Informe a data de fim do período.').then(function () {
-        campoDtaFim.focus();
+        if (campoDtaFim) campoDtaFim.focus();
       });
       return;
     }
@@ -461,7 +502,7 @@
     if (dtafim < dtainicio) {
       ev.preventDefault();
       avisar('warning', 'Atenção!', 'A data de fim não pode ser anterior à data de início.').then(function () {
-        campoDtaFim.focus();
+        if (campoDtaFim) campoDtaFim.focus();
       });
       return;
     }
@@ -470,12 +511,14 @@
     if (ano === '' || isNaN(anoNum) || anoNum < 1900 || anoNum > 2999) {
       ev.preventDefault();
       avisar('warning', 'Atenção!', 'Informe um ano letivo válido (4 dígitos).').then(function () {
-        campoAno.focus();
+        if (campoAno) campoAno.focus();
       });
       return;
     }
 
-    botaoGravar.disabled = true;
-    botaoGravar.innerHTML = '<i class="ti ti-loader-2" aria-hidden="true"></i>Gravando...';
+    if (botaoGravar) {
+      botaoGravar.disabled = true;
+      botaoGravar.innerHTML = '<i class="ti ti-loader-2" aria-hidden="true"></i>Gravando...';
+    }
   });
 })();
