@@ -5,6 +5,7 @@
   var form           = document.getElementById('formPrevisto');
   var botaoNovo      = document.getElementById('btnNovoPrevisto');
   var formFiltro     = document.getElementById('formFiltroPrevistos');
+  var selectAno      = document.getElementById('selectAnoPrevisto');
   var selectCelula   = document.getElementById('selectCelulaPrevisto');
   var selectSerie    = document.getElementById('selectSeriePrevisto');
   var selectPeriodo  = document.getElementById('selectPeriodoPrevisto');
@@ -16,8 +17,10 @@
   if (!modal || !form || !botaoNovo) return;
 
   var tituloTexto    = document.getElementById('modalPrevistoTitulo');
+  var subtituloAno   = document.getElementById('subtituloAnoPrevisto');
   var campoAcao      = document.getElementById('campoAcaoPrevisto');
   var campoId        = document.getElementById('campoIdPrevisto');
+  var campoAno       = document.getElementById('campoAnoPrevisto');
   var campoConteudo  = document.getElementById('campoConteudoPrevisto');
   var botaoGravar    = document.getElementById('btnGravarPrevisto');
 
@@ -25,6 +28,7 @@
   var FUNDO_CLARO  = 'rgba(241, 245, 249, 0.72)';
   var TEMPO_TOAST  = 2200;
   var reqAtual     = null;
+  var anoPadrao    = selectAno ? String(selectAno.dataset.anoPadrao || new Date().getFullYear()) : String(new Date().getFullYear());
 
   var ALERTA_BASE = {
     width: 'auto',
@@ -178,6 +182,7 @@
   /* ============ Filtros em cascata ============ */
   function lerFiltros() {
     return {
+      filtro_ano:        selectAno     ? String(selectAno.value || '').trim()     : anoPadrao,
       filtro_celula:     selectCelula  ? String(selectCelula.value || '').trim()  : '',
       filtro_serie:      selectSerie   ? String(selectSerie.value || '').trim()   : '',
       filtro_periodo:    selectPeriodo ? String(selectPeriodo.value || '').trim() : '',
@@ -188,6 +193,7 @@
   function filtrosCompletosParaCadastro(f) {
     var dados = f || lerFiltros();
     return (
+      parseInt(dados.filtro_ano || '0', 10) > 0 &&
       parseInt(dados.filtro_celula || '0', 10) > 0 &&
       parseInt(dados.filtro_serie || '0', 10) > 0 &&
       parseInt(dados.filtro_periodo || '0', 10) > 0 &&
@@ -227,29 +233,35 @@
   }
 
   function atualizarActionFormModal(f) {
-    if (!form) return;
     var params = new URLSearchParams();
     params.set('pagina', 'diario/previstos');
+    if (f.filtro_ano)        params.set('filtro_ano', f.filtro_ano);
     if (f.filtro_celula)     params.set('filtro_celula', f.filtro_celula);
     if (f.filtro_serie)      params.set('filtro_serie', f.filtro_serie);
     if (f.filtro_periodo)    params.set('filtro_periodo', f.filtro_periodo);
     if (f.filtro_disciplina) params.set('filtro_disciplina', f.filtro_disciplina);
-    form.setAttribute('action', 'blank.php?' + params.toString());
+    var actionUrl = 'blank.php?' + params.toString();
+
+    if (form) form.setAttribute('action', actionUrl);
+    if (formExcluir) formExcluir.setAttribute('action', actionUrl);
   }
 
   function construirUrlConsulta(opcoes) {
     var opts = opcoes || {};
+    var atual = lerFiltros();
     var f = {
-      filtro_celula:     opts.filtro_celula     !== undefined ? String(opts.filtro_celula).trim()     : lerFiltros().filtro_celula,
-      filtro_serie:      opts.filtro_serie      !== undefined ? String(opts.filtro_serie).trim()      : lerFiltros().filtro_serie,
-      filtro_periodo:    opts.filtro_periodo    !== undefined ? String(opts.filtro_periodo).trim()    : lerFiltros().filtro_periodo,
-      filtro_disciplina: opts.filtro_disciplina !== undefined ? String(opts.filtro_disciplina).trim() : lerFiltros().filtro_disciplina
+      filtro_ano:        opts.filtro_ano        !== undefined ? String(opts.filtro_ano).trim()        : atual.filtro_ano,
+      filtro_celula:     opts.filtro_celula     !== undefined ? String(opts.filtro_celula).trim()     : atual.filtro_celula,
+      filtro_serie:      opts.filtro_serie      !== undefined ? String(opts.filtro_serie).trim()      : atual.filtro_serie,
+      filtro_periodo:    opts.filtro_periodo    !== undefined ? String(opts.filtro_periodo).trim()    : atual.filtro_periodo,
+      filtro_disciplina: opts.filtro_disciplina !== undefined ? String(opts.filtro_disciplina).trim() : atual.filtro_disciplina
     };
     var pagina = parseInt(opts.p || '1', 10);
     if (isNaN(pagina) || pagina < 1) pagina = 1;
 
     var paramsVisiveis = new URLSearchParams();
     paramsVisiveis.set('pagina', 'diario/previstos');
+    if (f.filtro_ano)        paramsVisiveis.set('filtro_ano', f.filtro_ano);
     if (f.filtro_celula)     paramsVisiveis.set('filtro_celula', f.filtro_celula);
     if (f.filtro_serie)      paramsVisiveis.set('filtro_serie', f.filtro_serie);
     if (f.filtro_periodo)    paramsVisiveis.set('filtro_periodo', f.filtro_periodo);
@@ -269,7 +281,13 @@
   function atualizarBotaoLimpar(f) {
     if (!formFiltro) return;
     var btnLimpar = formFiltro.querySelector('.alunos-limpar');
-    var temFiltro = !!(f.filtro_celula || f.filtro_serie || f.filtro_periodo || f.filtro_disciplina);
+    var temFiltro = !!(
+      (f.filtro_ano && f.filtro_ano !== anoPadrao) ||
+      f.filtro_celula ||
+      f.filtro_serie ||
+      f.filtro_periodo ||
+      f.filtro_disciplina
+    );
 
     if (temFiltro && !btnLimpar) {
       var link = document.createElement('a');
@@ -289,6 +307,10 @@
     atualizarBotaoLimpar(f);
     atualizarEstadoBotaoNovo(f);
     atualizarActionFormModal(f);
+
+    if (subtituloAno && f.filtro_ano) {
+      subtituloAno.textContent = 'Planejamento de aulas · Ano ' + f.filtro_ano;
+    }
 
     if (!areaResultados || typeof window.fetch !== 'function') {
       window.location.href = urls.urlVisivel;
@@ -351,13 +373,28 @@
       var linkLimpar = ev.target.closest('.alunos-limpar');
       if (!linkLimpar) return;
       ev.preventDefault();
+      if (selectAno)     selectAno.value     = anoPadrao;
       if (selectCelula)  selectCelula.value  = '';
       if (selectSerie)   selectSerie.value   = '';
       if (selectPeriodo) selectPeriodo.value = '';
       if (selectDisc)    selectDisc.value    = '';
       carregarResultadosSemPiscar({
+        filtro_ano: anoPadrao,
         filtro_celula: '',
         filtro_serie: '',
+        filtro_periodo: '',
+        filtro_disciplina: '',
+        p: 1
+      });
+    });
+  }
+
+  if (selectAno) {
+    selectAno.addEventListener('change', function () {
+      if (selectPeriodo) selectPeriodo.value = '';
+      if (selectDisc)    selectDisc.value    = '';
+      carregarResultadosSemPiscar({
+        filtro_ano: selectAno.value,
         filtro_periodo: '',
         filtro_disciplina: '',
         p: 1
@@ -433,12 +470,13 @@
 
   function abrirCadastro(dados, origem) {
     var alterando = !!(dados && dados.id);
+    var f = lerFiltros();
 
-    if (!alterando && !filtrosCompletosParaCadastro(lerFiltros())) {
+    if (!alterando && !filtrosCompletosParaCadastro(f)) {
       avisar(
         'info',
         'Filtros incompletos',
-        'Selecione Célula, Série, Período e Disciplina para cadastrar um conteúdo previsto.'
+        'Selecione Ano, Célula, Série, Período e Disciplina para cadastrar um conteúdo previsto.'
       );
       return;
     }
@@ -449,10 +487,13 @@
       botaoGravar.innerHTML = '<i class="ti ti-device-floppy" aria-hidden="true"></i>Gravar';
     }
 
-    if (campoAcao)     campoAcao.value     = alterando ? 'alterar' : 'inserir';
-    if (campoId)       campoId.value       = alterando ? String(dados.id || '0') : '0';
+    var anoRegistro = alterando && dados.ano ? String(dados.ano) : (f.filtro_ano || anoPadrao);
+
+    if (campoAcao)     campoAcao.value       = alterando ? 'alterar' : 'inserir';
+    if (campoId)       campoId.value         = alterando ? String(dados.id || '0') : '0';
+    if (campoAno)      campoAno.value        = anoRegistro;
     if (tituloTexto)   tituloTexto.textContent = alterando ? 'Alterar conteúdo previsto' : 'Novo conteúdo previsto';
-    if (campoConteudo) campoConteudo.value = alterando ? String(dados.conteudo || '') : '';
+    if (campoConteudo) campoConteudo.value   = alterando ? String(dados.conteudo || '') : '';
 
     abrirModal(origem);
     if (campoConteudo && typeof campoConteudo.focus === 'function') {
@@ -476,6 +517,7 @@
           ev.preventDefault();
           abrirCadastro({
             id:       botao.dataset.id,
+            ano:      botao.dataset.ano,
             conteudo: botao.dataset.conteudo
           }, botao);
           return;
@@ -532,6 +574,7 @@
   /* ============ Validação antes do envio ============ */
   form.addEventListener('submit', function (ev) {
     var f = lerFiltros();
+    var anoVal   = campoAno ? parseInt(campoAno.value || '0', 10) : 0;
     var conteudo = campoConteudo ? campoConteudo.value.trim() : '';
 
     if (!filtrosCompletosParaCadastro(f)) {
@@ -539,8 +582,16 @@
       avisar(
         'warning',
         'Atenção!',
-        'Selecione Célula, Série, Período e Disciplina nos filtros antes de gravar.'
+        'Selecione Ano, Célula, Série, Período e Disciplina nos filtros antes de gravar.'
       );
+      return;
+    }
+
+    if (isNaN(anoVal) || anoVal < 2000 || anoVal > 2100) {
+      ev.preventDefault();
+      avisar('warning', 'Atenção!', 'Informe um ano letivo válido.').then(function () {
+        if (campoAno) campoAno.focus();
+      });
       return;
     }
 

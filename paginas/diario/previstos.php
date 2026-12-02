@@ -4,7 +4,7 @@
  * Caminho: /prisma/paginas/diario/previstos.php (blank.php?pagina=diario/previstos)
  * Estilos: /prisma/estilos/previstos.css
  * Scripts: /prisma/scripts/previstos.js
- * Tabela: previstos (id, Periodo, Disciplina, Serie, Professor, Conteudo)
+ * Tabela: previstos (id, Ano, Periodo, Disciplina, Serie, Professor, Conteudo)
  */
 
 if (!isset($pdo)) {
@@ -32,7 +32,12 @@ if (!function_exists('assetPrevistos')) {
 }
 
 $professor_logado_id = (int) ($_SESSION['id'] ?? $_SESSION['usuario_id'] ?? 0);
+$ano_padrao          = (int) date('Y');
 
+$filtro_ano        = max(0, (int) ($_GET['filtro_ano'] ?? $ano_padrao));
+if ($filtro_ano <= 0) {
+    $filtro_ano = $ano_padrao;
+}
 $filtro_celula     = max(0, (int) ($_GET['filtro_celula'] ?? 0));
 $filtro_serie      = max(0, (int) ($_GET['filtro_serie'] ?? 0));
 $filtro_periodo    = max(0, (int) ($_GET['filtro_periodo'] ?? 0));
@@ -76,10 +81,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_previsto'])) {
                 'texto'  => 'Conteúdo previsto excluído com sucesso!'
             ];
         } else {
+            $anoVal      = (int) ($_POST['ano'] ?? $filtro_ano);
             $conteudoVal = trim((string) ($_POST['conteudo'] ?? ''));
 
             if ($filtro_celula <= 0 || $filtro_serie <= 0 || $filtro_periodo <= 0 || $filtro_disciplina <= 0) {
-                throw new RuntimeException('Selecione Célula, Série, Período e Disciplina nos filtros antes de gravar.');
+                throw new RuntimeException('Selecione Ano, Célula, Série, Período e Disciplina nos filtros antes de gravar.');
+            }
+
+            if ($anoVal < 2000 || $anoVal > 2100) {
+                throw new RuntimeException('Informe um ano letivo válido.');
             }
 
             if ($conteudoVal === '') {
@@ -100,13 +110,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_previsto'])) {
 
                 $stmtUp = $pdo->prepare(
                     "UPDATE previstos
-                        SET Periodo = :periodo,
+                        SET Ano = :ano,
+                            Periodo = :periodo,
                             Disciplina = :disciplina,
                             Serie = :serie,
                             Conteudo = :conteudo
                       WHERE id = :id AND Professor = :professor"
                 );
                 $stmtUp->execute([
+                    ':ano'        => $anoVal,
                     ':periodo'    => $filtro_periodo,
                     ':disciplina' => $filtro_disciplina,
                     ':serie'      => $filtro_serie,
@@ -119,10 +131,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_previsto'])) {
                 $textoMsg  = 'Conteúdo previsto alterado com sucesso!';
             } else {
                 $stmtIns = $pdo->prepare(
-                    "INSERT INTO previstos (Periodo, Disciplina, Serie, Professor, Conteudo)
-                     VALUES (:periodo, :disciplina, :serie, :professor, :conteudo)"
+                    "INSERT INTO previstos (Ano, Periodo, Disciplina, Serie, Professor, Conteudo)
+                     VALUES (:ano, :periodo, :disciplina, :serie, :professor, :conteudo)"
                 );
                 $stmtIns->execute([
+                    ':ano'        => $anoVal,
                     ':periodo'    => $filtro_periodo,
                     ':disciplina' => $filtro_disciplina,
                     ':serie'      => $filtro_serie,
@@ -135,6 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_previsto'])) {
             }
 
             $pdo->commit();
+            $filtro_ano = $anoVal;
 
             $_SESSION['flash_previstos'] = [
                 'tipo'   => 'toast',
@@ -154,6 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_previsto'])) {
     }
 
     $queryRedirect = ['pagina' => 'diario/previstos'];
+    if ($filtro_ano > 0)        $queryRedirect['filtro_ano']        = $filtro_ano;
     if ($filtro_celula > 0)     $queryRedirect['filtro_celula']     = $filtro_celula;
     if ($filtro_serie > 0)      $queryRedirect['filtro_serie']      = $filtro_serie;
     if ($filtro_periodo > 0)    $queryRedirect['filtro_periodo']    = $filtro_periodo;
@@ -175,19 +190,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_previsto'])) {
 /* ==========================================================================
    CONSULTA EM CASCATA, FILTROS E PAGINAÇÃO
    ========================================================================== */
-$por_pagina   = 8;
-$pagina_atual = max(1, (int) ($_GET['p'] ?? 1));
+$por_pagina      = 8;
+$pagina_atual    = max(1, (int) ($_GET['p'] ?? 1));
 $total_registros = 0;
 $total_paginas   = 1;
 
 $previstos_lista   = [];
+$anos_lista        = [];
 $celulas_lista     = [];
 $series_lista      = [];
 $periodos_lista    = [];
 $disciplinas_lista = [];
-$ano_corrente      = (int) date('Y');
 
 if ($professor_logado_id > 0) {
+    $anosMap = [$ano_padrao => $ano_padrao, $filtro_ano => $filtro_ano];
+
+    $stmtAnosPer = $pdo->query("SELECT DISTINCT ano FROM periodos WHERE ano IS NOT NULL AND ano > 0 ORDER BY ano DESC");
+    foreach ($stmtAnosPer->fetchAll(PDO::FETCH_COLUMN) as $aItem) {
+        $aInt = (int) $aItem;
+        if ($aInt > 0) $anosMap[$aInt] = $aInt;
+    }
+
+    $stmtAnosPrev = $pdo->prepare("SELECT DISTINCT Ano FROM previstos WHERE Professor = :prof_id AND Ano IS NOT NULL AND Ano > 0 ORDER BY Ano DESC");
+    $stmtAnosPrev->execute([':prof_id' => $professor_logado_id]);
+    foreach ($stmtAnosPrev->fetchAll(PDO::FETCH_COLUMN) as $aItem) {
+        $aInt = (int) $aItem;
+        if ($aInt > 0) $anosMap[$aInt] = $aInt;
+    }
+
+    krsort($anosMap);
+    $anos_lista = array_values($anosMap);
+
     $celulas_lista = $pdo->query("SELECT id, descricao FROM celulas ORDER BY descricao ASC")->fetchAll(PDO::FETCH_ASSOC);
 
     if ($filtro_celula > 0) {
@@ -202,20 +235,31 @@ if ($professor_logado_id > 0) {
                FROM periodos p
                INNER JOIN sala_disc_prof sdp ON sdp.periodo = p.id
                WHERE sdp.professor = :prof_id
+                 AND p.ano = :ano_filtro
                ORDER BY p.ano DESC, p.id DESC";
     $stmtPer = $pdo->prepare($sqlPer);
-    $stmtPer->execute([':prof_id' => $professor_logado_id]);
+    $stmtPer->execute([
+        ':prof_id'    => $professor_logado_id,
+        ':ano_filtro' => $filtro_ano
+    ]);
     $periodos_lista = $stmtPer->fetchAll(PDO::FETCH_ASSOC);
     if (empty($periodos_lista)) {
-        $periodos_lista = $pdo->query("SELECT id, descricao, sigla, ano FROM periodos ORDER BY ano DESC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
+        $stmtPerFallback = $pdo->prepare("SELECT id, descricao, sigla, ano FROM periodos WHERE ano = :ano_filtro ORDER BY ano DESC, id DESC");
+        $stmtPerFallback->execute([':ano_filtro' => $filtro_ano]);
+        $periodos_lista = $stmtPerFallback->fetchAll(PDO::FETCH_ASSOC);
     }
 
     $sqlDisc = "SELECT DISTINCT d.id, d.nome
                 FROM sala_disc_prof sdp
                 INNER JOIN disciplinas d ON sdp.disciplina = d.id
                 INNER JOIN salas s ON sdp.sala = s.id
-                WHERE sdp.professor = :prof_id";
-    $paramsDisc = [':prof_id' => $professor_logado_id];
+                INNER JOIN periodos p ON sdp.periodo = p.id
+                WHERE sdp.professor = :prof_id
+                  AND p.ano = :ano_filtro";
+    $paramsDisc = [
+        ':prof_id'    => $professor_logado_id,
+        ':ano_filtro' => $filtro_ano
+    ];
     if ($filtro_periodo > 0) {
         $sqlDisc .= " AND sdp.periodo = :periodo_id";
         $paramsDisc[':periodo_id'] = $filtro_periodo;
@@ -232,19 +276,10 @@ if ($professor_logado_id > 0) {
         $disciplinas_lista = $pdo->query("SELECT id, nome FROM disciplinas ORDER BY nome ASC")->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    if ($filtro_periodo > 0) {
-        foreach ($periodos_lista as $pItem) {
-            if ((int) $pItem['id'] === $filtro_periodo) {
-                $ano_corrente = (int) $pItem['ano'];
-                break;
-            }
-        }
-    }
-
-    $whereSql = "WHERE pr.Professor = :prof_logado AND p.ano = :ano_corrente";
+    $whereSql = "WHERE pr.Professor = :prof_logado AND pr.Ano = :ano_filtro";
     $paramsFiltro = [
-        ':prof_logado'  => $professor_logado_id,
-        ':ano_corrente' => $ano_corrente
+        ':prof_logado' => $professor_logado_id,
+        ':ano_filtro'  => $filtro_ano
     ];
 
     if ($filtro_periodo > 0) {
@@ -305,8 +340,9 @@ if ($professor_logado_id > 0) {
 $inicioItem = $total_registros > 0 ? $offset + 1 : 0;
 $fimItem    = min($offset + $por_pagina, $total_registros);
 
-$linkPagina = function (int $p) use ($filtro_celula, $filtro_serie, $filtro_periodo, $filtro_disciplina): string {
+$linkPagina = function (int $p) use ($filtro_ano, $filtro_celula, $filtro_serie, $filtro_periodo, $filtro_disciplina): string {
     $query = ['pagina' => 'diario/previstos', 'p' => $p];
+    if ($filtro_ano > 0)        $query['filtro_ano']        = $filtro_ano;
     if ($filtro_celula > 0)     $query['filtro_celula']     = $filtro_celula;
     if ($filtro_serie > 0)      $query['filtro_serie']      = $filtro_serie;
     if ($filtro_periodo > 0)    $query['filtro_periodo']    = $filtro_periodo;
@@ -319,11 +355,12 @@ $janelaFim    = min($total_paginas, $pagina_atual + 2);
 
 $renderizarGradePrevistos = function () use (
     $previstos_lista,
+    $filtro_ano,
+    $ano_padrao,
     $filtro_celula,
     $filtro_serie,
     $filtro_periodo,
     $filtro_disciplina,
-    $ano_corrente,
     $total_registros,
     $inicioItem,
     $fimItem,
@@ -333,22 +370,22 @@ $renderizarGradePrevistos = function () use (
     $janelaInicio,
     $janelaFim
 ): void {
-    $temFiltro = ($filtro_celula > 0 || $filtro_serie > 0 || $filtro_periodo > 0 || $filtro_disciplina > 0);
+    $temFiltro = ($filtro_ano !== $ano_padrao || $filtro_celula > 0 || $filtro_serie > 0 || $filtro_periodo > 0 || $filtro_disciplina > 0);
     if (empty($previstos_lista)): ?>
       <div class="alunos-vazio">
         <?= $temFiltro
-            ? 'Nenhum conteúdo previsto encontrado para os filtros selecionados no ano ' . (int) $ano_corrente . '.'
-            : 'Nenhum conteúdo previsto cadastrado para o ano ' . (int) $ano_corrente . '.' ?>
+            ? 'Nenhum conteúdo previsto encontrado para os filtros selecionados no ano ' . (int) $filtro_ano . '.'
+            : 'Nenhum conteúdo previsto cadastrado para o ano ' . (int) $filtro_ano . '.' ?>
       </div>
     <?php else: ?>
       <div class="alunos-grid prev-grid" id="gridPrevistos">
         <?php foreach ($previstos_lista as $row):
             $idPrev      = (int) $row['id'];
+            $anoPrev     = (int) ($row['Ano'] ?? $row['periodo_ano'] ?? $filtro_ano);
             $conteudoStr = (string) ($row['Conteudo'] ?? '');
             $discNome    = (string) ($row['disciplina_nome'] ?? '');
             $serieDesc   = (string) ($row['serie_desc'] ?? '');
             $perSigla    = (string) ($row['periodo_sigla'] ?? '');
-            $perAno      = (int) ($row['periodo_ano'] ?? $ano_corrente);
             $resumoLabel = mb_strimwidth($conteudoStr, 0, 50, '...');
         ?>
           <article class="aluno-card prev-card">
@@ -363,13 +400,14 @@ $renderizarGradePrevistos = function () use (
             <div class="prev-corpo">
               <p class="prev-conteudo"><?= nl2br(e($conteudoStr)) ?></p>
               <p class="prev-detalhes"><?= e($serieDesc) ?> · <?= e($discNome) ?></p>
-              <p class="prev-detalhes"><?= e($perSigla) ?> · Ano: <?= $perAno ?></p>
+              <p class="prev-detalhes"><?= e($perSigla) ?> · Ano: <?= $anoPrev ?></p>
             </div>
 
             <div class="aluno-acoes aluno-acoes-base" role="group" aria-label="Ações do conteúdo previsto">
               <button type="button" class="aluno-acao-btn"
                       data-acao="alterar"
                       data-id="<?= $idPrev ?>"
+                      data-ano="<?= $anoPrev ?>"
                       data-conteudo="<?= e($conteudoStr) ?>"
                       title="Alterar conteúdo previsto" aria-label="Alterar conteúdo previsto">
                 <i class="ti ti-pencil" aria-hidden="true"></i>
@@ -468,6 +506,7 @@ $flash = $_SESSION['flash_previstos'] ?? null;
 unset($_SESSION['flash_previstos']);
 
 $paramsForm = ['pagina' => 'diario/previstos'];
+if ($filtro_ano > 0)        $paramsForm['filtro_ano']        = $filtro_ano;
 if ($filtro_celula > 0)     $paramsForm['filtro_celula']     = $filtro_celula;
 if ($filtro_serie > 0)      $paramsForm['filtro_serie']      = $filtro_serie;
 if ($filtro_periodo > 0)    $paramsForm['filtro_periodo']    = $filtro_periodo;
@@ -500,12 +539,25 @@ $actionFormModal = 'blank.php?' . http_build_query($paramsForm);
   <div class="prev-toolbar">
     <div class="prev-toolbar-titulo">
       <div class="card-title">Conteúdos Previstos</div>
-      <div class="card-note">Planejamento de aulas · Ano <?= (int) $ano_corrente ?></div>
+      <div class="card-note" id="subtituloAnoPrevisto">Planejamento de aulas · Ano <?= (int) $filtro_ano ?></div>
     </div>
 
     <div class="prev-toolbar-controles">
       <form method="get" action="blank.php" class="prev-busca-form" id="formFiltroPrevistos">
         <input type="hidden" name="pagina" value="diario/previstos">
+
+        <label class="prev-select-campo prev-select-ano">
+          <i class="ti ti-calendar" aria-hidden="true"></i>
+          <select name="filtro_ano" id="selectAnoPrevisto" data-ano-padrao="<?= $ano_padrao ?>" aria-label="Filtrar por ano">
+            <?php foreach ($anos_lista as $anoItem):
+                $anoInt = (int) $anoItem;
+            ?>
+              <option value="<?= $anoInt ?>" <?= $anoInt === $filtro_ano ? 'selected' : '' ?>>
+                <?= $anoInt ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </label>
 
         <label class="prev-select-campo">
           <i class="ti ti-layout-grid" aria-hidden="true"></i>
@@ -563,7 +615,7 @@ $actionFormModal = 'blank.php?' . http_build_query($paramsForm);
           </select>
         </label>
 
-        <?php if ($filtro_celula > 0 || $filtro_serie > 0 || $filtro_periodo > 0 || $filtro_disciplina > 0): ?>
+        <?php if ($filtro_ano !== $ano_padrao || $filtro_celula > 0 || $filtro_serie > 0 || $filtro_periodo > 0 || $filtro_disciplina > 0): ?>
           <a class="btn-ghost alunos-limpar" href="blank.php?pagina=diario/previstos">Limpar</a>
         <?php endif; ?>
       </form>
@@ -605,7 +657,22 @@ $actionFormModal = 'blank.php?' . http_build_query($paramsForm);
       <div class="aluno-body">
         <div class="prev-aviso-box">
           <i class="ti ti-info-circle" aria-hidden="true"></i>
-          <span>O conteúdo será vinculado à Célula, Série, Período e Disciplina selecionados nos filtros.</span>
+          <span>O conteúdo será vinculado ao Ano, Célula, Série, Período e Disciplina selecionados nos filtros.</span>
+        </div>
+
+        <div class="prev-modal-linha-ano">
+          <div class="aluno-campo">
+            <label for="campoAnoPrevisto">Ano *</label>
+            <select class="aluno-input" id="campoAnoPrevisto" name="ano">
+              <?php foreach ($anos_lista as $anoItem):
+                  $anoInt = (int) $anoItem;
+              ?>
+                <option value="<?= $anoInt ?>" <?= $anoInt === $filtro_ano ? 'selected' : '' ?>>
+                  <?= $anoInt ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
         </div>
 
         <div class="aluno-campo">
