@@ -306,14 +306,44 @@
   transition: background-color 0.15s ease;
 }
 
-.min-item-checklist:hover:not(.ja-lancado):not(.is-bloqueado) {
+.min-item-checklist:hover:not(.ja-lancado):not(.is-bloqueado):not(.is-feriado) {
   background-color: #f8fafc;
 }
 
 .min-item-checklist.ja-lancado,
 .min-item-checklist.is-bloqueado {
   background-color: #f8fafc;
-  opacity: 0.78;
+  opacity: 0.85;
+}
+
+/* Destaque em vermelho para feriados cadastrados na tabela `feriados` */
+.min-item-checklist.is-feriado {
+  background-color: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-bottom-style: solid;
+  opacity: 1;
+}
+
+.min-item-checklist.is-feriado label,
+.min-item-checklist.is-feriado strong,
+.min-item-checklist.is-feriado .min-turno-txt {
+  color: #b91c1c;
+}
+
+.min-item-checklist.is-feriado .min-aula-pill {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.min-item-checklist.is-feriado input[type="checkbox"]:disabled {
+  accent-color: #dc2626;
+  cursor: not-allowed;
+}
+
+.min-status-feriado {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b91c1c;
 }
 
 .min-item-checklist label {

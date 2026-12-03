@@ -148,6 +148,54 @@ if (!function_exists('feriadosNoPeriodoHorarioProfessor')) {
     }
 }
 
+if (!function_exists('mapaFeriadosPorDatasHorarioProfessor')) {
+    /** Retorna [ 'Y-m-d' => 'descrição do feriado' ] apenas para a lista de datas ISO informada. */
+    function mapaFeriadosPorDatasHorarioProfessor(PDO $pdo, array $datasIso): array {
+        $datasLimpa = [];
+        foreach ($datasIso as $d) {
+            $iso = normalizarDataIsoHorarioProfessor((string) $d);
+            if ($iso !== '') {
+                $datasLimpa[$iso] = true;
+            }
+        }
+        if (empty($datasLimpa)) {
+            return [];
+        }
+
+        $listaDatas = array_keys($datasLimpa);
+        $anos = [];
+        foreach ($listaDatas as $iso) {
+            $anos[(int) substr($iso, 0, 4)] = true;
+        }
+        $anosLista = array_keys($anos);
+        $minAno = min($anosLista);
+        $maxAno = max($anosLista);
+
+        $stmt = $pdo->prepare(
+            "SELECT dia, mes, ano, descricao
+               FROM feriados
+              WHERE ano BETWEEN :min_ano AND :max_ano"
+        );
+        $stmt->execute([':min_ano' => $minAno, ':max_ano' => $maxAno]);
+
+        $mapa = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $f) {
+            $dia = (int) $f['dia'];
+            $mes = (int) $f['mes'];
+            $ano = (int) $f['ano'];
+            if (!checkdate($mes, $dia, $ano)) {
+                continue;
+            }
+            $data = sprintf('%04d-%02d-%02d', $ano, $mes, $dia);
+            if (isset($datasLimpa[$data])) {
+                $desc = trim((string) ($f['descricao'] ?? ''));
+                $mapa[$data] = $desc !== '' ? $desc : 'Feriado';
+            }
+        }
+        return $mapa;
+    }
+}
+
 if (!function_exists('buscarSalaDiscProfHorarioProfessor')) {
     /**
      * Confere se o id de sala_disc_prof existe e devolve periodo e professor.
@@ -206,8 +254,9 @@ if (!function_exists('decodificarCombinacoesHorarioProfessor')) {
 if (!function_exists('gravarHorariosPeriodoHorarioProfessor')) {
     /**
      * Percorre todas as datas do período. Para cada data cujo dia da semana
-     * tem aulas escolhidas, insere uma linha por aula, exceto feriados e
-     * registros já existentes. Grava em horario_professor.sala_id o id de sala_disc_prof.
+     * tem aulas escolhidas, insere uma linha por aula (inclusive em feriados,
+     * contabilizando-os para destaque visual no card), ignorando apenas duplicados.
+     * Grava em horario_professor.sala_id o id de sala_disc_prof.
      */
     function gravarHorariosPeriodoHorarioProfessor(
         PDO $pdo,
@@ -239,12 +288,8 @@ if (!function_exists('gravarHorariosPeriodoHorarioProfessor')) {
             $diaSemana = (int) $cursor->format('N'); // 1 = segunda ... 7 = domingo
 
             if (!empty($mapaDias[$diaSemana])) {
+                $ehFeriadoData = isset($feriados[$dataIso]);
                 foreach ($mapaDias[$diaSemana] as $aula) {
-                    if (isset($feriados[$dataIso])) {
-                        $resumo['feriados']++;
-                        continue;
-                    }
-
                     $stmtExiste->execute([
                         ':sala_id' => $salaDiscProfId,
                         ':aula'    => $aula,
@@ -264,6 +309,9 @@ if (!function_exists('gravarHorariosPeriodoHorarioProfessor')) {
                         ':situacao' => $situacao,
                     ]);
                     $resumo['inseridos']++;
+                    if ($ehFeriadoData) {
+                        $resumo['feriados']++;
+                    }
                 }
             }
 
@@ -573,7 +621,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_horario_professo
 
         } elseif ($acao === 'inserir_periodo') {
             /* Inserção em lote: combinações (dia da semana + aula) aplicadas a todas
-               as datas do período escolhido, ignorando feriados e duplicados. */
+               as datas do período escolhido (inclusive feriados), ignorando duplicados. */
             $salaDiscProfId = (int) ($_POST['sala_id'] ?? 0);
             $turno          = trim((string) ($_POST['turno'] ?? ''));
             $situacao       = trim((string) ($_POST['situacao'] ?? ''));
@@ -626,17 +674,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_horario_professo
 
             if ($resumo['inseridos'] === 0) {
                 throw new RuntimeException(
-                    'Nenhum horário foi inserido: todas as datas são feriados ou já estavam cadastradas.'
+                    'Nenhum horário foi inserido: todas as datas já estavam cadastradas.'
                 );
             }
             $pdo->commit();
 
             $partes = [$resumo['inseridos'] . ' horário(s) inserido(s).'];
+            if ($resumo['feriados'] > 0) {
+                $partes[] = $resumo['feriados'] . ' em data de feriado (destacada em vermelho).';
+            }
             if ($resumo['existentes'] > 0) {
                 $partes[] = $resumo['existentes'] . ' já existia(m) e foi(ram) ignorado(s).';
-            }
-            if ($resumo['feriados'] > 0) {
-                $partes[] = $resumo['feriados'] . ' ocorrência(s) em feriado foi(ram) ignorada(s).';
             }
 
             $_SESSION['flash_horario_professor'] = [
@@ -858,6 +906,9 @@ $stmtHorarios->bindValue(':offset', $offset, PDO::PARAM_INT);
 $stmtHorarios->execute();
 $listaHorarios = $stmtHorarios->fetchAll(PDO::FETCH_ASSOC);
 
+$datasExibidas = array_map(static fn(array $row): string => (string) ($row['dia'] ?? ''), $listaHorarios);
+$feriadosExibidos = mapaFeriadosPorDatasHorarioProfessor($pdo, $datasExibidas);
+
 /* Períodos letivos para o select do modal */
 $listaPeriodos = listarPeriodosHorarioProfessor($pdo);
 
@@ -885,6 +936,7 @@ $janelaFim    = min($total_paginas, $pagina_atual + 2);
 /* Renderiza apenas a grade e a paginação para atualização AJAX sem piscar */
 $renderizarGradeHorarioProfessor = function () use (
     $listaHorarios,
+    $feriadosExibidos,
     $busca,
     $turnoFiltro,
     $diaFiltro,
@@ -916,6 +968,9 @@ $renderizarGradeHorarioProfessor = function () use (
             $diaBr         = formatarDataBrHorarioProfessor($diaIso);
             $situacaoItem  = (string) $item['situacao'];
 
+            $descFeriado   = ($diaIso !== '' && isset($feriadosExibidos[$diaIso])) ? $feriadosExibidos[$diaIso] : '';
+            $ehFeriadoCard = $descFeriado !== '';
+
             $gstpSala       = trim((string) ($item['sala_gstp'] ?? ''));
             $serieSala      = trim((string) ($item['serie_descricao'] ?? ''));
             $salaLabel      = $gstpSala !== ''
@@ -924,7 +979,7 @@ $renderizarGradeHorarioProfessor = function () use (
             $salaTitulo     = $gstpSala !== '' ? $gstpSala : ('Sala #' . $sdpId);
             $resumoExclusao = $salaTitulo . ' - Aula ' . $aulaItem . ' (' . $diaBr . ')';
         ?>
-          <article class="aluno-card hp-card">
+          <article class="aluno-card hp-card<?= $ehFeriadoCard ? ' hp-card-feriado' : '' ?>">
             <div class="hp-card-topo">
               <span class="hp-id-badge">Registro: <?= $idItem ?></span>
               <span class="hp-tag">
@@ -934,6 +989,12 @@ $renderizarGradeHorarioProfessor = function () use (
             </div>
 
             <div class="hp-corpo">
+              <?php if ($ehFeriadoCard): ?>
+                <span class="hp-feriado-alerta">
+                  <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+                  Feriado: <?= e($descFeriado) ?>
+                </span>
+              <?php endif; ?>
               <p class="hp-sala"><strong><?= e($salaLabel) ?></strong></p>
               <p class="hp-detalhes">Professor: <?= e($professorNome !== '' ? $professorNome : '-') ?></p>
               <p class="hp-detalhes">Aula: <?= e($aulaItem) ?> · Turno: <?= e($turnoItem) ?></p>
@@ -1231,7 +1292,7 @@ unset($_SESSION['flash_horario_professor']);
             </div>
           </div>
 
-          <span class="hp-ajuda">Feriados do período são ignorados automaticamente. Datas já cadastradas também não são duplicadas.</span>
+          <span class="hp-ajuda">Datas de feriado do período também são gravadas e ficam destacadas em vermelho no card. Registros já existentes não são duplicados.</span>
         </div>
 
         <!-- Bloco: alteração de um horário existente -->

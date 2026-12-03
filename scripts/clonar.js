@@ -94,7 +94,7 @@
     }
 
     function sincronizarEstadoVisualSelects() {
-        ['filtro_celula', 'filtro_serie', 'filtro_periodo', 'filtro_disciplina', 'filtro_sala_id'].forEach(function (id) {
+        ['filtro_professor', 'filtro_ano', 'filtro_celula', 'filtro_serie', 'filtro_periodo', 'filtro_disciplina', 'filtro_sala_id'].forEach(function (id) {
             var el = document.getElementById(id);
             if (!el) return;
             var wrap = el.closest('.min-select-campo');
@@ -102,6 +102,31 @@
                 wrap.classList.toggle('is-disabled', !!el.disabled);
             }
         });
+    }
+
+    function lerFiltrosAtuais() {
+        return {
+            professor:  document.getElementById('filtro_professor') ? document.getElementById('filtro_professor').value : '0',
+            ano:        document.getElementById('filtro_ano') ? document.getElementById('filtro_ano').value : String(new Date().getFullYear()),
+            celula:     document.getElementById('filtro_celula') ? document.getElementById('filtro_celula').value : '0',
+            serie:      document.getElementById('filtro_serie') ? document.getElementById('filtro_serie').value : '0',
+            periodo:    document.getElementById('filtro_periodo') ? document.getElementById('filtro_periodo').value : '0',
+            disciplina: document.getElementById('filtro_disciplina') ? document.getElementById('filtro_disciplina').value : '0',
+            salaOrigem: document.getElementById('filtro_sala_id') ? document.getElementById('filtro_sala_id').value : '0',
+            salaDest:   document.getElementById('filtro_sala_dest') ? document.getElementById('filtro_sala_dest').value : '0'
+        };
+    }
+
+    function montarUrlClonar(f) {
+        return ROTA_CLONAR +
+            '&filtro_professor=' + encodeURIComponent(f.professor || '0') +
+            '&filtro_ano=' + encodeURIComponent(f.ano || String(new Date().getFullYear())) +
+            '&filtro_celula=' + encodeURIComponent(f.celula || '0') +
+            '&filtro_serie=' + encodeURIComponent(f.serie || '0') +
+            '&filtro_periodo=' + encodeURIComponent(f.periodo || '0') +
+            '&filtro_disciplina=' + encodeURIComponent(f.disciplina || '0') +
+            '&filtro_sala_id=' + encodeURIComponent(f.salaOrigem || '0') +
+            '&filtro_sala_dest=' + encodeURIComponent(f.salaDest || '0');
     }
 
     function abrirModalPorId(id) {
@@ -163,23 +188,10 @@
             return;
         }
 
-        var celula = document.getElementById('filtro_celula') ? document.getElementById('filtro_celula').value : '0';
-        var serie = document.getElementById('filtro_serie') ? document.getElementById('filtro_serie').value : '0';
-        var periodo = document.getElementById('filtro_periodo') ? document.getElementById('filtro_periodo').value : '0';
-        var disciplina = document.getElementById('filtro_disciplina') ? document.getElementById('filtro_disciplina').value : '0';
-        var salaOrigem = document.getElementById('filtro_sala_id') ? document.getElementById('filtro_sala_id').value : '0';
-
+        var f = lerFiltrosAtuais();
+        f.salaDest = salaDestId;
         window.fecharModalClonar();
-
-        var urlDest = ROTA_CLONAR +
-            '&filtro_celula=' + encodeURIComponent(celula) +
-            '&filtro_serie=' + encodeURIComponent(serie) +
-            '&filtro_periodo=' + encodeURIComponent(periodo) +
-            '&filtro_disciplina=' + encodeURIComponent(disciplina) +
-            '&filtro_sala_id=' + encodeURIComponent(salaOrigem) +
-            '&filtro_sala_dest=' + encodeURIComponent(salaDestId);
-
-        irPara(urlDest, false);
+        irPara(montarUrlClonar(f), false);
     };
 
     window.executarClonagemAutomaticaDireta = function () {
@@ -213,7 +225,7 @@
                 '<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px;">' +
                     '<button type="button" id="btnEscolhaAuto" class="swal-fil-btn" style="width: 100%; text-align: left; display: flex; align-items: center; gap: 10px;">' +
                         '<i class="ti ti-wand" aria-hidden="true"></i>' +
-                        '<span><strong>Clonagem Automática</strong> — Aplica em sequência nos dias disponíveis</span>' +
+                        '<span><strong>Clonagem Automática</strong> — Aplica em sequência nos dias disponíveis (pulando feriados)</span>' +
                     '</button>' +
                     '<button type="button" id="btnEscolhaManual" class="swal-fil-btn" style="width: 100%; text-align: left; display: flex; align-items: center; gap: 10px;">' +
                         '<i class="ti ti-list-check" aria-hidden="true"></i>' +
@@ -247,27 +259,66 @@
     window.toggleTodosDias = function (source) {
         var checkboxes = document.querySelectorAll('.chk-dia:not(:disabled)');
         checkboxes.forEach(function (chk) {
+            var item = chk.closest('.item-checklist');
+            if (item && (item.classList.contains('is-feriado') || item.classList.contains('ja-lancado'))) {
+                chk.checked = false;
+                return;
+            }
             chk.checked = !!source.checked;
         });
     };
 
+    function validarSelecaoManual(form) {
+        var marcados = Array.from(form.querySelectorAll('.chk-dia:checked:not(:disabled)'));
+        if (marcados.length === 0) {
+            window.alertaPadrao({
+                icon: 'warning',
+                title: 'Atenção!',
+                mensagem: 'Marque ao menos uma data de destino disponível na lista da direita.'
+            });
+            return false;
+        }
+
+        var numerosDistintos = new Set();
+        form.querySelectorAll('.input-qtd-custom').forEach(function (inp) {
+            var val = parseInt(inp.value, 10);
+            if (!isNaN(val) && val > 0) {
+                numerosDistintos.add(val);
+            }
+        });
+
+        if (numerosDistintos.size === 0) {
+            window.alertaPadrao({
+                icon: 'warning',
+                title: 'Atenção!',
+                mensagem: 'Informe um número maior que 0 em ao menos um conteúdo da origem.'
+            });
+            return false;
+        }
+
+        if (numerosDistintos.size !== marcados.length) {
+            window.alertaPadrao({
+                icon: 'warning',
+                title: 'Quantidades diferentes!',
+                mensagem: 'Você marcou ' + marcados.length + ' data(s) no destino e informou ' + numerosDistintos.size + ' número(s) distinto(s) de conteúdo na origem. Deixe as duas quantidades iguais.'
+            });
+            return false;
+        }
+
+        return true;
+    }
+
     window.aplicarFiltro = function (etapa) {
-        var celula = document.getElementById('filtro_celula') ? document.getElementById('filtro_celula').value : '0';
-        var serie = document.getElementById('filtro_serie') ? document.getElementById('filtro_serie').value : '0';
-        var periodo = document.getElementById('filtro_periodo') ? document.getElementById('filtro_periodo').value : '0';
-        var disciplina = document.getElementById('filtro_disciplina') ? document.getElementById('filtro_disciplina').value : '0';
+        var f = lerFiltrosAtuais();
+        f.salaOrigem = '0';
+        f.salaDest = '0';
 
-        if (etapa === 'celula') { serie = '0'; periodo = '0'; disciplina = '0'; }
-        else if (etapa === 'serie') { periodo = '0'; disciplina = '0'; }
-        else if (etapa === 'periodo') { disciplina = '0'; }
+        if (etapa === 'ano') {
+            f.periodo = '0';
+            f.disciplina = '0';
+        }
 
-        var novaUrl = ROTA_CLONAR +
-            '&filtro_celula=' + encodeURIComponent(celula) +
-            '&filtro_serie=' + encodeURIComponent(serie) +
-            '&filtro_periodo=' + encodeURIComponent(periodo) +
-            '&filtro_disciplina=' + encodeURIComponent(disciplina) +
-            '&filtro_sala_id=0&filtro_sala_dest=0';
-
+        var novaUrl = montarUrlClonar(f);
         var urlFetch = novaUrl + '&_ts=' + Date.now();
 
         if (window.history && typeof window.history.pushState === 'function') {
@@ -319,24 +370,23 @@
     };
 
     window.aplicarFiltroSala = function (salaId) {
-        var celula = document.getElementById('filtro_celula') ? document.getElementById('filtro_celula').value : '0';
-        var serie = document.getElementById('filtro_serie') ? document.getElementById('filtro_serie').value : '0';
-        var periodo = document.getElementById('filtro_periodo') ? document.getElementById('filtro_periodo').value : '0';
-        var disciplina = document.getElementById('filtro_disciplina') ? document.getElementById('filtro_disciplina').value : '0';
-
-        var urlSala = ROTA_CLONAR +
-            '&filtro_celula=' + encodeURIComponent(celula) +
-            '&filtro_serie=' + encodeURIComponent(serie) +
-            '&filtro_periodo=' + encodeURIComponent(periodo) +
-            '&filtro_disciplina=' + encodeURIComponent(disciplina) +
-            '&filtro_sala_id=' + encodeURIComponent(salaId) +
-            '&filtro_sala_dest=0';
-
-        irPara(urlSala, false);
+        var f = lerFiltrosAtuais();
+        f.salaOrigem = salaId || '0';
+        f.salaDest = '0';
+        irPara(montarUrlClonar(f), false);
     };
 
     document.addEventListener('DOMContentLoaded', function () {
         sincronizarEstadoVisualSelects();
+
+        var formClonar = document.getElementById('formClonagem');
+        if (formClonar) {
+            formClonar.addEventListener('submit', function (event) {
+                if (!validarSelecaoManual(formClonar)) {
+                    event.preventDefault();
+                }
+            });
+        }
 
         ['modalConteudosMinistrados', 'modalClonarConteudo', 'modalClonarAutomatico'].forEach(function (id) {
             var modal = document.getElementById(id);

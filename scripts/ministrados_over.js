@@ -70,6 +70,21 @@
         });
     }
 
+    function dataBloqueada(elementoDestino) {
+        if (!elementoDestino) return true;
+        if (elementoDestino.dataset.bloqueado === '1' || elementoDestino.dataset.feriado === '1') {
+            return true;
+        }
+        if (
+            !elementoDestino.classList.contains('drop-zone') ||
+            elementoDestino.classList.contains('is-feriado') ||
+            elementoDestino.classList.contains('ja-lancado')
+        ) {
+            return true;
+        }
+        return false;
+    }
+
     window.abrirModalConteudos = function () {
         var modal = document.getElementById('modalConteudosMinistrados');
         if (modal) {
@@ -99,15 +114,22 @@
     };
 
     window.permitirDrop = function (event) {
+        var cardData = event.currentTarget && event.currentTarget.classList
+            ? event.currentTarget
+            : (event.target && event.target.closest ? event.target.closest('.card-data') : null);
+        if (dataBloqueada(cardData)) {
+            return;
+        }
         event.preventDefault();
     };
 
     window.entrarDrop = function (event) {
-        event.preventDefault();
         var cardData = event.currentTarget;
-        if (cardData && cardData.classList.contains('drop-zone')) {
-            cardData.classList.add('drag-over');
+        if (dataBloqueada(cardData)) {
+            return;
         }
+        event.preventDefault();
+        cardData.classList.add('drag-over');
     };
 
     window.sairDrop = function (event) {
@@ -121,6 +143,20 @@
         event.preventDefault();
         if (!elementoDestino) return;
         elementoDestino.classList.remove('drag-over');
+
+        if (dataBloqueada(elementoDestino)) {
+            var ehFeriado = elementoDestino.dataset.feriado === '1' || elementoDestino.classList.contains('is-feriado');
+            window.alertaPadrao({
+                icon: 'warning',
+                title: ehFeriado ? 'Feriado' : 'Data indisponível',
+                mensagem: ehFeriado
+                    ? 'Esta data é feriado e não pode receber conteúdo.'
+                    : 'Esta data não está disponível para receber conteúdo.',
+                timer: 1800,
+                showConfirmButton: false
+            });
+            return;
+        }
 
         var previstoId = event.dataTransfer.getData('text/plain');
         var conteudoTexto = event.dataTransfer.getData('text/conteudo');

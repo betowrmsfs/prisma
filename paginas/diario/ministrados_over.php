@@ -42,6 +42,107 @@ if (!function_exists('assetMinOver')) {
     }
 }
 
+if (!function_exists('ministradosOverMapaFeriadosPorDatas')) {
+    /**
+     * Consulta a tabela `feriados` (dia, mes, ano, descricao) e devolve
+     * ['Y-m-d' => 'Descrição do feriado'] para as datas informadas.
+     */
+    function ministradosOverMapaFeriadosPorDatas(PDO $pdo, array $datasIso): array {
+        $datasAlvo = [];
+        $anosAlvo  = [];
+        foreach ($datasIso as $d) {
+            $iso = trim((string) $d);
+            if ($iso !== '' && $iso !== '0000-00-00') {
+                $ts = strtotime($iso);
+                if ($ts !== false) {
+                    $formatada = date('Y-m-d', $ts);
+                    $datasAlvo[$formatada] = true;
+                    $anosAlvo[(int) date('Y', $ts)] = true;
+                }
+            }
+        }
+
+        if (empty($datasAlvo) || empty($anosAlvo)) {
+            return [];
+        }
+
+        try {
+            $anosLista = array_keys($anosAlvo);
+            $minAno = min($anosLista);
+            $maxAno = max($anosLista);
+
+            $stmt = $pdo->prepare(
+                "SELECT dia, mes, ano, descricao
+                   FROM feriados
+                  WHERE ano BETWEEN :min_ano AND :max_ano"
+            );
+            $stmt->execute([
+                ':min_ano' => $minAno,
+                ':max_ano' => $maxAno
+            ]);
+
+            $mapa = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $f) {
+                $dia = (int) ($f['dia'] ?? 0);
+                $mes = (int) ($f['mes'] ?? 0);
+                $ano = (int) ($f['ano'] ?? 0);
+                if (!checkdate($mes, $dia, $ano)) {
+                    continue;
+                }
+                $dataFeriado = sprintf('%04d-%02d-%02d', $ano, $mes, $dia);
+                if (isset($datasAlvo[$dataFeriado])) {
+                    $desc = trim((string) ($f['descricao'] ?? ''));
+                    $mapa[$dataFeriado] = $desc !== '' ? $desc : 'Feriado';
+                }
+            }
+            return $mapa;
+        } catch (Throwable $erro) {
+            error_log('ministrados_over: falha ao consultar tabela feriados - ' . $erro->getMessage());
+            return [];
+        }
+    }
+}
+
+if (!function_exists('ministradosOverDataEhFeriado')) {
+    /** Verifica diretamente na tabela `feriados` se uma data (Y-m-d) é feriado. */
+    function ministradosOverDataEhFeriado(PDO $pdo, string $dataIso): ?string {
+        $iso = trim($dataIso);
+        if ($iso === '' || $iso === '0000-00-00') {
+            return null;
+        }
+        $ts = strtotime($iso);
+        if ($ts === false) {
+            return null;
+        }
+        $dia = (int) date('j', $ts);
+        $mes = (int) date('n', $ts);
+        $ano = (int) date('Y', $ts);
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT descricao
+                   FROM feriados
+                  WHERE dia = :dia AND mes = :mes AND ano = :ano
+                  LIMIT 1"
+            );
+            $stmt->execute([
+                ':dia' => $dia,
+                ':mes' => $mes,
+                ':ano' => $ano
+            ]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                return null;
+            }
+            $desc = trim((string) ($row['descricao'] ?? ''));
+            return $desc !== '' ? $desc : 'Feriado';
+        } catch (Throwable $erro) {
+            error_log('ministrados_over: falha ao verificar feriado da data - ' . $erro->getMessage());
+            return null;
+        }
+    }
+}
+
 if (!function_exists('ministradosOverIdUsuarioLogado')) {
     function ministradosOverIdUsuarioLogado(): int {
         foreach (['id', 'usuario_id', 'id_usuario', 'user_id', 'usuario_logado_id', 'uid', 'prof_id', 'professor_id'] as $chave) {
@@ -216,7 +317,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_salvar_vinculo']
             $stmt_cp_com_prof = $pdo->prepare("SELECT Conteudo FROM previstos WHERE id = :id AND Professor = :prof LIMIT 1");
             $stmt_cp_sem_prof = $pdo->prepare("SELECT Conteudo FROM previstos WHERE id = :id LIMIT 1");
             $stmt_dia_tab     = $pdo->prepare("SELECT dia, aula, '' AS situacao FROM dias WHERE id = :id AND sala = :sala_id LIMIT 1");
-            $stmt_hp_tab      = $pdo->prepare("SELECT dia, aula, situacao FROM horario_professor WHERE id = :id AND sala_id = :sala_id LIMIT 1");
+            $stmt_hp_tab      = $pdo->prepare("SELECT dia, aula, situacao FROM horario_professor WHERE id = :id AND sala_id = :sdp_id LIMIT 1");
+            $stmt_chk         = $pdo->prepare("SELECT COUNT(*) FROM ministrados WHERE sala = :sala AND dia = :dia AND professor = :prof AND disciplina = :disc AND periodo = :per");
             $stmt_ins         = $pdo->prepare("INSERT INTO ministrados (conteudo, professor, sala, periodo, disciplina, dia) VALUES (:conteudo, :professor, :sala, :periodo, :disciplina, :dia)");
 
             $total_inseridos = 0;
@@ -253,14 +355,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_salvar_vinculo']
                 $stmt_dia_tab->execute([':id' => $horario_id, ':sala_id' => $post_sala_real]);
                 $hp_data = $stmt_dia_tab->fetch(PDO::FETCH_ASSOC);
                 if (!$hp_data) {
-                    $stmt_hp_tab->execute([':id' => $horario_id, ':sala_id' => $post_sala_real]);
+                    $stmt_hp_tab->execute([':id' => $horario_id, ':sdp_id' => $post_sala_fk]);
                     $hp_data = $stmt_hp_tab->fetch(PDO::FETCH_ASSOC);
                 }
 
-                $data_original  = (string) ($hp_data['dia'] ?? '');
-                $data_formatada = $data_original !== '' ? date('d/m', strtotime($data_original)) : '';
-                $aula_txt       = (string) ($hp_data['aula'] ?? '');
-                $texto_final    = "{$data_formatada} | Aula: {$aula_txt} | " . $texto_unido_blocos;
+                if (!$hp_data) {
+                    throw new RuntimeException("Uma das datas associadas não pertence à sala selecionada.");
+                }
+
+                $sit           = (string) ($hp_data['situacao'] ?? '');
+                $data_original = (string) ($hp_data['dia'] ?? '');
+                $data_formatada = ($data_original !== '' && $data_original !== '0000-00-00') ? date('d/m', strtotime($data_original)) : '';
+                $data_iso      = ($data_original !== '' && $data_original !== '0000-00-00') ? date('Y-m-d', strtotime($data_original)) : '';
+
+                $descFeriadoTab = $data_iso !== '' ? ministradosOverDataEhFeriado($pdo, $data_iso) : null;
+                if ($descFeriadoTab !== null) {
+                    throw new RuntimeException("A data {$data_formatada} é feriado ({$descFeriadoTab}) e não pode receber conteúdo.");
+                }
+                if (stripos($sit, 'feriado') !== false || stripos($sit, 'recesso') !== false) {
+                    throw new RuntimeException("A data {$data_formatada} é feriado/recesso e não pode receber conteúdo.");
+                }
+                if ($data_original !== '') {
+                    $stmt_chk->execute([
+                        ':sala' => $post_sala_fk,
+                        ':dia'  => $data_original,
+                        ':prof' => $post_professor,
+                        ':disc' => $post_disciplina,
+                        ':per'  => $post_periodo
+                    ]);
+                    if ((int) $stmt_chk->fetchColumn() > 0) {
+                        throw new RuntimeException("A data {$data_formatada} já possui conteúdo lançado.");
+                    }
+                }
+
+                $aula_txt    = (string) ($hp_data['aula'] ?? '');
+                $texto_final = "{$data_formatada} | Aula: {$aula_txt} | " . $texto_unido_blocos;
 
                 $stmt_ins->execute([
                     ':conteudo'   => $texto_final,
@@ -272,6 +401,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_salvar_vinculo']
                 ]);
 
                 $total_inseridos++;
+            }
+
+            if ($total_inseridos <= 0) {
+                throw new RuntimeException("Selecione a sala e arraste ao menos um conteúdo para uma data válida.");
             }
 
             $pdo->commit();
@@ -313,6 +446,7 @@ $salas_dropdown              = [];
 $dias_lista                  = [];
 $previstos_lista             = [];
 $dias_ja_lancados            = [];
+$feriados_datas_map          = [];
 $conteudos_ministrados_lista = [];
 $detalhes_cabecalho_modal    = [];
 $filtros_completos           = false;
@@ -475,6 +609,8 @@ if ($usuario_logado_id > 0) {
                 $param_disc      = (int) ($dados_vinculo['disciplina'] ?? $filtro_disciplina);
                 $param_ano       = (int) ($dados_vinculo['sdp_ano'] ?? $dados_vinculo['periodo_ano'] ?? $filtro_ano);
                 $param_turno     = trim((string) ($dados_vinculo['turno'] ?? ''));
+                $param_dta_ini   = trim((string) ($dados_vinculo['dtainicio'] ?? ''));
+                $param_dta_fim   = trim((string) ($dados_vinculo['dtafim'] ?? ''));
                 $param_sala_disc = $filtro_sala_id;
                 $param_prof_lanc = $professor_alvo_id > 0 ? $professor_alvo_id : (int) ($dados_vinculo['professor'] ?? 0);
 
@@ -537,19 +673,62 @@ if ($usuario_logado_id > 0) {
                 }
 
                 if (empty($dias_lista)) {
-                    $sql_hp = "SELECT hp.id, hp.sala_id AS sala, 0 AS periodo, 0 AS disciplina, hp.dia, hp.aula, 0 AS ano, hp.turno, hp.situacao
+                    $sql_hp = "SELECT hp.id, hp.sala_id, :per_id AS periodo, :disc_id AS disciplina, hp.dia, hp.aula, :ano_id AS ano, hp.turno, hp.situacao
                                FROM horario_professor hp
-                               WHERE hp.sala_id = :sala_id";
-                    $params_hp = [':sala_id' => $param_sala_fk];
-                    if ($param_turno !== '') {
-                        $sql_hp .= " AND LOWER(TRIM(hp.turno)) = LOWER(:turno_sala)";
-                        $params_hp[':turno_sala'] = $param_turno;
+                               WHERE hp.sala_id = :sdp_id";
+                    $params_hp = [
+                        ':sdp_id'  => $param_sala_disc,
+                        ':per_id'  => $param_periodo,
+                        ':disc_id' => $param_disc,
+                        ':ano_id'  => $param_ano
+                    ];
+                    if ($param_dta_ini !== '' && $param_dta_ini !== '0000-00-00' && $param_dta_fim !== '' && $param_dta_fim !== '0000-00-00') {
+                        $sql_hp .= " AND hp.dia BETWEEN :dta_ini AND :dta_fim";
+                        $params_hp[':dta_ini'] = substr($param_dta_ini, 0, 10);
+                        $params_hp[':dta_fim'] = substr($param_dta_fim, 0, 10);
                     }
                     $sql_hp .= " ORDER BY hp.dia ASC, CAST(hp.aula AS UNSIGNED) ASC, hp.aula ASC, hp.id ASC";
                     $stmt_hp = $pdo->prepare($sql_hp);
                     $stmt_hp->execute($params_hp);
                     $dias_lista = $stmt_hp->fetchAll(PDO::FETCH_ASSOC);
+
+                    if (empty($dias_lista) && $param_turno !== '') {
+                        $stmt_hp_turno = $pdo->prepare("
+                            SELECT hp.id, hp.sala_id, :per_id AS periodo, :disc_id AS disciplina, hp.dia, hp.aula, :ano_id AS ano, hp.turno, hp.situacao
+                            FROM horario_professor hp
+                            WHERE hp.sala_id = :sdp_id
+                              AND LOWER(TRIM(hp.turno)) = LOWER(:turno_sala)
+                            ORDER BY hp.dia ASC, CAST(hp.aula AS UNSIGNED) ASC, hp.aula ASC, hp.id ASC
+                        ");
+                        $stmt_hp_turno->execute([
+                            ':sdp_id'     => $param_sala_disc,
+                            ':per_id'     => $param_periodo,
+                            ':disc_id'    => $param_disc,
+                            ':ano_id'     => $param_ano,
+                            ':turno_sala' => $param_turno
+                        ]);
+                        $dias_lista = $stmt_hp_turno->fetchAll(PDO::FETCH_ASSOC);
+                    }
+
+                    if (empty($dias_lista)) {
+                        $stmt_hp_all = $pdo->prepare("
+                            SELECT hp.id, hp.sala_id, :per_id AS periodo, :disc_id AS disciplina, hp.dia, hp.aula, :ano_id AS ano, hp.turno, hp.situacao
+                            FROM horario_professor hp
+                            WHERE hp.sala_id = :sdp_id
+                            ORDER BY hp.dia ASC, CAST(hp.aula AS UNSIGNED) ASC, hp.aula ASC, hp.id ASC
+                        ");
+                        $stmt_hp_all->execute([
+                            ':sdp_id'  => $param_sala_disc,
+                            ':per_id'  => $param_periodo,
+                            ':disc_id' => $param_disc,
+                            ':ano_id'  => $param_ano
+                        ]);
+                        $dias_lista = $stmt_hp_all->fetchAll(PDO::FETCH_ASSOC);
+                    }
                 }
+
+                $datasParaFeriado = array_map(static fn(array $r): string => (string) ($r['dia'] ?? ''), $dias_lista);
+                $feriados_datas_map = ministradosOverMapaFeriadosPorDatas($pdo, $datasParaFeriado);
 
                 $stmt_lanc = $pdo->prepare("
                     SELECT DISTINCT dia
@@ -756,15 +935,21 @@ $urlFormOver = "{$rota_pagina_atual}&filtro_professor={$filtro_professor}&filtro
           <?php else: ?>
             <?php foreach ($dias_lista as $hp):
               $data_atual = $hp['dia'] ?? '';
-              $data_formatada_comparacao = !empty($data_atual) ? date('Y-m-d', strtotime($data_atual)) : '';
+              $data_formatada_comparacao = (!empty($data_atual) && $data_atual !== '0000-00-00') ? date('Y-m-d', strtotime($data_atual)) : '';
               $turno_item = trim((string) ($hp['turno'] ?? '')) !== '' ? trim((string) $hp['turno']) : (string) ($detalhes_cabecalho_modal['turno'] ?? '');
 
+              $descFeriado       = ($data_formatada_comparacao !== '' && isset($feriados_datas_map[$data_formatada_comparacao])) ? $feriados_datas_map[$data_formatada_comparacao] : '';
+              $is_feriado_tabela = ($descFeriado !== '');
               $ja_tem_lancamento  = (!empty($data_formatada_comparacao) && in_array($data_formatada_comparacao, $dias_ja_lancados, true));
-              $is_feriado_recesso = (stripos($hp['situacao'] ?? '', 'feriado') !== false || stripos($hp['situacao'] ?? '', 'recesso') !== false);
+              $is_feriado_recesso = ($is_feriado_tabela || stripos($hp['situacao'] ?? '', 'feriado') !== false || stripos($hp['situacao'] ?? '', 'recesso') !== false);
               $bloqueado          = ($ja_tem_lancamento || $is_feriado_recesso);
+
+              $cardClasses = 'card-data ' . ($bloqueado ? 'ja-lancado' : 'drop-zone') . ($is_feriado_tabela ? ' is-feriado' : '');
             ?>
-              <div class="card-data <?= $bloqueado ? 'ja-lancado' : 'drop-zone' ?>"
+              <div class="<?= $cardClasses ?>"
                    data-horario-id="<?= (int) $hp['id'] ?>"
+                   data-bloqueado="<?= $bloqueado ? '1' : '0' ?>"
+                   data-feriado="<?= $is_feriado_tabela ? '1' : '0' ?>"
                    <?php if (!$bloqueado): ?>
                      ondragover="permitirDrop(event)"
                      ondragenter="entrarDrop(event)"
@@ -780,7 +965,9 @@ $urlFormOver = "{$rota_pagina_atual}&filtro_professor={$filtro_professor}&filtro
                     <?php endif; ?>
                   </div>
                   <div>
-                    <?php if ($ja_tem_lancamento): ?>
+                    <?php if ($is_feriado_tabela): ?>
+                      <span class="min-status-feriado">[Feriado: <?= eMin($descFeriado) ?>]</span>
+                    <?php elseif ($ja_tem_lancamento): ?>
                       <span class="min-status-aviso">[Já lançado]</span>
                     <?php elseif ($is_feriado_recesso): ?>
                       <span class="min-status-aviso">[<?= eMin($hp['situacao']) ?>]</span>
@@ -927,3 +1114,4 @@ $urlFormOver = "{$rota_pagina_atual}&filtro_professor={$filtro_professor}&filtro
 </div>
 
 <script src="<?= eMin(assetMinOver('scripts/ministrados_over.js')) ?>?v=<?= time() ?>"></script>
+

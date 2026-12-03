@@ -260,6 +260,45 @@
   word-break: break-word;
 }
 
+/* Destaque em vermelho quando o registro cai em data de feriado */
+.aluno-card.hp-card.hp-card-feriado {
+  background: #fef2f2;
+  border-color: #ef4444;
+  box-shadow: 0 6px 18px rgba(185, 28, 28, 0.16);
+}
+
+.hp-card-feriado .hp-card-topo {
+  background: #b91c1c;
+  border-bottom-color: #7f1d1d;
+}
+
+.hp-card-feriado .hp-tag {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.hp-feriado-alerta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fee2e2;
+  border: 1px solid #f87171;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.hp-card-feriado .hp-sala,
+.hp-card-feriado .hp-sala strong,
+.hp-card-feriado .hp-detalhes {
+  color: #991b1b;
+}
+
 .hp-ajuda {
   display: block;
   font-size: 11.5px;
