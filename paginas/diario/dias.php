@@ -46,7 +46,52 @@ if (!function_exists('hpEmitirJsonDias')) {
     }
 }
 
-$professorLogadoId = (int) ($_SESSION['id'] ?? $_SESSION['usuario_id'] ?? 0);
+if (!function_exists('hpIdUsuarioLogadoDias')) {
+    /** Id do usuário logado, lido da sessão (aceita as chaves mais comuns). */
+    function hpIdUsuarioLogadoDias(): int {
+        foreach (['id', 'usuario_id', 'id_usuario', 'user_id', 'usuario_logado_id', 'uid'] as $chave) {
+            if (isset($_SESSION[$chave]) && is_numeric($_SESSION[$chave]) && (int) $_SESSION[$chave] > 0) {
+                return (int) $_SESSION[$chave];
+            }
+        }
+        foreach (['usuario', 'user', 'usuario_logado', 'login'] as $chave) {
+            if (isset($_SESSION[$chave]) && is_array($_SESSION[$chave])) {
+                foreach (['id', 'usuario_id', 'id_usuario'] as $sub) {
+                    if (isset($_SESSION[$chave][$sub]) && is_numeric($_SESSION[$chave][$sub]) && (int) $_SESSION[$chave][$sub] > 0) {
+                        return (int) $_SESSION[$chave][$sub];
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+}
+
+if (!function_exists('hpUsuarioEhProfessorDias')) {
+    /** O usuário é professor? (usuarios.cargo -> funcoes.id, com funcoes.cargo contendo "professor") */
+    function hpUsuarioEhProfessorDias(PDO $pdo, int $usuarioId): bool {
+        if ($usuarioId <= 0) {
+            return false;
+        }
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT f.cargo
+                   FROM usuarios u
+              LEFT JOIN funcoes f ON f.id = u.cargo
+                  WHERE u.id = :id
+                  LIMIT 1"
+            );
+            $stmt->execute([':id' => $usuarioId]);
+            $cargo = (string) ($stmt->fetchColumn() ?: '');
+            return $cargo !== '' && stripos($cargo, 'professor') !== false;
+        } catch (Throwable $erro) {
+            error_log('dias: falha ao identificar usuário logado - ' . $erro->getMessage());
+            return false;
+        }
+    }
+}
+
+$professorLogadoId = hpIdUsuarioLogadoDias();
 $anoAtual          = (int) date('Y');
 
 $aulasDisponiveis = [
@@ -332,12 +377,8 @@ $filtroSala       = (int) ($_GET['filtro_sala'] ?? 0);
 $turnoGet    = trim((string) ($_GET['filtro_turno'] ?? ''));
 $filtroTurno = in_array($turnoGet, $turnosDisponiveis, true) ? $turnoGet : '';
 
-$bloqueadoProfessor = false;
-if ($professorLogadoId > 0) {
-    $stmtLog = $pdo->prepare("SELECT COUNT(*) FROM sala_disc_prof WHERE professor = :p");
-    $stmtLog->execute([':p' => $professorLogadoId]);
-    $bloqueadoProfessor = ((int) $stmtLog->fetchColumn()) > 0;
-}
+/* Usuário logado é professor: vê somente as suas salas e não pesquisa outros professores */
+$bloqueadoProfessor = hpUsuarioEhProfessorDias($pdo, $professorLogadoId);
 $filtroProfessor = $bloqueadoProfessor ? $professorLogadoId : (int) ($_GET['filtro_professor'] ?? 0);
 
 if (!array_key_exists('filtro_ano', $_GET)) {
@@ -502,22 +543,28 @@ if (!$bloqueadoProfessor) {
     $listaProfessoresFiltro = $pdo->query(
         "SELECT DISTINCT u.id, u.nome
            FROM usuarios u
+     INNER JOIN funcoes f ON f.id = u.cargo
      INNER JOIN sala_disc_prof sdp ON sdp.professor = u.id
+     INNER JOIN horario_professor hpr ON hpr.sala_id = sdp.id
+          WHERE LOWER(f.cargo) LIKE '%professor%'
           ORDER BY u.nome ASC"
     )->fetchAll(PDO::FETCH_ASSOC);
 }
 
+/* Professor logado: períodos, disciplinas e salas dos filtros só trazem os vínculos dele */
+$condProfLogadoFiltro = $bloqueadoProfessor ? ' WHERE sdp.professor = ' . (int) $professorLogadoId : '';
+
 $listaPeriodosFiltro = $pdo->query(
     "SELECT DISTINCT pe.id, pe.sigla, pe.descricao
        FROM periodos pe
- INNER JOIN sala_disc_prof sdp ON sdp.periodo = pe.id
+ INNER JOIN sala_disc_prof sdp ON sdp.periodo = pe.id" . $condProfLogadoFiltro . "
       ORDER BY pe.id DESC"
 )->fetchAll(PDO::FETCH_ASSOC);
 
 $listaDisciplinasFiltro = $pdo->query(
     "SELECT DISTINCT di.ID AS id, di.codigo, di.nome
        FROM disciplinas di
- INNER JOIN sala_disc_prof sdp ON sdp.disciplina = di.ID
+ INNER JOIN sala_disc_prof sdp ON sdp.disciplina = di.ID" . $condProfLogadoFiltro . "
       ORDER BY di.nome ASC, di.codigo ASC"
 )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -525,7 +572,7 @@ $listaSalasFiltro = $pdo->query(
     "SELECT DISTINCT sa.id, sa.gstp, se.descricao AS serie_descricao
        FROM salas sa
  INNER JOIN sala_disc_prof sdp ON sdp.sala = sa.id
-  LEFT JOIN series se ON se.id = sa.serie
+  LEFT JOIN series se ON se.id = sa.serie" . $condProfLogadoFiltro . "
       ORDER BY sa.gstp ASC, sa.id ASC"
 )->fetchAll(PDO::FETCH_ASSOC);
 

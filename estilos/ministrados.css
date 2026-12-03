@@ -38,51 +38,49 @@
   font-weight: 600;
 }
 
-/* Barra superior: título à esquerda + filtros em cascata e botões na mesma linha */
+/* Barra superior: título ocupa linha própria acima ou alinhado + filtros em linha cheia */
 .min-toolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
   margin-bottom: 14px;
 }
 
 .min-toolbar-titulo {
-  flex: 0 0 auto;
-  min-width: 170px;
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .min-toolbar-controles {
+  width: 100%;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-width: 0;
+  align-items: stretch;
 }
 
 .min-busca-form {
+  width: 100%;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 8px;
   margin: 0;
-  min-width: 0;
 }
 
-/* Dropdowns de filtro em cascata (Ano, Célula, Série, Período, Disciplina) */
+/* Todos os campos de filtro ocupam a linha inteira com o mesmo alinhamento */
 .min-select-campo {
-  height: 36px;
+  height: 38px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 8px 0 10px;
-  min-width: 122px;
-  max-width: 175px;
-  flex: 1 1 135px;
+  padding: 0 10px;
+  min-width: 0;
+  flex: 1 1 0;
   border-radius: 8px;
   border: 0.5px solid var(--line-strong);
   background: var(--bg-800);
@@ -91,9 +89,12 @@
 }
 
 .min-select-campo.min-select-ano {
-  min-width: 96px;
-  max-width: 112px;
-  flex: 0 0 104px;
+  flex: 0.65 1 0;
+  min-width: 92px;
+}
+
+.min-select-campo.min-select-prof {
+  flex: 1.25 1 0;
 }
 
 .min-select-campo:focus-within {
@@ -109,6 +110,7 @@
 .min-select-campo select {
   flex: 1;
   min-width: 0;
+  width: 100%;
   height: 100%;
   border: none;
   background: transparent;
@@ -128,8 +130,10 @@
   color: var(--text-100);
 }
 
-/* Linha 5: Seleção da Sala Específica + Botão Ver Conteúdos Lançados */
+/* Linha de Seleção da Sala Específica + Botão Ver Conteúdos Lançados ocupando a linha toda */
 .min-sala-bar {
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -148,6 +152,7 @@
   font-weight: 600;
   color: var(--text-200);
   white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .min-sala-label i {
@@ -158,16 +163,15 @@
 .min-sala-select-wrap {
   flex: 1 1 auto;
   min-width: 0;
-  max-width: none;
+  height: 38px;
 }
 
 .min-busca-form .btn-primary,
 .min-busca-form .alunos-limpar,
 #btnVerConteudosLancados,
 #btnSalvarAtribuicao {
-  height: 36px;
-  min-width: 88px;
-  padding: 0 13px;
+  height: 38px;
+  padding: 0 16px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -186,7 +190,7 @@
 }
 
 #btnVerConteudosLancados {
-  min-width: 185px;
+  min-width: 195px;
 }
 
 #btnVerConteudosLancados.is-desabilitado,
@@ -211,7 +215,6 @@
   flex-direction: column;
 }
 
-/* Topo do painel (barra azul #33445f igual ao padrão PRISMA) */
 .min-painel-topo {
   padding: 10px 14px;
   background: #33445f;
@@ -413,7 +416,7 @@
   font-size: 13px;
 }
 
-/* Modal de Conteúdos Ministrados Lançados (padrão PRISMA) */
+/* Modal de Conteúdos Ministrados Lançados */
 .min-modal-dialog {
   max-width: 740px !important;
   width: 95vw !important;
@@ -622,7 +625,7 @@
   outline: none !important;
 }
 
-/* Toast elegante (idêntico ao padrão PRISMA) */
+/* Toast elegante */
 .aluno-toast-area {
   position: fixed;
   top: 22px;
@@ -743,16 +746,18 @@
 }
 
 /* Responsividade */
-@media (max-width: 980px) {
-  .min-toolbar-controles {
-    margin-left: 0;
-    width: 100%;
+@media (max-width: 1100px) {
+  .min-busca-form {
+    flex-wrap: wrap;
   }
   .min-select-campo,
-  .min-select-campo.min-select-ano {
-    flex: 1 1 150px;
-    max-width: none;
+  .min-select-campo.min-select-ano,
+  .min-select-campo.min-select-prof {
+    flex: 1 1 170px;
   }
+}
+
+@media (max-width: 980px) {
   .min-sala-bar {
     flex-wrap: wrap;
   }

@@ -37,46 +37,54 @@
   font-weight: 600;
 }
 
-/* Barra superior: título à esquerda + busca, filtro de período e novo na mesma linha */
-.sdp-toolbar {
+/* Barra superior: título à esquerda; busca, turno, dia, limpar e novo na MESMA linha */
+.hp-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 12px 16px;
   margin-bottom: 18px;
 }
 
-.sdp-toolbar-titulo {
-  min-width: 180px;
+.hp-toolbar-titulo {
+  flex: 0 1 auto;
+  min-width: 200px;
 }
 
-.sdp-toolbar-controles {
+.hp-toolbar-controles {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   margin-left: auto;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
 }
 
-.sdp-busca-form {
+.hp-busca-form {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
   gap: 8px;
   margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-/* Campo de busca (período, sala/GSTP, código/nome/área da disciplina ou professor) */
-.sdp-busca-campo {
-  width: 260px;
-  min-width: 180px;
-  flex: 0 0 auto;
+/* Campo de busca */
+.hp-busca-campo {
+  flex: 1 1 220px;
+  min-width: 150px;
+  max-width: 300px;
   height: 36px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
   padding: 0 12px;
   border-radius: 8px;
   border: 0.5px solid var(--line-strong);
@@ -84,71 +92,78 @@
   color: var(--text-500);
 }
 
-.sdp-busca-campo:focus-within {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
-}
-
-.sdp-busca-campo input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: var(--text-100);
-  font-family: inherit;
-  font-size: 13px;
-  outline: none;
-}
-
-.sdp-busca-campo input::placeholder {
-  color: var(--text-600);
-}
-
-/* Dropdown de filtro (período) */
-.sdp-select-campo {
+/* Dropdown de turno e campo de data */
+.hp-select-campo,
+.hp-data-campo {
+  flex: 0 0 auto;
   height: 36px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
   padding: 0 10px 0 12px;
-  min-width: 175px;
   border-radius: 8px;
   border: 0.5px solid var(--line-strong);
   background: var(--bg-800);
   color: var(--text-500);
-  margin: 0;
 }
 
-.sdp-select-campo:focus-within {
+.hp-select-campo {
+  min-width: 170px;
+}
+
+.hp-data-campo {
+  min-width: 160px;
+}
+
+.hp-busca-campo:focus-within,
+.hp-select-campo:focus-within,
+.hp-data-campo:focus-within {
   border-color: var(--gold);
   box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
 }
 
-.sdp-select-campo select {
+.hp-busca-campo input,
+.hp-select-campo select,
+.hp-data-campo input {
   flex: 1;
   min-width: 0;
   height: 100%;
+  margin: 0;
+  padding: 0;
   border: none;
   background: transparent;
   color: var(--text-100);
   font-family: inherit;
   font-size: 13px;
   outline: none;
+  box-shadow: none;
+}
+
+.hp-select-campo select {
   cursor: pointer;
 }
 
-.sdp-select-campo select option {
+.hp-data-campo input {
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.hp-busca-campo input::placeholder {
+  color: var(--text-600);
+}
+
+.hp-select-campo select option {
   background: var(--bg-700, #132c4e);
   color: var(--text-100);
 }
 
-.sdp-busca-form .btn-primary,
-.sdp-busca-form .alunos-limpar,
-#btnNovoSalaDiscProf {
+.hp-busca-form .alunos-limpar,
+#btnNovoHorarioProfessor {
+  flex: 0 0 auto;
   height: 36px;
-  min-width: 110px;
+  min-width: 100px;
   padding: 0 14px;
   box-sizing: border-box;
   display: inline-flex;
@@ -166,22 +181,23 @@
   white-space: nowrap;
 }
 
-#btnNovoSalaDiscProf {
+#btnNovoHorarioProfessor {
   min-width: 140px;
 }
 
 /* Grade: 4 cards por linha (2 linhas por página = 8 cards) */
-.alunos-grid.sdp-grid {
+.alunos-grid.hp-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
 /* Topo do card (barra azul #33445f igual ao padrão PRISMA) */
-.sdp-card-topo {
+.hp-card-topo {
   width: calc(100% + 28px);
   margin: 0 -14px 10px;
   padding: 9px 14px;
+  box-sizing: border-box;
   background: #33445f;
   border-bottom: 1px solid #222d32;
   display: flex;
@@ -190,7 +206,7 @@
   gap: 8px;
 }
 
-.sdp-id-badge {
+.hp-id-badge {
   font-size: 11px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.85);
@@ -198,7 +214,7 @@
   white-space: nowrap;
 }
 
-.sdp-tag {
+.hp-tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -212,8 +228,8 @@
   white-space: nowrap;
 }
 
-/* Corpo do card: Disciplina em negrito centralizado; sala, professor e período em linhas separadas */
-.sdp-corpo {
+/* Corpo do card: sala em negrito centralizada; demais dados em linhas separadas */
+.hp-corpo {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -223,7 +239,7 @@
   flex: 1;
 }
 
-.sdp-disciplina {
+.hp-sala {
   margin: 0;
   font-size: 13.5px;
   color: #33445f;
@@ -231,12 +247,12 @@
   word-break: break-word;
 }
 
-.sdp-disciplina strong {
+.hp-sala strong {
   color: #33445f;
   font-weight: 700;
 }
 
-.sdp-detalhes {
+.hp-detalhes {
   margin: 0;
   font-size: 12px;
   color: #4b5563;
@@ -244,145 +260,28 @@
   word-break: break-word;
 }
 
-.sdp-ajuda {
+.hp-ajuda {
   display: block;
   font-size: 11.5px;
   color: var(--text-500);
   margin-top: 2px;
 }
 
-/* Padroniza fonte e tamanho no seletor de salas e na área temporária do modal */
-#modalSalaDiscProf .aluno-body .sdp-multi,
-#modalSalaDiscProf .aluno-body .sdp-multi *,
-#modalSalaDiscProf .aluno-body .sdp-lote,
-#modalSalaDiscProf .aluno-body .sdp-lote * {
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.35;
-}
-
-#modalSalaDiscProf .aluno-body button.sdp-multi-btn.aluno-input {
-  width: 100%;
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 12px;
-  box-sizing: border-box;
-  text-align: left;
-}
-
-#modalSalaDiscProf .aluno-body .sdp-multi-resumo,
-#modalSalaDiscProf .aluno-body .sdp-multi-resumo.is-vazio {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-}
-
-#modalSalaDiscProf .aluno-body .sdp-multi-painel {
-  margin-top: 6px;
-  padding: 6px;
-  border-radius: 8px;
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.16));
-  background: var(--bg-800, #0d2038);
-}
-
-#modalSalaDiscProf .aluno-body .sdp-salas-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 180px;
-  overflow-y: auto;
-}
-
-#modalSalaDiscProf .aluno-body .sdp-sala-op {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  color: var(--text-100, #f1f5f9);
-}
-
-#modalSalaDiscProf .aluno-body .sdp-sala-op:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-/* Área temporária de seleções: sem marcadores, texto formatado com separador e exclusão */
-#modalSalaDiscProf .aluno-body .sdp-lote-acoes {
-  margin-top: 10px;
-  margin-bottom: 10px;
-}
-
-#modalSalaDiscProf .aluno-body .sdp-lote {
-  margin-top: 8px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
-  background: rgba(255, 255, 255, 0.02);
-  box-sizing: border-box;
-}
-
-#modalSalaDiscProf .aluno-body .sdp-lote-vazio {
-  padding: 6px 4px;
-  color: var(--text-500, #94a3b8);
-}
-
-#modalSalaDiscProf .aluno-body .sdp-lote-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-}
-
-#modalSalaDiscProf .aluno-body .sdp-lote-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+/* Modal: duas colunas (turno/situação, aula/dia) */
+.hp-linha-dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-100, #f1f5f9);
-  box-sizing: border-box;
 }
 
-#modalSalaDiscProf .aluno-body .sdp-lote-cel {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#modalSalaDiscProf .aluno-body .sdp-lote-remover {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: #f87171;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-#modalSalaDiscProf .aluno-body .sdp-lote-remover:hover {
-  background: rgba(248, 113, 113, 0.14);
+/* Campo de professor travado quando o usuário logado é professor */
+#campoBuscaProfessorHorarioProfessor[readonly] {
+  opacity: 0.85;
+  cursor: not-allowed;
 }
 
 /* Atualização silenciosa sem piscar */
-#areaResultadosSalaDiscProf.is-atualizando {
+#areaResultadosHorarioProfessor.is-atualizando {
   opacity: 0.68;
   transition: opacity 0.14s ease;
   pointer-events: none;
@@ -510,65 +409,38 @@
 
 /* Responsivo: 3, 2 e 1 cards por linha em telas menores */
 @media (max-width: 1280px) {
-  .alunos-grid.sdp-grid {
+  .alunos-grid.hp-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 980px) {
-  .sdp-toolbar-controles {
+  .hp-toolbar-controles {
     margin-left: 0;
     width: 100%;
   }
-  .sdp-busca-campo {
-    flex: 1;
-    width: auto;
-  }
-  .alunos-grid.sdp-grid {
+  .alunos-grid.hp-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+@media (max-width: 820px) {
+  .hp-toolbar-controles,
+  .hp-busca-form {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .hp-busca-campo {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}
+
 @media (max-width: 640px) {
-  .alunos-grid.sdp-grid {
+  .alunos-grid.hp-grid {
     grid-template-columns: 1fr;
   }
-/* Garante separação real entre o texto e a lixeira na lista em lote */
-#listaLote .sdp-lote-item,
-.sdp-lote-item {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 16px !important;
-  padding: 8px 12px !important;
-  min-height: 38px !important;
-  height: auto !important;
+  .hp-linha-dupla {
+    grid-template-columns: 1fr;
+  }
 }
-
-#listaLote .sdp-lote-cel,
-.sdp-lote-cel {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  margin-right: 12px !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-}
-
-#listaLote .sdp-lote-remover,
-.sdp-lote-remover {
-  flex: 0 0 auto !important;
-  margin-left: auto !important;
-  width: 30px !important;
-  height: 30px !important;
-  border-radius: 7px;
-  border: 0.5px solid rgba(239, 68, 68, 0.35);
-  background: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer;
-}}

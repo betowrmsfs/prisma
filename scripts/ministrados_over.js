@@ -59,7 +59,7 @@
     }
 
     function sincronizarEstadoVisualSelects() {
-        var ids = ['filtro_celula', 'filtro_serie', 'filtro_periodo', 'filtro_disciplina', 'filtro_sala_id'];
+        var ids = ['filtro_professor', 'filtro_ano', 'filtro_celula', 'filtro_serie', 'filtro_periodo', 'filtro_disciplina', 'filtro_sala_id'];
         ids.forEach(function (id) {
             var el = document.getElementById(id);
             if (!el) return;
@@ -160,6 +160,30 @@
         }
     };
 
+    function lerValoresFiltro() {
+        return {
+            professor:  document.getElementById('filtro_professor') ? document.getElementById('filtro_professor').value : '0',
+            ano:        document.getElementById('filtro_ano') ? document.getElementById('filtro_ano').value : String(new Date().getFullYear()),
+            celula:     document.getElementById('filtro_celula') ? document.getElementById('filtro_celula').value : '0',
+            serie:      document.getElementById('filtro_serie') ? document.getElementById('filtro_serie').value : '0',
+            periodo:    document.getElementById('filtro_periodo') ? document.getElementById('filtro_periodo').value : '0',
+            disciplina: document.getElementById('filtro_disciplina') ? document.getElementById('filtro_disciplina').value : '0',
+            sala:       document.getElementById('filtro_sala_id') ? document.getElementById('filtro_sala_id').value : '0'
+        };
+    }
+
+    function montarUrl(v, extras) {
+        var url = ROTA_PAGINA +
+            '&filtro_professor=' + encodeURIComponent(v.professor || '0') +
+            '&filtro_ano=' + encodeURIComponent(v.ano || String(new Date().getFullYear())) +
+            '&filtro_celula=' + encodeURIComponent(v.celula || '0') +
+            '&filtro_serie=' + encodeURIComponent(v.serie || '0') +
+            '&filtro_periodo=' + encodeURIComponent(v.periodo || '0') +
+            '&filtro_disciplina=' + encodeURIComponent(v.disciplina || '0') +
+            '&filtro_sala_id=' + encodeURIComponent(v.sala || '0');
+        return url + (extras || '');
+    }
+
     window.confirmarExclusaoMinistrado = function (idMinistrado) {
         window.alertaPadrao({
             title: 'Deseja excluir?',
@@ -172,45 +196,27 @@
             cancelButtonText: 'Cancelar'
         }).then(function (result) {
             if (result && result.isConfirmed) {
-                var celula = document.getElementById('filtro_celula') ? document.getElementById('filtro_celula').value : '0';
-                var serie = document.getElementById('filtro_serie') ? document.getElementById('filtro_serie').value : '0';
-                var periodo = document.getElementById('filtro_periodo') ? document.getElementById('filtro_periodo').value : '0';
-                var disciplina = document.getElementById('filtro_disciplina') ? document.getElementById('filtro_disciplina').value : '0';
-                var sala = document.getElementById('filtro_sala_id') ? document.getElementById('filtro_sala_id').value : '0';
-
-                var urlDel = ROTA_PAGINA +
-                    '&filtro_celula=' + encodeURIComponent(celula) +
-                    '&filtro_serie=' + encodeURIComponent(serie) +
-                    '&filtro_periodo=' + encodeURIComponent(periodo) +
-                    '&filtro_disciplina=' + encodeURIComponent(disciplina) +
-                    '&filtro_sala_id=' + encodeURIComponent(sala) +
-                    '&acao_excluir_ministrado=1' +
-                    '&id_excluir_min=' + encodeURIComponent(idMinistrado);
-
+                var v = lerValoresFiltro();
+                var urlDel = montarUrl(
+                    v,
+                    '&acao_excluir_ministrado=1&id_excluir_min=' + encodeURIComponent(idMinistrado)
+                );
                 irPara(urlDel, false);
             }
         });
     };
 
     window.aplicarFiltro = function (etapa) {
-        var celula = document.getElementById('filtro_celula') ? document.getElementById('filtro_celula').value : '0';
-        var serie = document.getElementById('filtro_serie') ? document.getElementById('filtro_serie').value : '0';
-        var periodo = document.getElementById('filtro_periodo') ? document.getElementById('filtro_periodo').value : '0';
-        var disciplina = document.getElementById('filtro_disciplina') ? document.getElementById('filtro_disciplina').value : '0';
-        var sala = document.getElementById('filtro_sala_id') ? document.getElementById('filtro_sala_id').value : '0';
+        var v = lerValoresFiltro();
 
-        if (etapa === 'celula') { serie = '0'; periodo = '0'; disciplina = '0'; sala = '0'; }
-        else if (etapa === 'serie') { periodo = '0'; disciplina = '0'; sala = '0'; }
-        else if (etapa === 'periodo') { disciplina = '0'; sala = '0'; }
-        else if (etapa === 'disciplina') { sala = '0'; }
+        if (etapa === 'professor') { v.sala = '0'; }
+        else if (etapa === 'ano') { v.periodo = '0'; v.disciplina = '0'; v.sala = '0'; }
+        else if (etapa === 'celula') { v.sala = '0'; }
+        else if (etapa === 'serie') { v.sala = '0'; }
+        else if (etapa === 'periodo') { v.sala = '0'; }
+        else if (etapa === 'disciplina') { v.sala = '0'; }
 
-        var novaUrl = ROTA_PAGINA +
-            '&filtro_celula=' + encodeURIComponent(celula) +
-            '&filtro_serie=' + encodeURIComponent(serie) +
-            '&filtro_periodo=' + encodeURIComponent(periodo) +
-            '&filtro_disciplina=' + encodeURIComponent(disciplina) +
-            '&filtro_sala_id=' + encodeURIComponent(sala);
-
+        var novaUrl = montarUrl(v, '');
         var urlFetch = novaUrl + '&_ts=' + Date.now();
 
         if (window.history && typeof window.history.pushState === 'function') {
@@ -250,6 +256,12 @@
                     }
                 });
 
+                var novoGrid = docDom.querySelector('.min-paineis-grid');
+                var atualGrid = document.querySelector('.min-paineis-grid');
+                if (novoGrid && atualGrid) {
+                    atualGrid.innerHTML = novoGrid.innerHTML;
+                }
+
                 if (!encontrouSelects) {
                     irPara(novaUrl, true);
                     return;
@@ -271,17 +283,9 @@
     };
 
     window.aplicarFiltroSala = function (salaId) {
-        var celula = document.getElementById('filtro_celula') ? document.getElementById('filtro_celula').value : '0';
-        var serie = document.getElementById('filtro_serie') ? document.getElementById('filtro_serie').value : '0';
-        var periodo = document.getElementById('filtro_periodo') ? document.getElementById('filtro_periodo').value : '0';
-        var disciplina = document.getElementById('filtro_disciplina') ? document.getElementById('filtro_disciplina').value : '0';
-
-        var novaUrl = ROTA_PAGINA +
-            '&filtro_celula=' + encodeURIComponent(celula) +
-            '&filtro_serie=' + encodeURIComponent(serie) +
-            '&filtro_periodo=' + encodeURIComponent(periodo) +
-            '&filtro_disciplina=' + encodeURIComponent(disciplina) +
-            '&filtro_sala_id=' + encodeURIComponent(salaId);
+        var v = lerValoresFiltro();
+        v.sala = salaId || '0';
+        var novaUrl = montarUrl(v, '');
 
         var overlay = document.getElementById('loading-overlay');
         if (overlay) { overlay.style.display = 'flex'; }

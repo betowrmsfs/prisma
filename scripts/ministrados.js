@@ -2,6 +2,7 @@
   'use strict';
 
   var formFiltro        = document.getElementById('formFiltroMinistrados');
+  var selectProfessor   = document.getElementById('selectProfessorMinistrado');
   var selectAno         = document.getElementById('selectAnoMinistrado');
   var selectCelula      = document.getElementById('selectCelulaMinistrado');
   var selectSerie       = document.getElementById('selectSerieMinistrado');
@@ -156,7 +157,6 @@
     });
   }
 
-  /* ============ Controle do Modal ============ */
   function abrirModal(origem) {
     if (!modal) return;
     focoAnterior = origem || document.activeElement;
@@ -175,7 +175,6 @@
     }
   }
 
-  /* ============ Mensagens vindas da sessão (após salvar/excluir) ============ */
   var flashEl = document.getElementById('flashMinistradoData');
   if (flashEl) {
     var fTipo    = flashEl.dataset.tipo;
@@ -196,9 +195,9 @@
     }
   }
 
-  /* ============ Filtros em cascata ============ */
   function lerFiltros() {
     return {
+      filtro_professor:  selectProfessor ? String(selectProfessor.value || '').trim() : '',
       filtro_ano:        selectAno     ? String(selectAno.value || '').trim()     : anoPadrao,
       filtro_celula:     selectCelula  ? String(selectCelula.value || '').trim()  : '',
       filtro_serie:      selectSerie   ? String(selectSerie.value || '').trim()   : '',
@@ -211,8 +210,6 @@
   function filtrosCompletosParaSala(f) {
     var dados = f || lerFiltros();
     return (
-      parseInt(dados.filtro_ano || '0', 10) > 0 &&
-      parseInt(dados.filtro_celula || '0', 10) > 0 &&
       parseInt(dados.filtro_serie || '0', 10) > 0 &&
       parseInt(dados.filtro_periodo || '0', 10) > 0 &&
       parseInt(dados.filtro_disciplina || '0', 10) > 0
@@ -230,15 +227,12 @@
 
   function atualizarEstadoControles(f) {
     var dados  = f || lerFiltros();
-    var celOk  = parseInt(dados.filtro_celula || '0', 10) > 0;
-    var serOk  = celOk && parseInt(dados.filtro_serie || '0', 10) > 0;
-    var perOk  = serOk && parseInt(dados.filtro_periodo || '0', 10) > 0;
     var discOk = filtrosCompletosParaSala(dados);
     var salaOk = discOk && parseInt(dados.filtro_sala_id || '0', 10) > 0;
 
-    setSelectHabilitado(selectSerie, celOk);
-    setSelectHabilitado(selectPeriodo, serOk);
-    setSelectHabilitado(selectDisc, perOk);
+    setSelectHabilitado(selectSerie, true);
+    setSelectHabilitado(selectPeriodo, true);
+    setSelectHabilitado(selectDisc, true);
     setSelectHabilitado(selectSala, discOk);
 
     if (btnVerLancados) {
@@ -278,6 +272,7 @@
     var opts = opcoes || {};
     var atual = lerFiltros();
     var f = {
+      filtro_professor:  opts.filtro_professor  !== undefined ? String(opts.filtro_professor).trim()  : atual.filtro_professor,
       filtro_ano:        opts.filtro_ano        !== undefined ? String(opts.filtro_ano).trim()        : atual.filtro_ano,
       filtro_celula:     opts.filtro_celula     !== undefined ? String(opts.filtro_celula).trim()     : atual.filtro_celula,
       filtro_serie:      opts.filtro_serie      !== undefined ? String(opts.filtro_serie).trim()      : atual.filtro_serie,
@@ -288,6 +283,7 @@
 
     var paramsVisiveis = new URLSearchParams();
     paramsVisiveis.set('pagina', 'diario/ministrados');
+    if (f.filtro_professor)  paramsVisiveis.set('filtro_professor', f.filtro_professor);
     if (f.filtro_ano)        paramsVisiveis.set('filtro_ano', f.filtro_ano);
     if (f.filtro_celula)     paramsVisiveis.set('filtro_celula', f.filtro_celula);
     if (f.filtro_serie)      paramsVisiveis.set('filtro_serie', f.filtro_serie);
@@ -309,6 +305,10 @@
     var formAtrib = document.getElementById('formAtribuicao');
     if (formAtrib) {
       formAtrib.setAttribute('action', urlVisivel);
+      var inputSalaHidden = formAtrib.querySelector('input[name="filtro_sala_id"]');
+      if (inputSalaHidden) {
+        inputSalaHidden.value = f.filtro_sala_id || '0';
+      }
     }
     if (formExcluir) {
       formExcluir.setAttribute('action', urlVisivel);
@@ -322,6 +322,7 @@
     if (!formFiltro) return;
     var btnLimpar = formFiltro.querySelector('.alunos-limpar');
     var temFiltro = !!(
+      f.filtro_professor ||
       (f.filtro_ano && f.filtro_ano !== anoPadrao) ||
       f.filtro_celula ||
       f.filtro_serie ||
@@ -403,6 +404,7 @@
         }
 
         var filtrosEfetivos = data.filtros ? Object.assign({}, f, {
+          filtro_professor:  data.filtros.filtro_professor  !== undefined && parseInt(data.filtros.filtro_professor, 10) > 0 ? String(data.filtros.filtro_professor) : f.filtro_professor,
           filtro_serie:      data.filtros.filtro_serie      !== undefined ? String(data.filtros.filtro_serie || '')      : f.filtro_serie,
           filtro_periodo:    data.filtros.filtro_periodo    !== undefined ? String(data.filtros.filtro_periodo || '')    : f.filtro_periodo,
           filtro_disciplina: data.filtros.filtro_disciplina !== undefined ? String(data.filtros.filtro_disciplina || '') : f.filtro_disciplina,
@@ -410,35 +412,35 @@
         }) : f;
 
         if (data.opcoes) {
-          var celOk  = parseInt(filtrosEfetivos.filtro_celula || '0', 10) > 0;
-          var serOk  = celOk && parseInt(filtrosEfetivos.filtro_serie || '0', 10) > 0;
-          var perOk  = serOk && parseInt(filtrosEfetivos.filtro_periodo || '0', 10) > 0;
           var discOk = filtrosCompletosParaSala(filtrosEfetivos);
 
           sincronizarOptions(
             selectSerie,
             data.opcoes.series,
             filtrosEfetivos.filtro_serie,
-            celOk ? '-- Série --' : '-- Aguardando Célula --'
+            '-- Série --'
           );
           sincronizarOptions(
             selectPeriodo,
             data.opcoes.periodos,
             filtrosEfetivos.filtro_periodo,
-            serOk ? '-- Período --' : '-- Aguardando Série --'
+            '-- Período --'
           );
           sincronizarOptions(
             selectDisc,
             data.opcoes.disciplinas,
             filtrosEfetivos.filtro_disciplina,
-            perOk ? '-- Disciplina --' : '-- Aguardando Período --'
+            '-- Disciplina --'
           );
           sincronizarOptions(
             selectSala,
             data.opcoes.salas,
             filtrosEfetivos.filtro_sala_id,
-            discOk ? '-- Escolha uma Sala para carregar os horários --' : '-- Conclua os filtros acima para carregar as salas --'
+            discOk ? '-- Escolha uma Sala para carregar os horários --' : '-- Selecione Série, Período e Disciplina para carregar as salas --'
           );
+          if (selectSala) {
+            selectSala.value = filtrosEfetivos.filtro_sala_id || '';
+          }
         }
 
         atualizarEstadoControles(filtrosEfetivos);
@@ -466,6 +468,7 @@
       var linkLimpar = ev.target.closest('.alunos-limpar');
       if (!linkLimpar) return;
       ev.preventDefault();
+      if (selectProfessor) selectProfessor.value = '';
       if (selectAno)     selectAno.value     = anoPadrao;
       if (selectCelula)  selectCelula.value  = '';
       if (selectSerie)   selectSerie.value   = '';
@@ -473,6 +476,7 @@
       if (selectDisc)    selectDisc.value    = '';
       if (selectSala)    selectSala.value    = '';
       carregarResultadosSemPiscar({
+        filtro_professor: '',
         filtro_ano: anoPadrao,
         filtro_celula: '',
         filtro_serie: '',
@@ -483,15 +487,21 @@
     });
   }
 
+  if (selectProfessor) {
+    selectProfessor.addEventListener('change', function () {
+      if (selectSala) selectSala.value = '';
+      carregarResultadosSemPiscar({
+        filtro_professor: selectProfessor.value,
+        filtro_sala_id: ''
+      });
+    });
+  }
+
   if (selectAno) {
     selectAno.addEventListener('change', function () {
-      if (selectPeriodo) selectPeriodo.value = '';
-      if (selectDisc)    selectDisc.value    = '';
-      if (selectSala)    selectSala.value    = '';
+      if (selectSala) selectSala.value = '';
       carregarResultadosSemPiscar({
         filtro_ano: selectAno.value,
-        filtro_periodo: '',
-        filtro_disciplina: '',
         filtro_sala_id: ''
       });
     });
@@ -499,15 +509,9 @@
 
   if (selectCelula) {
     selectCelula.addEventListener('change', function () {
-      if (selectSerie)   selectSerie.value   = '';
-      if (selectPeriodo) selectPeriodo.value = '';
-      if (selectDisc)    selectDisc.value    = '';
-      if (selectSala)    selectSala.value    = '';
+      if (selectSala) selectSala.value = '';
       carregarResultadosSemPiscar({
         filtro_celula: selectCelula.value,
-        filtro_serie: '',
-        filtro_periodo: '',
-        filtro_disciplina: '',
         filtro_sala_id: ''
       });
     });
@@ -515,13 +519,9 @@
 
   if (selectSerie) {
     selectSerie.addEventListener('change', function () {
-      if (selectPeriodo) selectPeriodo.value = '';
-      if (selectDisc)    selectDisc.value    = '';
-      if (selectSala)    selectSala.value    = '';
+      if (selectSala) selectSala.value = '';
       carregarResultadosSemPiscar({
         filtro_serie: selectSerie.value,
-        filtro_periodo: '',
-        filtro_disciplina: '',
         filtro_sala_id: ''
       });
     });
@@ -529,11 +529,9 @@
 
   if (selectPeriodo) {
     selectPeriodo.addEventListener('change', function () {
-      if (selectDisc) selectDisc.value = '';
       if (selectSala) selectSala.value = '';
       carregarResultadosSemPiscar({
         filtro_periodo: selectPeriodo.value,
-        filtro_disciplina: '',
         filtro_sala_id: ''
       });
     });
@@ -557,7 +555,6 @@
     });
   }
 
-  /* ============ Botão Ver Conteúdos Lançados ============ */
   if (btnVerLancados) {
     btnVerLancados.addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -572,7 +569,6 @@
 
   atualizarEstadoControles(lerFiltros());
 
-  /* ============ Interações na área de resultados (delegação de eventos) ============ */
   if (areaResultados) {
     areaResultados.addEventListener('change', function (ev) {
       if (ev.target && ev.target.id === 'selecionar_todos_dias') {
@@ -624,7 +620,6 @@
     });
   }
 
-  /* ============ Fechamento e Exclusão dentro do Modal ============ */
   if (modal) {
     modal.addEventListener('mousedown', function (ev) {
       if (ev.target === modal || ev.target.closest('[data-fechar]')) {

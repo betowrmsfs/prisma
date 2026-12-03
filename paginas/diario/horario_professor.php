@@ -274,6 +274,62 @@ if (!function_exists('gravarHorariosPeriodoHorarioProfessor')) {
     }
 }
 
+if (!function_exists('hpIdUsuarioLogadoHorarioProfessor')) {
+    /** Id do usuário logado, lido da sessão (aceita as chaves mais comuns). */
+    function hpIdUsuarioLogadoHorarioProfessor(): int {
+        foreach (['usuario_id', 'id_usuario', 'user_id', 'usuario_logado_id', 'uid', 'id'] as $chave) {
+            if (isset($_SESSION[$chave]) && is_numeric($_SESSION[$chave]) && (int) $_SESSION[$chave] > 0) {
+                return (int) $_SESSION[$chave];
+            }
+        }
+        foreach (['usuario', 'user', 'usuario_logado', 'login'] as $chave) {
+            if (isset($_SESSION[$chave]) && is_array($_SESSION[$chave])) {
+                foreach (['id', 'usuario_id', 'id_usuario'] as $sub) {
+                    if (isset($_SESSION[$chave][$sub]) && is_numeric($_SESSION[$chave][$sub]) && (int) $_SESSION[$chave][$sub] > 0) {
+                        return (int) $_SESSION[$chave][$sub];
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+}
+
+if (!function_exists('hpProfessorLogadoHorarioProfessor')) {
+    /**
+     * Se o usuário logado é professor (usuarios.cargo -> funcoes.cargo contém "professor"),
+     * devolve ['id' => ..., 'nome' => ...]. Caso contrário devolve null.
+     */
+    function hpProfessorLogadoHorarioProfessor(PDO $pdo): ?array {
+        $idLogado = hpIdUsuarioLogadoHorarioProfessor();
+        if ($idLogado <= 0) {
+            return null;
+        }
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT u.id, u.nome, f.cargo AS cargo_nome
+                   FROM usuarios u
+              LEFT JOIN funcoes f ON f.id = u.cargo
+                  WHERE u.id = :id
+                  LIMIT 1"
+            );
+            $stmt->execute([':id' => $idLogado]);
+            $linha = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$linha) {
+                return null;
+            }
+            $cargo = (string) ($linha['cargo_nome'] ?? '');
+            if ($cargo === '' || stripos($cargo, 'professor') === false) {
+                return null;
+            }
+            return ['id' => (int) $linha['id'], 'nome' => trim((string) $linha['nome'])];
+        } catch (Throwable $erro) {
+            error_log('horario_professor: falha ao identificar usuário logado - ' . $erro->getMessage());
+            return null;
+        }
+    }
+}
+
 if (!function_exists('hpBuscarProfessoresHorarioProfessor')) {
     /**
      * 1) Procura em usuarios.nome pelo termo digitado.
@@ -383,9 +439,18 @@ if (!function_exists('hpListarSalasDoProfessorHorarioProfessor')) {
 
 if (!function_exists('hpResponderAjaxHorarioProfessor')) {
     /** Monta a resposta dos endpoints AJAX do modal (sempre um array para json_encode). */
-    function hpResponderAjaxHorarioProfessor(PDO $pdo): array {
+    function hpResponderAjaxHorarioProfessor(PDO $pdo, ?array $professorLogado = null): array {
         try {
             if (isset($_GET['ajax_professores'])) {
+                /* Professor logado não pesquisa: só enxerga as próprias salas */
+                if ($professorLogado !== null) {
+                    return [
+                        'sucesso'  => true,
+                        'itens'    => [],
+                        'mensagem' => 'A pesquisa de professores não está disponível para o seu perfil.',
+                    ];
+                }
+
                 $termo = trim((string) ($_GET['q'] ?? ''));
 
                 if (strlen($termo) < 2) {
@@ -416,7 +481,10 @@ if (!function_exists('hpResponderAjaxHorarioProfessor')) {
                 ];
             }
 
-            $itens = hpListarSalasDoProfessorHorarioProfessor($pdo, (int) ($_GET['professor_id'] ?? 0));
+            $professorIdSalas = $professorLogado !== null
+                ? (int) $professorLogado['id']
+                : (int) ($_GET['professor_id'] ?? 0);
+            $itens = hpListarSalasDoProfessorHorarioProfessor($pdo, $professorIdSalas);
             return [
                 'sucesso'  => true,
                 'itens'    => $itens,
@@ -457,9 +525,12 @@ if (!function_exists('hpEmitirJsonHorarioProfessor')) {
    ENDPOINTS AJAX DO MODAL (pesquisa de professor e salas do professor)
    Ficam aqui, antes de qualquer HTML, para responder somente JSON.
    ========================================================================== */
+/* Usuário logado é professor? (null = não é professor, pode pesquisar qualquer professor) */
+$professorLogadoHP = hpProfessorLogadoHorarioProfessor($pdo);
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && (isset($_GET['ajax_professores']) || isset($_GET['ajax_salas']))) {
     ini_set('display_errors', '0');
-    hpEmitirJsonHorarioProfessor(hpResponderAjaxHorarioProfessor($pdo));
+    hpEmitirJsonHorarioProfessor(hpResponderAjaxHorarioProfessor($pdo, $professorLogadoHP));
 }
 
 $turnosDisponiveis = [
@@ -525,6 +596,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_horario_professo
             }
 
             $sdp = buscarSalaDiscProfHorarioProfessor($pdo, $salaDiscProfId);
+            if ($professorLogadoHP !== null && $sdp['professor'] !== $professorLogadoHP['id']) {
+                throw new RuntimeException('Você só pode cadastrar horários para as suas próprias salas.');
+            }
             if ($sdp['periodo'] !== $periodoId) {
                 throw new RuntimeException('A sala/disciplina escolhida pertence a outro período letivo.');
             }
@@ -598,7 +672,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_horario_professo
                 throw new RuntimeException('Selecione a situação do horário.');
             }
 
-            buscarSalaDiscProfHorarioProfessor($pdo, $salaDiscProfId);
+            $sdp = buscarSalaDiscProfHorarioProfessor($pdo, $salaDiscProfId);
+            if ($professorLogadoHP !== null && $sdp['professor'] !== $professorLogadoHP['id']) {
+                throw new RuntimeException('Você só pode alterar horários das suas próprias salas.');
+            }
 
             if ($id <= 0) {
                 throw new RuntimeException('Use o cadastro por período para inserir novos horários.');
@@ -1051,7 +1128,8 @@ unset($_SESSION['flash_horario_professor']);
 </form>
 
 <!-- Modal de inserção em lote por período / alteração de horário -->
-<div class="aluno-overlay" id="modalHorarioProfessor" role="dialog" aria-modal="true" aria-labelledby="modalHorarioProfessorTitulo" hidden>
+<div class="aluno-overlay" id="modalHorarioProfessor" role="dialog" aria-modal="true" aria-labelledby="modalHorarioProfessorTitulo" hidden
+     <?php if ($professorLogadoHP !== null): ?>data-prof-fixo-id="<?= (int) $professorLogadoHP['id'] ?>" data-prof-fixo-nome="<?= e($professorLogadoHP['nome']) ?>"<?php endif; ?>>
   <div class="aluno-dialog" tabindex="-1">
     <form method="post" id="formHorarioProfessor" novalidate>
       <input type="hidden" name="acao_horario_professor" id="campoAcaoHorarioProfessor" value="inserir_periodo">
@@ -1069,11 +1147,13 @@ unset($_SESSION['flash_horario_professor']);
       </div>
 
       <div class="aluno-body">
-        <!-- Pesquisa do professor: usuarios.nome, confirmando cargo em funcoes -->
+        <!-- Pesquisa do professor (somente se o usuário logado NÃO for professor).
+             Professor logado: campo travado com o próprio nome e salas já carregadas. -->
         <div class="aluno-campo hp-prof-wrap">
           <label for="campoBuscaProfessorHorarioProfessor">Professor *</label>
           <input type="text" class="aluno-input" id="campoBuscaProfessorHorarioProfessor"
-                 placeholder="Digite pelo menos 2 letras do nome..." autocomplete="off">
+                 placeholder="Digite pelo menos 2 letras do nome..." autocomplete="off"
+                 <?php if ($professorLogadoHP !== null): ?>value="<?= e($professorLogadoHP['nome']) ?>" readonly<?php endif; ?>>
           <div class="hp-prof-lista" id="listaProfessoresHorarioProfessor" hidden></div>
         </div>
 

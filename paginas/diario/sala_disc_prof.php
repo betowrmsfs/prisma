@@ -77,6 +77,111 @@ try {
 }
 
 /* ==========================================================================
+   PROFESSORES PERMITIDOS NO CADASTRO
+   - Usuário logado é professor  -> somente ele aparece no dropdown.
+   - Usuário logado não é professor -> todos os professores ativos.
+   Professor = usuarios.cargo (FK) -> funcoes.id cuja descrição contém "professor".
+   ========================================================================== */
+if (!function_exists('idUsuarioLogadoSalaDiscProf')) {
+    function idUsuarioLogadoSalaDiscProf(): int {
+        foreach (['usuario_id', 'id_usuario', 'user_id', 'usuario_logado_id', 'uid', 'id'] as $chave) {
+            if (isset($_SESSION[$chave]) && is_numeric($_SESSION[$chave]) && (int) $_SESSION[$chave] > 0) {
+                return (int) $_SESSION[$chave];
+            }
+        }
+        foreach (['usuario', 'user', 'usuario_logado', 'login'] as $chave) {
+            if (isset($_SESSION[$chave]) && is_array($_SESSION[$chave])) {
+                foreach (['id', 'usuario_id', 'id_usuario'] as $sub) {
+                    if (isset($_SESSION[$chave][$sub]) && is_numeric($_SESSION[$chave][$sub]) && (int) $_SESSION[$chave][$sub] > 0) {
+                        return (int) $_SESSION[$chave][$sub];
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+}
+
+if (!function_exists('listarProfessoresSalaDiscProf')) {
+    function listarProfessoresSalaDiscProf(PDO $pdo, string $colNome, string $colCodigo, int $idLogado): array {
+        try {
+            /* Coluna de texto da tabela funcoes (descrição do cargo) */
+            $colunasFuncoes = [];
+            foreach ($pdo->query("SHOW COLUMNS FROM funcoes")->fetchAll(PDO::FETCH_ASSOC) as $col) {
+                if (!empty($col['Field'])) {
+                    $colunasFuncoes[] = (string) $col['Field'];
+                }
+            }
+            $colFuncaoTexto = '';
+            foreach (['descricao', 'nome', 'funcao', 'titulo', 'cargo', 'descricao_funcao'] as $candidata) {
+                if (in_array($candidata, $colunasFuncoes, true)) {
+                    $colFuncaoTexto = $candidata;
+                    break;
+                }
+            }
+            if ($colFuncaoTexto === '') {
+                foreach ($colunasFuncoes as $c) {
+                    if ($c !== 'id') {
+                        $colFuncaoTexto = $c;
+                        break;
+                    }
+                }
+            }
+            if ($colFuncaoTexto === '') {
+                return [];
+            }
+
+            /* Coluna de situação (ativo) em usuarios, quando existir */
+            $colunasUsuarios = [];
+            foreach ($pdo->query("SHOW COLUMNS FROM usuarios")->fetchAll(PDO::FETCH_ASSOC) as $col) {
+                if (!empty($col['Field'])) {
+                    $colunasUsuarios[] = (string) $col['Field'];
+                }
+            }
+            $condAtivo = '';
+            foreach (['ativo', 'status', 'situacao'] as $candidata) {
+                if (in_array($candidata, $colunasUsuarios, true)) {
+                    $condAtivo = " AND LOWER(CAST(us.`{$candidata}` AS CHAR)) IN ('1','s','sim','ativo','a','y','true')";
+                    break;
+                }
+            }
+
+            $selectBase =
+                "SELECT us.id, us.`{$colNome}` AS nome_usuario, us.`{$colCodigo}` AS codigo_usuario
+                   FROM usuarios us
+             INNER JOIN funcoes fn ON fn.id = us.cargo
+                  WHERE LOWER(fn.`{$colFuncaoTexto}`) LIKE '%professor%'";
+
+            /* Usuário logado é professor: somente ele */
+            if ($idLogado > 0) {
+                $stmtProprio = $pdo->prepare($selectBase . " AND us.id = :id_logado LIMIT 1");
+                $stmtProprio->execute([':id_logado' => $idLogado]);
+                $proprio = $stmtProprio->fetch(PDO::FETCH_ASSOC);
+                if ($proprio) {
+                    return [$proprio];
+                }
+            }
+
+            /* Demais usuários: todos os professores ativos */
+            return $pdo->query(
+                $selectBase . $condAtivo . " ORDER BY us.`{$colNome}` ASC, us.id ASC"
+            )->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $erro) {
+            error_log('sala_disc_prof: falha ao listar professores - ' . $erro->getMessage());
+            return [];
+        }
+    }
+}
+
+$listaProfessores = listarProfessoresSalaDiscProf(
+    $pdo,
+    $colunaNomeUsuario,
+    $colunaCodigoUsuario,
+    idUsuarioLogadoSalaDiscProf()
+);
+$idsProfessoresPermitidos = array_map('intval', array_column($listaProfessores, 'id'));
+
+/* ==========================================================================
    PROCESSAMENTO DE SALVAMENTO E EXCLUSÃO (POST)
    ========================================================================== */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_sala_disc_prof'])) {
@@ -158,6 +263,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_sala_disc_prof']
                     if (!$existeRegistro($tabela, $item[$campo])) {
                         throw new RuntimeException("Item {$linha}: um dos registros informados (período, sala, disciplina ou professor) não existe.");
                     }
+                }
+
+                if (!in_array($item['professor'], $idsProfessoresPermitidos, true)) {
+                    throw new RuntimeException("Item {$linha}: o professor informado não é permitido para este usuário.");
                 }
 
                 $chave = implode('-', $item);
@@ -251,6 +360,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_sala_disc_prof']
             $chkProf->execute([':id' => $professorId]);
             if (!$chkProf->fetchColumn()) {
                 throw new RuntimeException('O professor selecionado não existe.');
+            }
+
+            if (!in_array($professorId, $idsProfessoresPermitidos, true)) {
+                /* Na edição, mantém o professor que já estava gravado no vínculo */
+                $professorMantido = false;
+                if ($id > 0) {
+                    $chkMantido = $pdo->prepare("SELECT 1 FROM sala_disc_prof WHERE id = :id AND professor = :professor LIMIT 1");
+                    $chkMantido->execute([':id' => $id, ':professor' => $professorId]);
+                    $professorMantido = (bool) $chkMantido->fetchColumn();
+                }
+                if (!$professorMantido) {
+                    throw new RuntimeException('O professor selecionado não é permitido para este usuário.');
+                }
             }
 
             $pdo->beginTransaction();
@@ -498,12 +620,7 @@ $listaDisciplinas = $pdo->query(
       ORDER BY nome ASC, codigo ASC, id ASC"
 )->fetchAll(PDO::FETCH_ASSOC);
 
-/* Todos os usuários para o modal de cadastro/edição */
-$listaProfessores = $pdo->query(
-    "SELECT id, `{$colunaNomeUsuario}` AS nome_usuario, `{$colunaCodigoUsuario}` AS codigo_usuario
-       FROM usuarios
-      ORDER BY `{$colunaNomeUsuario}` ASC, id ASC"
-)->fetchAll(PDO::FETCH_ASSOC);
+/* Professores do modal de cadastro/edição: já carregados acima ($listaProfessores) */
 
 /* Somente usuários que possuem registro em sala_disc_prof, sem repetição de nome */
 $listaProfessoresFiltroBruto = $pdo->query(

@@ -44,13 +44,13 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: nowrap;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 18px;
 }
 
 .prev-toolbar-titulo {
   flex: 0 0 auto;
-  min-width: 155px;
+  white-space: nowrap;
 }
 
 .prev-toolbar-controles {
@@ -69,20 +69,22 @@
   flex-wrap: nowrap;
   gap: 6px;
   margin: 0;
+  flex: 1 1 auto;
+  justify-content: flex-end;
   min-width: 0;
 }
 
-/* Dropdowns de filtro em cascata (Ano, Célula, Série, Período, Disciplina) */
+/* Dropdowns de filtro em cascata (Professor, Ano, Célula, Série, Período, Disciplina) */
 .prev-select-campo {
   height: 36px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px 0 10px;
-  min-width: 118px;
-  max-width: 165px;
-  flex: 1 1 130px;
+  gap: 5px;
+  padding: 0 8px 0 9px;
+  min-width: 0;
+  max-width: 155px;
+  flex: 1 1 0;
   border-radius: 8px;
   border: 0.5px solid var(--line-strong);
   background: var(--bg-800);
@@ -90,10 +92,22 @@
   margin: 0;
 }
 
+.prev-select-campo i {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
+
 .prev-select-campo.prev-select-ano {
-  min-width: 96px;
-  max-width: 112px;
-  flex: 0 0 104px;
+  min-width: 78px;
+  max-width: 92px;
+  flex: 0 0 84px;
+}
+
+/* Dropdown de professor (quando logado não é professor) */
+.prev-select-campo.prev-select-prof {
+  min-width: 0;
+  max-width: 175px;
+  flex: 1.15 1 0;
 }
 
 .prev-select-campo:focus-within {
@@ -102,14 +116,16 @@
 }
 
 .prev-select-campo select {
-  flex: 1;
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   height: 100%;
   border: none;
   background: transparent;
   color: var(--text-100);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
+  text-overflow: ellipsis;
   outline: none;
   cursor: pointer;
 }
@@ -123,8 +139,7 @@
 .prev-busca-form .alunos-limpar,
 #btnNovoPrevisto {
   height: 36px;
-  min-width: 82px;
-  padding: 0 11px;
+  padding: 0 10px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -132,7 +147,7 @@
   gap: 5px;
   margin: 0;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1;
   border-radius: 8px;
@@ -142,8 +157,12 @@
   flex: 0 0 auto;
 }
 
+.prev-busca-form .alunos-limpar {
+  min-width: 66px;
+}
+
 #btnNovoPrevisto {
-  min-width: 124px;
+  min-width: 112px;
 }
 
 #btnNovoPrevisto.is-desabilitado {
@@ -478,30 +497,33 @@
   to   { transform: scaleX(0); }
 }
 
-/* Responsivo: quebra controlada apenas em telas médias/pequenas */
+/* Grade de cards em telas médias */
 @media (max-width: 1360px) {
+  .alunos-grid.prev-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Quebra controlada da barra de filtros apenas em tablets/telas estreitas */
+@media (max-width: 1100px) {
   .prev-toolbar {
     flex-wrap: wrap;
   }
   .prev-toolbar-controles,
   .prev-busca-form {
     flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-start;
   }
-  .alunos-grid.prev-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .prev-select-campo,
+  .prev-select-campo.prev-select-ano,
+  .prev-select-campo.prev-select-prof {
+    flex: 1 1 150px;
+    max-width: none;
   }
 }
 
 @media (max-width: 980px) {
-  .prev-toolbar-controles {
-    margin-left: 0;
-    width: 100%;
-  }
-  .prev-select-campo,
-  .prev-select-campo.prev-select-ano {
-    flex: 1 1 150px;
-    max-width: none;
-  }
   .alunos-grid.prev-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

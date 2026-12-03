@@ -5,6 +5,7 @@
   var form           = document.getElementById('formPrevisto');
   var botaoNovo      = document.getElementById('btnNovoPrevisto');
   var formFiltro     = document.getElementById('formFiltroPrevistos');
+  var selectProfessor = document.getElementById('selectProfessorPrevisto'); /* só existe para quem não é professor */
   var selectAno      = document.getElementById('selectAnoPrevisto');
   var selectCelula   = document.getElementById('selectCelulaPrevisto');
   var selectSerie    = document.getElementById('selectSeriePrevisto');
@@ -182,6 +183,7 @@
   /* ============ Filtros em cascata ============ */
   function lerFiltros() {
     return {
+      filtro_professor:  selectProfessor ? String(selectProfessor.value || '').trim() : '',
       filtro_ano:        selectAno     ? String(selectAno.value || '').trim()     : anoPadrao,
       filtro_celula:     selectCelula  ? String(selectCelula.value || '').trim()  : '',
       filtro_serie:      selectSerie   ? String(selectSerie.value || '').trim()   : '',
@@ -193,6 +195,7 @@
   function filtrosCompletosParaCadastro(f) {
     var dados = f || lerFiltros();
     return (
+      (!selectProfessor || parseInt(dados.filtro_professor || '0', 10) > 0) &&
       parseInt(dados.filtro_ano || '0', 10) > 0 &&
       parseInt(dados.filtro_celula || '0', 10) > 0 &&
       parseInt(dados.filtro_serie || '0', 10) > 0 &&
@@ -235,6 +238,7 @@
   function atualizarActionFormModal(f) {
     var params = new URLSearchParams();
     params.set('pagina', 'diario/previstos');
+    if (f.filtro_professor)  params.set('filtro_professor', f.filtro_professor);
     if (f.filtro_ano)        params.set('filtro_ano', f.filtro_ano);
     if (f.filtro_celula)     params.set('filtro_celula', f.filtro_celula);
     if (f.filtro_serie)      params.set('filtro_serie', f.filtro_serie);
@@ -250,6 +254,7 @@
     var opts = opcoes || {};
     var atual = lerFiltros();
     var f = {
+      filtro_professor:  opts.filtro_professor  !== undefined ? String(opts.filtro_professor).trim()  : atual.filtro_professor,
       filtro_ano:        opts.filtro_ano        !== undefined ? String(opts.filtro_ano).trim()        : atual.filtro_ano,
       filtro_celula:     opts.filtro_celula     !== undefined ? String(opts.filtro_celula).trim()     : atual.filtro_celula,
       filtro_serie:      opts.filtro_serie      !== undefined ? String(opts.filtro_serie).trim()      : atual.filtro_serie,
@@ -261,6 +266,7 @@
 
     var paramsVisiveis = new URLSearchParams();
     paramsVisiveis.set('pagina', 'diario/previstos');
+    if (f.filtro_professor)  paramsVisiveis.set('filtro_professor', f.filtro_professor);
     if (f.filtro_ano)        paramsVisiveis.set('filtro_ano', f.filtro_ano);
     if (f.filtro_celula)     paramsVisiveis.set('filtro_celula', f.filtro_celula);
     if (f.filtro_serie)      paramsVisiveis.set('filtro_serie', f.filtro_serie);
@@ -282,6 +288,7 @@
     if (!formFiltro) return;
     var btnLimpar = formFiltro.querySelector('.alunos-limpar');
     var temFiltro = !!(
+      f.filtro_professor ||
       (f.filtro_ano && f.filtro_ano !== anoPadrao) ||
       f.filtro_celula ||
       f.filtro_serie ||
@@ -373,15 +380,31 @@
       var linkLimpar = ev.target.closest('.alunos-limpar');
       if (!linkLimpar) return;
       ev.preventDefault();
+      if (selectProfessor) selectProfessor.value = '';
       if (selectAno)     selectAno.value     = anoPadrao;
       if (selectCelula)  selectCelula.value  = '';
       if (selectSerie)   selectSerie.value   = '';
       if (selectPeriodo) selectPeriodo.value = '';
       if (selectDisc)    selectDisc.value    = '';
       carregarResultadosSemPiscar({
+        filtro_professor: '',
         filtro_ano: anoPadrao,
         filtro_celula: '',
         filtro_serie: '',
+        filtro_periodo: '',
+        filtro_disciplina: '',
+        p: 1
+      });
+    });
+  }
+
+  /* Professor escolhido (somente para quem não é professor): recarrega períodos e disciplinas dele */
+  if (selectProfessor) {
+    selectProfessor.addEventListener('change', function () {
+      if (selectPeriodo) selectPeriodo.value = '';
+      if (selectDisc)    selectDisc.value    = '';
+      carregarResultadosSemPiscar({
+        filtro_professor: selectProfessor.value,
         filtro_periodo: '',
         filtro_disciplina: '',
         p: 1
@@ -476,7 +499,7 @@
       avisar(
         'info',
         'Filtros incompletos',
-        'Selecione Ano, Célula, Série, Período e Disciplina para cadastrar um conteúdo previsto.'
+        'Selecione ' + (selectProfessor ? 'Professor, ' : '') + 'Ano, Célula, Série, Período e Disciplina para cadastrar um conteúdo previsto.'
       );
       return;
     }
@@ -493,7 +516,7 @@
     if (campoId)       campoId.value         = alterando ? String(dados.id || '0') : '0';
     if (campoAno)      campoAno.value        = anoRegistro;
     if (tituloTexto)   tituloTexto.textContent = alterando ? 'Alterar conteúdo previsto' : 'Novo conteúdo previsto';
-    if (campoConteudo) campoConteudo.value   = alterando ? String(dados.conteudo || '') : '';
+    if (campoConteudo) campoConteudo.value   = alterando ? String(dados.conteudo == null ? '' : dados.conteudo) : '';
 
     abrirModal(origem);
     if (campoConteudo && typeof campoConteudo.focus === 'function') {
@@ -582,7 +605,7 @@
       avisar(
         'warning',
         'Atenção!',
-        'Selecione Ano, Célula, Série, Período e Disciplina nos filtros antes de gravar.'
+        'Selecione ' + (selectProfessor ? 'Professor, ' : '') + 'Ano, Célula, Série, Período e Disciplina nos filtros antes de gravar.'
       );
       return;
     }
