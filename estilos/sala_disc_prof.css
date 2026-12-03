@@ -252,6 +252,26 @@
   margin-top: 2px;
 }
 
+/* Lista temporária (lote): texto e lixeira com espaço mínimo de 12px entre eles */
+#listaLote .sdp-lote-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#listaLote .sdp-lote-item .sdp-lote-cel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 12px;
+}
+
+#listaLote .sdp-lote-item .sdp-lote-remover {
+  flex-shrink: 0;
+  margin-left: 12px !important;
+}
+
 /* Atualização silenciosa sem piscar */
 #areaResultadosSalaDiscProf.is-atualizando {
   opacity: 0.68;

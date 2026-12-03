@@ -721,13 +721,13 @@
     });
   }
 
-  /* ----- Área temporária: gstp - código do professor - sigla da disciplina + exclusão ----- */
+  /* ----- Área temporária: gstp - primeiro e último nome do professor - sigla da disciplina + exclusão ----- */
   function renderizarLote() {
     if (!listaLoteEl) return;
     listaLoteEl.innerHTML = '';
 
     itensLote.forEach(function (item, i) {
-      var resumoLinha = item.salaGstp + ' - ' + item.professorCod + ' - ' + item.disciplinaCod;
+      var resumoLinha = item.salaGstp + ' - ' + item.professorTxt + ' - ' + item.disciplinaCod;
       var linha = document.createElement('div');
       linha.className = 'aluno-input sdp-lote-item';
       linha.title = item.salaTxt + ' | ' + item.professorTxt + ' | ' + item.disciplinaTxt + ' | ' + item.periodoTxt;
