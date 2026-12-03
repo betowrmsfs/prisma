@@ -53,7 +53,8 @@ if (!function_exists('nomePrimeiroUltimoSalaDiscProf')) {
 }
 
 /* Detecta dinamicamente a coluna de nome de usuário em `usuarios` com segurança */
-$colunaNomeUsuario = 'nome';
+$colunaNomeUsuario   = 'nome';
+$colunaCodigoUsuario = 'id';
 try {
     $stmtCols = $pdo->query("SHOW COLUMNS FROM usuarios");
     $colunasEncontradas = [];
@@ -67,6 +68,9 @@ try {
             $colunaNomeUsuario = $candidata;
             break;
         }
+    }
+    if (in_array('codigo', $colunasEncontradas, true)) {
+        $colunaCodigoUsuario = 'codigo';
     }
 } catch (Throwable $ignore) {
     $colunaNomeUsuario = 'nome';
@@ -97,11 +101,120 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_sala_disc_prof']
                 'titulo' => 'Excluído!',
                 'texto'  => 'Vínculo excluído com sucesso!'
             ];
+        } elseif ($acao === 'inserir_lote') {
+            /* Gravação em lote: recebe a lista montada no modal (JSON) e insere tudo em um único loop */
+            $itensBrutos = json_decode((string) ($_POST['itens_lote'] ?? '[]'), true);
+            if (!is_array($itensBrutos) || empty($itensBrutos)) {
+                throw new RuntimeException('Adicione ao menos um vínculo à lista antes de gravar.');
+            }
+            if (count($itensBrutos) > 200) {
+                throw new RuntimeException('Limite de 200 vínculos por gravação. Divida a lista em partes.');
+            }
+
+            // Ano: usa o informado (se válido) ou o ano atual como padrão
+            $anoVal = (int) ($_POST['ano'] ?? 0);
+            if ($anoVal < 2000 || $anoVal > 2100) {
+                $anoVal = (int) date('Y');
+            }
+
+            // Tabelas fixas (lista branca) usadas para confirmar que cada id existe
+            $tabelasRef   = ['periodo' => 'periodos', 'sala' => 'salas', 'disciplina' => 'disciplinas', 'professor' => 'usuarios'];
+            $cacheExiste  = [];
+            $existeRegistro = function (string $tabela, int $idReg) use ($pdo, &$cacheExiste): bool {
+                $chave = $tabela . ':' . $idReg;
+                if (!isset($cacheExiste[$chave])) {
+                    $stmtChk = $pdo->prepare("SELECT 1 FROM {$tabela} WHERE id = :id LIMIT 1");
+                    $stmtChk->execute([':id' => $idReg]);
+                    $cacheExiste[$chave] = (bool) $stmtChk->fetchColumn();
+                }
+                return $cacheExiste[$chave];
+            };
+
+            $stmtDup = $pdo->prepare(
+                "SELECT id FROM sala_disc_prof
+                  WHERE periodo = :periodo AND sala = :sala
+                    AND disciplina = :disciplina AND professor = :professor
+                  LIMIT 1"
+            );
+
+            $itensValidos = [];
+            $chavesVistas = [];
+            foreach (array_values($itensBrutos) as $indice => $bruto) {
+                $linha = $indice + 1;
+                if (!is_array($bruto)) {
+                    throw new RuntimeException("Item {$linha} da lista é inválido.");
+                }
+
+                $item = [                    'periodo'    => (int) ($bruto['periodo'] ?? 0),
+                    'sala'       => (int) ($bruto['sala'] ?? 0),
+                    'disciplina' => (int) ($bruto['disciplina'] ?? 0),
+                    'professor'  => (int) ($bruto['professor'] ?? 0),
+                ];
+
+                foreach ($tabelasRef as $campo => $tabela) {
+                    if ($item[$campo] <= 0) {
+                        throw new RuntimeException("Item {$linha}: dados incompletos.");
+                    }
+                    if (!$existeRegistro($tabela, $item[$campo])) {
+                        throw new RuntimeException("Item {$linha}: um dos registros informados (período, sala, disciplina ou professor) não existe.");
+                    }
+                }
+
+                $chave = implode('-', $item);
+                if (isset($chavesVistas[$chave])) {
+                    throw new RuntimeException("Item {$linha}: combinação repetida na lista.");
+                }
+                $chavesVistas[$chave] = true;
+
+                $stmtDup->execute([
+                    ':periodo'    => $item['periodo'],
+                    ':sala'       => $item['sala'],
+                    ':disciplina' => $item['disciplina'],
+                    ':professor'  => $item['professor'],
+                ]);
+                if ($stmtDup->fetchColumn()) {
+                    throw new RuntimeException("Item {$linha}: já existe um vínculo cadastrado com esta combinação.");
+                }
+
+                $itensValidos[] = $item;
+            }
+
+            $pdo->beginTransaction();
+            $stmtIns = $pdo->prepare(
+                "INSERT INTO sala_disc_prof (ano, periodo, sala, disciplina, professor)
+                 VALUES (:ano, :periodo, :sala, :disciplina, :professor)"
+            );
+            $totalInseridos = 0;
+            foreach ($itensValidos as $item) {
+                $stmtIns->execute([
+                    ':ano'        => $anoVal,
+                    ':periodo'    => $item['periodo'],
+                    ':sala'       => $item['sala'],
+                    ':disciplina' => $item['disciplina'],
+                    ':professor'  => $item['professor'],
+                ]);
+                $totalInseridos++;
+            }
+            $pdo->commit();
+
+            $_SESSION['flash_sala_disc_prof'] = [
+                'tipo'   => 'toast',
+                'titulo' => 'Cadastro realizado',
+                'texto'  => $totalInseridos === 1
+                    ? '1 vínculo inserido com sucesso!'
+                    : "{$totalInseridos} vínculos inseridos com sucesso!"
+            ];
         } else {
             $periodoId    = (int) ($_POST['periodo'] ?? 0);
             $salaId       = (int) ($_POST['sala'] ?? 0);
             $disciplinaId = (int) ($_POST['disciplina'] ?? 0);
             $professorId  = (int) ($_POST['professor'] ?? 0);
+
+            // Ano: usa o informado (se válido) ou o ano atual como padrão
+            $anoVal = (int) ($_POST['ano'] ?? 0);
+            if ($anoVal < 2000 || $anoVal > 2100) {
+                $anoVal = (int) date('Y');
+            }
 
             if ($periodoId <= 0) {
                 throw new RuntimeException('Selecione um período válido.');
@@ -168,10 +281,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_sala_disc_prof']
                 $textoMsg  = 'Vínculo alterado com sucesso!';
             } else {
                 $stmt = $pdo->prepare(
-                    "INSERT INTO sala_disc_prof (periodo, sala, disciplina, professor)
-                     VALUES (:periodo, :sala, :disciplina, :professor)"
+                    "INSERT INTO sala_disc_prof (ano, periodo, sala, disciplina, professor)
+                     VALUES (:ano, :periodo, :sala, :disciplina, :professor)"
                 );
                 $stmt->execute([
+                    ':ano'        => $anoVal,
                     ':periodo'    => $periodoId,
                     ':sala'       => $salaId,
                     ':disciplina' => $disciplinaId,
@@ -347,11 +461,36 @@ $listaSalas = $pdo->query(
     "SELECT sa.id,
             sa.gstp,
             sa.turno,
+            sa.serie AS serie_id,
             se.descricao AS serie_descricao
        FROM salas sa
   LEFT JOIN series se ON se.id = sa.serie
       ORDER BY sa.gstp ASC, sa.id ASC"
 )->fetchAll(PDO::FETCH_ASSOC);
+
+/* Cascata do modal: célula -> série -> sala */
+$listaCelulas = $pdo->query(
+    "SELECT id, descricao
+       FROM celulas
+      ORDER BY descricao ASC, id ASC"
+)->fetchAll(PDO::FETCH_ASSOC);
+
+$listaSeriesCascata = $pdo->query(
+    "SELECT id, descricao, celula
+       FROM series
+      ORDER BY descricao ASC, id ASC"
+)->fetchAll(PDO::FETCH_ASSOC);
+
+$seriesJson = [];
+foreach ($listaSeriesCascata as $serItem) {
+    $seriesJson[] = [
+        'id'        => (int) $serItem['id'],
+        'celula'    => (int) $serItem['celula'],
+        'descricao' => trim((string) ($serItem['descricao'] ?? '')) !== ''
+            ? trim((string) $serItem['descricao'])
+            : ('Série #' . (int) $serItem['id'])
+    ];
+}
 
 $listaDisciplinas = $pdo->query(
     "SELECT id, codigo, nome, area
@@ -361,7 +500,7 @@ $listaDisciplinas = $pdo->query(
 
 /* Todos os usuários para o modal de cadastro/edição */
 $listaProfessores = $pdo->query(
-    "SELECT id, `{$colunaNomeUsuario}` AS nome_usuario
+    "SELECT id, `{$colunaNomeUsuario}` AS nome_usuario, `{$colunaCodigoUsuario}` AS codigo_usuario
        FROM usuarios
       ORDER BY `{$colunaNomeUsuario}` ASC, id ASC"
 )->fetchAll(PDO::FETCH_ASSOC);
@@ -390,10 +529,7 @@ foreach ($listaProfessoresFiltroBruto as $profItem) {
         continue;
     }
     $nomesProfessoresVistos[$chaveNome] = true;
-    $listaProfessoresFiltro[] = [
-        'id'   => $idProfItem,
-        'nome' => $rotulo
-    ];
+    $listaProfessoresFiltro[] = [        'id'   => $idProfItem,        'nome' => $rotulo    ];
 }
 
 $inicioItem = $total_registros > 0 ? $offset + 1 : 0;
@@ -706,22 +842,69 @@ unset($_SESSION['flash_sala_disc_prof']);
           </select>
         </div>
 
+        <!-- Célula (somente filtro: não é gravada) -->
         <div class="aluno-campo">
-          <label for="selectSalaSalaDiscProf">Sala *</label>
-          <select class="aluno-input" id="selectSalaSalaDiscProf" name="sala">
-            <option value="">Selecione uma sala...</option>
-            <?php foreach ($listaSalas as $salaForm):
-                $idSalaForm   = (int) $salaForm['id'];
-                $gstpSalaForm = trim((string) ($salaForm['gstp'] ?? ''));
-                $serieSalaF   = trim((string) ($salaForm['serie_descricao'] ?? ''));
-                $turnoSalaF   = trim((string) ($salaForm['turno'] ?? ''));
-                $rotuloSala   = ($gstpSalaForm !== '' ? $gstpSalaForm : ('Sala #' . $idSalaForm))
-                    . ($serieSalaF !== '' ? (' · ' . $serieSalaF) : '')
-                    . ($turnoSalaF !== '' ? (' (' . $turnoSalaF . ')') : '');
+          <label for="selectCelulaSalaDiscProf">Célula *</label>
+          <select class="aluno-input" id="selectCelulaSalaDiscProf">
+            <option value="">Selecione uma célula...</option>
+            <?php foreach ($listaCelulas as $celForm):
+                $idCelForm   = (int) $celForm['id'];
+                $descCelForm = trim((string) ($celForm['descricao'] ?? ''));
             ?>
-              <option value="<?= $idSalaForm ?>"><?= e($rotuloSala) ?></option>
+              <option value="<?= $idCelForm ?>"><?= e($descCelForm !== '' ? $descCelForm : ('Célula #' . $idCelForm)) ?></option>
             <?php endforeach; ?>
           </select>
+        </div>
+
+        <!-- Série (preenchida pelo JS com as séries da célula escolhida; não é gravada) -->
+        <div class="aluno-campo">
+          <label for="selectSerieSalaDiscProf">Série *</label>
+          <select class="aluno-input" id="selectSerieSalaDiscProf" disabled>
+            <option value="">Selecione a célula primeiro...</option>
+          </select>
+          <div id="dadosSeriesSalaDiscProf" hidden data-series="<?= e(json_encode($seriesJson, JSON_UNESCAPED_UNICODE)) ?>"></div>
+        </div>
+
+        <!-- Sala: UM único dropdown; uma sala por linha, com checkbox na frente; só as salas da série escolhida -->
+        <div class="aluno-campo" id="campoSala">
+          <label id="rotuloSala">Sala *</label>
+          <input type="hidden" name="sala" id="selectSalaSalaDiscProf" value="">
+          <div class="sdp-multi" id="multiSalas">
+            <button type="button" class="aluno-input sdp-multi-btn" id="btnSalasDropdown" disabled
+                    aria-haspopup="true" aria-expanded="false" aria-labelledby="rotuloSala resumoSalas">
+              <span class="aluno-input sdp-multi-resumo is-vazio" id="resumoSalas">Selecione a série primeiro...</span>
+              <i class="ti ti-chevron-down" aria-hidden="true"></i>
+            </button>
+
+            <div class="sdp-multi-painel" id="painelSalas" hidden>
+              <div class="sdp-salas-lista" id="listaSalasLote" role="group" aria-label="Salas da série">
+                <?php foreach ($listaSalas as $salaForm):
+                    $idSalaForm   = (int) $salaForm['id'];
+                    $serieSalaId  = (int) ($salaForm['serie_id'] ?? 0);
+                    $gstpSalaForm = trim((string) ($salaForm['gstp'] ?? ''));
+                    $serieSalaF   = trim((string) ($salaForm['serie_descricao'] ?? ''));
+                    $turnoSalaF   = trim((string) ($salaForm['turno'] ?? ''));
+                    $nomeSala     = $gstpSalaForm !== '' ? $gstpSalaForm : ('Sala #' . $idSalaForm);
+                    $rotuloSala   = $nomeSala
+                        . ($serieSalaF !== '' ? (' · ' . $serieSalaF) : '')
+                        . ($turnoSalaF !== '' ? (' (' . $turnoSalaF . ')') : '');
+                ?>
+                  <div class="aluno-input sdp-sala-op" hidden data-serie="<?= $serieSalaId ?>">
+                    <input type="checkbox" class="chk-sala-lote"
+                           value="<?= $idSalaForm ?>"
+                           data-gstp="<?= e($gstpSalaForm) ?>"
+                           data-rotulo="<?= e($rotuloSala) ?>"
+                           aria-label="<?= e($rotuloSala) ?>">
+                    <span class="sdp-sala-gstp"><?= e($nomeSala) ?></span>
+                    <?php if ($turnoSalaF !== ''): ?>
+                      <span class="sdp-sala-turno"><?= e($turnoSalaF) ?></span>
+                    <?php endif; ?>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <div class="sdp-salas-vazio" id="salasVazioSalaDiscProf" hidden>Nenhuma sala cadastrada para esta série.</div>
+            </div>
+          </div>
         </div>
 
         <div class="aluno-campo">
@@ -737,7 +920,7 @@ unset($_SESSION['flash_sala_disc_prof']);
                     . ($nomeDiscForm !== '' ? $nomeDiscForm : ('Disciplina #' . $idDiscForm))
                     . ($areaDiscForm !== '' ? (' · ' . $areaDiscForm) : '');
             ?>
-              <option value="<?= $idDiscForm ?>"><?= e($rotuloDisc) ?></option>
+              <option value="<?= $idDiscForm ?>" data-codigo="<?= e($codDiscForm) ?>"><?= e($rotuloDisc) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -750,11 +933,31 @@ unset($_SESSION['flash_sala_disc_prof']);
                 $idProfForm   = (int) $profForm['id'];
                 $nomeProfForm = nomePrimeiroUltimoSalaDiscProf((string) ($profForm['nome_usuario'] ?? ''));
                 $rotuloProf   = $nomeProfForm !== '' ? $nomeProfForm : ('Usuário #' . $idProfForm);
+                $codProfForm  = trim((string) ($profForm['codigo_usuario'] ?? ''));
+                if ($codProfForm === '') {
+                    $codProfForm = (string) $idProfForm;
+                }
             ?>
-              <option value="<?= $idProfForm ?>"><?= e($rotuloProf) ?></option>
+              <option value="<?= $idProfForm ?>" data-codigo="<?= e($codProfForm) ?>"><?= e($rotuloProf) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
+
+        <!-- Lista temporária (somente ao cadastrar): vários vínculos gravados de uma só vez -->
+        <div class="sdp-lote-acoes" id="blocoAdicionarLote">
+          <button type="button" class="btn-ghost" id="btnAdicionarLista">
+            <i class="ti ti-playlist-add" aria-hidden="true"></i>Adicionar à lista
+          </button>
+        </div>
+
+        <div class="sdp-lote" id="blocoListaLote">
+          <div class="sdp-lote-vazio" id="listaLoteVazia">
+            Preencha os campos acima e clique em “Adicionar à lista” antes de gravar.
+          </div>
+          <div class="sdp-lote-cab" id="cabLote" hidden></div>
+          <div class="sdp-lote-lista" id="listaLote" aria-live="polite"></div>
+        </div>
+        <input type="hidden" name="itens_lote" id="campoItensLote" value="[]">
 
         <span class="sdp-ajuda">O ID é gerado automaticamente.</span>
       </div>
