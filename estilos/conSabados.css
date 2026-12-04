@@ -1,0 +1,381 @@
+/* Barra de caminho (breadcrumb) idêntica ao padrão PRISMA */
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.prisma-caminho-bar a {
+  color: var(--gold, #d4a94f);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Barra superior: título + grade de filtros ocupando toda a largura */
+.dias-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-bottom: 18px;
+  width: 100%;
+}
+
+.dias-toolbar-titulo {
+  min-width: 0;
+}
+
+.dias-toolbar-controles {
+  width: 100%;
+  margin-left: 0;
+}
+
+.dias-filtro-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px 12px;
+  margin: 0;
+  width: 100%;
+}
+
+.dias-filtro-form:has(.alunos-limpar) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dias-select-campo {
+  height: 38px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-800);
+  color: var(--text-500);
+  margin: 0;
+}
+
+.dias-select-campo:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+}
+
+.dias-select-campo select {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+.dias-select-campo select option {
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100);
+}
+
+.dias-filtro-form .alunos-limpar {
+  grid-column: 1 / -1;
+  justify-self: end;
+  height: 38px;
+  width: auto;
+  min-width: 120px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Grade: 4 cards por linha em telas largas */
+.alunos-grid.dias-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Card agrupado por sala / período / disciplina */
+.aluno-card.dias-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  text-align: left;
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  min-width: 0;
+}
+
+.dias-card-topo {
+  width: calc(100% + 28px);
+  margin: -14px -14px 10px;
+  padding: 9px 14px;
+  background: #33445f;
+  border-bottom: 1px solid #222d32;
+  border-top-left-radius: 9px;
+  border-top-right-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.dias-sala-titulo {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dias-periodo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 0.5px solid rgba(255, 255, 255, 0.28);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dias-disciplina-box {
+  background: #f8fafc;
+  border-left: 3px solid #33445f;
+  border-radius: 4px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.35;
+}
+
+.dias-disciplina-box strong {
+  display: block;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.dias-disciplina-sub {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* Resumo da consulta: quantidade de dias e de feriados da sala */
+.dias-resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dias-resumo-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  text-align: center;
+}
+
+.dias-resumo-item strong {
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.dias-resumo-item span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.dias-resumo-item.is-feriado {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.dias-resumo-item.is-feriado strong,
+.dias-resumo-item.is-feriado span {
+  color: #991b1b;
+}
+
+/* Horas: carga prevista, lançadas, feriados e diferença */
+.dias-horas {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dias-horas-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: #334155;
+}
+
+.dias-horas-linha span {
+  min-width: 0;
+}
+
+.dias-horas-linha strong {
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+.dias-horas-linha.is-feriado {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.dias-horas-linha.is-feriado strong {
+  color: #991b1b;
+}
+
+.dias-horas-diferenca {
+  margin-top: 2px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  font-weight: 600;
+}
+
+.dias-horas-diferenca.is-falta {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.dias-horas-diferenca.is-falta strong {
+  color: #92400e;
+}
+
+.dias-horas-diferenca.is-excesso {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.dias-horas-diferenca.is-excesso strong {
+  color: #991b1b;
+}
+
+.dias-horas-diferenca.is-ok {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+.dias-horas-diferenca.is-ok strong {
+  color: #065f46;
+}
+
+.dias-horas-aviso {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+/* Atualização silenciosa sem piscar */
+#areaResultadosDias.is-atualizando {
+  opacity: 0.68;
+  transition: opacity 0.14s ease;
+  pointer-events: none;
+}
+
+/* Responsivo */
+@media (max-width: 1280px) {
+  .alunos-grid.dias-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .dias-filtro-form,
+  .dias-filtro-form:has(.alunos-limpar) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .alunos-grid.dias-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .dias-filtro-form,
+  .dias-filtro-form:has(.alunos-limpar) {
+    grid-template-columns: 1fr;
+  }
+  .alunos-grid.dias-grid {
+    grid-template-columns: 1fr;
+  }
+}
