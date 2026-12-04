@@ -5,14 +5,9 @@
  * Estilos: /prisma/estilos/mudarProfMinistrado.css
  * Scripts: /prisma/scripts/mudarProfMinistrado.js
  *
- * Fluxo:
- *  1) O usuário escolhe os parâmetros (ano, professor atual, período, disciplina, sala)
- *     e a data inicial no calendário (datas verificadas em ministrados.dia >= data).
- *  2) Após escolher todos os parâmetros e a data, é exibida a lista completa de
- *     professores em ordem alfabética com código e nome, e um radio button na frente.
- *  3) Ao confirmar, o servidor atualiza APENAS a coluna `professor` nos registros
- *     de `ministrados` onde `m.dia >= data` e atendem aos demais parâmetros
- *     (sem apagar nenhum registro).
+ * Observação de modelagem:
+ *  - `ministrados.sala` referencia `sala_disc_prof.id` (sdp.id = m.sala).
+ *  - `ministrados` possui `sala`, `professor`, `periodo` e `dia`.
  */
 
 if (!isset($pdo)) {
@@ -169,8 +164,8 @@ $todosParametrosPreenchidos = (
 
 /**
  * Monta condições e parâmetros para os registros de `ministrados m`
- * onde a data é verificada em `m.dia >= :f_data` e atendem aos parâmetros
- * de professor, sala, período e disciplina (e ano em `m.dia`).
+ * onde `m.sala` aponta para `sala_disc_prof.id` (`sdp.id = m.sala`)
+ * e `m.dia >= :f_data` atende aos parâmetros escolhidos.
  */
 $montarFiltroMinistrados = function () use (
     $filtroAno,
@@ -181,23 +176,26 @@ $montarFiltroMinistrados = function () use (
     $filtroData
 ): array {
     $cond = [
-        'm.professor  = :f_professor',
-        'm.sala       = :f_sala',
-        'm.periodo    = :f_periodo',
-        'm.disciplina = :f_disciplina',
-        'm.dia       >= :f_data',
+        'm.professor = :f_professor',
+        'm.periodo   = :f_periodo',
+        'm.sala      = :f_sala',
+        'm.dia      >= :f_data',
     ];
     $par = [
-        ':f_professor'  => $filtroProfessor,
-        ':f_sala'       => $filtroSala,
-        ':f_periodo'    => $filtroPeriodo,
-        ':f_disciplina' => $filtroDisciplina,
-        ':f_data'       => $filtroData,
+        ':f_professor' => $filtroProfessor,
+        ':f_periodo'   => $filtroPeriodo,
+        ':f_sala'      => $filtroSala,
+        ':f_data'      => $filtroData,
     ];
 
+    if ($filtroDisciplina > 0) {
+        $cond[] = 'sdp.disciplina = :f_disciplina';
+        $par[':f_disciplina'] = $filtroDisciplina;
+    }
+
     if ($filtroAno > 0) {
-        $cond[] = 'YEAR(m.dia) = :f_ano_dia';
-        $par[':f_ano_dia'] = $filtroAno;
+        $cond[] = 'sdp.ano = :f_ano';
+        $par[':f_ano'] = $filtroAno;
     }
 
     return [$cond, $par];
@@ -246,6 +244,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->beginTransaction();
 
         $sqlUpd = "UPDATE ministrados m
+               INNER JOIN sala_disc_prof sdp ON sdp.id = m.sala
                       SET m.professor = :novo_professor"
                   . $whereUpd;
         $parUpd[':novo_professor'] = $novoProfessorId;
@@ -297,7 +296,12 @@ $totalMinistradosCorrespondentes = 0;
 
 if ($todosParametrosPreenchidos) {
     [$condCnt, $parCnt] = $montarFiltroMinistrados();
-    $stmtCnt = $pdo->prepare("SELECT COUNT(*) FROM ministrados m WHERE " . implode(' AND ', $condCnt));
+    $stmtCnt = $pdo->prepare(
+        "SELECT COUNT(*)
+           FROM ministrados m
+     INNER JOIN sala_disc_prof sdp ON sdp.id = m.sala
+          WHERE " . implode(' AND ', $condCnt)
+    );
     mpmVincularParametros($stmtCnt, $parCnt);
     $stmtCnt->execute();
     $totalMinistradosCorrespondentes = (int) $stmtCnt->fetchColumn();
@@ -313,7 +317,7 @@ if ($todosParametrosPreenchidos) {
 }
 
 /* ==========================================================================
-   OPÇÕES DOS PARÂMETROS (mesma lógica de filtragem de sala_disc_prof + data em ministrados.dia)
+   OPÇÕES DOS PARÂMETROS (buscando em `ministrados` via `sdp.id = m.sala` quando há data)
    ========================================================================== */
 $listaAnosFiltro = [(string) $anoAtual];
 try {
@@ -336,80 +340,97 @@ if ($filtroAno > 0 && !in_array((string) $filtroAno, $listaAnosFiltro, true)) {
 
 $listaProfessoresFiltro = [];
 if (!$bloqueadoProfessor) {
-    $listaProfessoresFiltro = $pdo->query(
-        "SELECT DISTINCT u.id, u.nome
-           FROM usuarios u
-     INNER JOIN funcoes f ON f.id = u.cargo
-     INNER JOIN sala_disc_prof sdp ON sdp.professor = u.id
-          WHERE LOWER(f.cargo) LIKE '%professor%'
-          ORDER BY u.nome ASC, u.id ASC"
-    )->fetchAll(PDO::FETCH_ASSOC);
+    $sqlProfs = "SELECT DISTINCT u.id, u.nome
+                   FROM usuarios u
+             INNER JOIN funcoes f ON f.id = u.cargo
+             INNER JOIN ministrados m ON m.professor = u.id
+             INNER JOIN sala_disc_prof sdp ON sdp.id = m.sala
+                  WHERE LOWER(f.cargo) LIKE '%professor%'";
+    $parProfs = [];
+    if ($filtroAno > 0) {
+        $sqlProfs .= " AND sdp.ano = :p_ano";
+        $parProfs[':p_ano'] = $filtroAno;
+    }
+    if ($filtroData !== '') {
+        $sqlProfs .= " AND m.dia >= :p_data";
+        $parProfs[':p_data'] = $filtroData;
+    }
+    $sqlProfs .= " ORDER BY u.nome ASC, u.id ASC";
+
+    $stmtProfs = $pdo->prepare($sqlProfs);
+    mpmVincularParametros($stmtProfs, $parProfs);
+    $stmtProfs->execute();
+    $listaProfessoresFiltro = $stmtProfs->fetchAll(PDO::FETCH_ASSOC);
 }
 
-/* Base de vínculos em sala_disc_prof para popular períodos, disciplinas e salas */
-$condBaseSdp = [];
-$parBaseSdp  = [];
+/* Base em `ministrados m` ligada a `sala_disc_prof sdp` (`sdp.id = m.sala`) */
+$condBaseMin = [];
+$parBaseMin  = [];
 if ($filtroProfessor > 0) {
-    $condBaseSdp[] = 'sdp.professor = :b_professor';
-    $parBaseSdp[':b_professor'] = $filtroProfessor;
+    $condBaseMin[] = 'm.professor = :b_professor';
+    $parBaseMin[':b_professor'] = $filtroProfessor;
 }
 if ($filtroAno > 0) {
-    $condBaseSdp[] = 'sdp.ano = :b_ano';
-    $parBaseSdp[':b_ano'] = $filtroAno;
+    $condBaseMin[] = 'sdp.ano = :b_ano';
+    $parBaseMin[':b_ano'] = $filtroAno;
 }
 if ($filtroData !== '') {
-    $condBaseSdp[] = 'EXISTS (SELECT 1 FROM ministrados mxd WHERE mxd.professor = sdp.professor AND mxd.periodo = sdp.periodo AND mxd.disciplina = sdp.disciplina AND mxd.sala = sdp.sala AND mxd.dia >= :b_data)';
-    $parBaseSdp[':b_data'] = $filtroData;
+    $condBaseMin[] = 'm.dia >= :b_data';
+    $parBaseMin[':b_data'] = $filtroData;
 }
-$whereBaseSdp = $condBaseSdp ? (' WHERE ' . implode(' AND ', $condBaseSdp)) : '';
+$whereBaseMin = $condBaseMin ? (' WHERE ' . implode(' AND ', $condBaseMin)) : '';
 
 $stmtPeriodos = $pdo->prepare(
     "SELECT DISTINCT pe.id, pe.sigla, pe.descricao
        FROM periodos pe
- INNER JOIN sala_disc_prof sdp ON sdp.periodo = pe.id"
-    . $whereBaseSdp . "
+ INNER JOIN ministrados m ON m.periodo = pe.id
+ INNER JOIN sala_disc_prof sdp ON sdp.id = m.sala"
+    . $whereBaseMin . "
       ORDER BY pe.id DESC"
 );
-mpmVincularParametros($stmtPeriodos, $parBaseSdp);
+mpmVincularParametros($stmtPeriodos, $parBaseMin);
 $stmtPeriodos->execute();
 $listaPeriodosFiltro = $stmtPeriodos->fetchAll(PDO::FETCH_ASSOC);
 
-$condDiscSdp = $condBaseSdp;
-$parDiscSdp  = $parBaseSdp;
+$condDiscMin = $condBaseMin;
+$parDiscMin  = $parBaseMin;
 if ($filtroPeriodo > 0) {
-    $condDiscSdp[] = 'sdp.periodo = :b_periodo';
-    $parDiscSdp[':b_periodo'] = $filtroPeriodo;
+    $condDiscMin[] = 'm.periodo = :b_periodo';
+    $parDiscMin[':b_periodo'] = $filtroPeriodo;
 }
-$whereDiscSdp = $condDiscSdp ? (' WHERE ' . implode(' AND ', $condDiscSdp)) : '';
+$whereDiscMin = $condDiscMin ? (' WHERE ' . implode(' AND ', $condDiscMin)) : '';
 
 $stmtDisciplinas = $pdo->prepare(
     "SELECT DISTINCT di.ID AS id, di.codigo, di.nome
        FROM disciplinas di
- INNER JOIN sala_disc_prof sdp ON sdp.disciplina = di.ID"
-    . $whereDiscSdp . "
+ INNER JOIN sala_disc_prof sdp ON sdp.disciplina = di.ID
+ INNER JOIN ministrados m ON m.sala = sdp.id"
+    . $whereDiscMin . "
       ORDER BY di.nome ASC, di.codigo ASC"
 );
-mpmVincularParametros($stmtDisciplinas, $parDiscSdp);
+mpmVincularParametros($stmtDisciplinas, $parDiscMin);
 $stmtDisciplinas->execute();
 $listaDisciplinasFiltro = $stmtDisciplinas->fetchAll(PDO::FETCH_ASSOC);
 
-$condSalaSdp = $condDiscSdp;
-$parSalaSdp  = $parDiscSdp;
+$condSalaMin = $condDiscMin;
+$parSalaMin  = $parDiscMin;
 if ($filtroDisciplina > 0) {
-    $condSalaSdp[] = 'sdp.disciplina = :b_disciplina';
-    $parSalaSdp[':b_disciplina'] = $filtroDisciplina;
+    $condSalaMin[] = 'sdp.disciplina = :b_disciplina';
+    $parSalaMin[':b_disciplina'] = $filtroDisciplina;
 }
-$whereSalaSdp = $condSalaSdp ? (' WHERE ' . implode(' AND ', $condSalaSdp)) : '';
+$whereSalaMin = $condSalaMin ? (' WHERE ' . implode(' AND ', $condSalaMin)) : '';
 
+/* Cada opção do select representa o id do vínculo em sala_disc_prof (`sdp.id = m.sala`) */
 $stmtSalas = $pdo->prepare(
-    "SELECT DISTINCT sa.id, sa.gstp, se.descricao AS serie_descricao
-       FROM salas sa
- INNER JOIN sala_disc_prof sdp ON sdp.sala = sa.id
+    "SELECT DISTINCT sdp.id, sa.gstp, se.descricao AS serie_descricao
+       FROM ministrados m
+ INNER JOIN sala_disc_prof sdp ON sdp.id = m.sala
+  LEFT JOIN salas sa ON sa.id = sdp.sala
   LEFT JOIN series se ON se.id = sa.serie"
-    . $whereSalaSdp . "
-      ORDER BY sa.gstp ASC, sa.id ASC"
+    . $whereSalaMin . "
+      ORDER BY sa.gstp ASC, sdp.id ASC"
 );
-mpmVincularParametros($stmtSalas, $parSalaSdp);
+mpmVincularParametros($stmtSalas, $parSalaMin);
 $stmtSalas->execute();
 $listaSalasFiltro = $stmtSalas->fetchAll(PDO::FETCH_ASSOC);
 
@@ -517,7 +538,7 @@ $renderizarControlesForm = function () use (
               $idSala     = (int) $salaItem['id'];
               $gstpSala   = trim((string) ($salaItem['gstp'] ?? ''));
               $serieSala  = trim((string) ($salaItem['serie_descricao'] ?? ''));
-              $rotuloSala = ($gstpSala !== '' ? $gstpSala : ('Sala #' . $idSala)) . ($serieSala !== '' ? (' · ' . $serieSala) : '');
+              $rotuloSala = ($gstpSala !== '' ? $gstpSala : ('Vínculo #' . $idSala)) . ($serieSala !== '' ? (' · ' . $serieSala) : '');
           ?>
             <option value="<?= $idSala ?>" <?= $idSala === $filtroSala ? 'selected' : '' ?>>
               <?= e($rotuloSala) ?>
@@ -645,7 +666,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
     <div class="mpm-toolbar-topo" id="mpmToolbarTopo">
       <div class="mpm-toolbar-titulo">
         <div class="card-title">Mudar Professor em ministrados</div>
-        <div class="card-note">Escolha os parâmetros e a data inicial: somente os registros de ministrados com dia &ge; data serão atualizados</div>
+        <div class="card-note">Escolha os parâmetros e a data inicial: registros buscados em ministrados.dia &ge; data via sala_disc_prof.id</div>
       </div>
 
       <?php if ($temFiltroAtivo): ?>
