@@ -230,7 +230,7 @@ $filtro_periodo    = max(0, (int) ($_GET['filtro_periodo'] ?? $_POST['filtro_per
 $filtro_disciplina = max(0, (int) ($_GET['filtro_disciplina'] ?? $_POST['filtro_disciplina'] ?? 0));
 $filtro_sala_id    = max(0, (int) ($_GET['filtro_sala_id'] ?? $_POST['filtro_sala_id'] ?? 0));
 
-$swal_config          = null;
+$swal_config           = null;
 $swal_redirecionar_url = '';
 
 /* Exclusão de um conteúdo ministrado */
@@ -363,10 +363,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_salvar_vinculo']
                     throw new RuntimeException("Uma das datas associadas não pertence à sala selecionada.");
                 }
 
-                $sit           = (string) ($hp_data['situacao'] ?? '');
-                $data_original = (string) ($hp_data['dia'] ?? '');
+                $sit            = (string) ($hp_data['situacao'] ?? '');
+                $data_original  = (string) ($hp_data['dia'] ?? '');
                 $data_formatada = ($data_original !== '' && $data_original !== '0000-00-00') ? date('d/m', strtotime($data_original)) : '';
-                $data_iso      = ($data_original !== '' && $data_original !== '0000-00-00') ? date('Y-m-d', strtotime($data_original)) : '';
+                $data_iso       = ($data_original !== '' && $data_original !== '0000-00-00') ? date('Y-m-d', strtotime($data_original)) : '';
 
                 $descFeriadoTab = $data_iso !== '' ? ministradosOverDataEhFeriado($pdo, $data_iso) : null;
                 if ($descFeriadoTab !== null) {
@@ -802,10 +802,12 @@ $urlFormOver = "{$rota_pagina_atual}&filtro_professor={$filtro_professor}&filtro
         <div class="card-title">Atribuição de Aulas (Múltiplos por Data)</div>
         <div class="card-note">Vínculo de horários e conteúdos por sala · Ano <?= (int) $filtro_ano ?></div>
       </div>
+    </div>
 
-      <div class="min-toolbar-controles">
-        <div class="min-busca-form">
-          <?php if (!$logado_eh_professor): ?>
+    <div class="min-filtros-linhas">
+      <!-- Linha 1: Professor, Ano e Célula -->
+      <div class="min-filtro-linha min-filtro-linha-1">
+        <?php if (!$logado_eh_professor): ?>
           <label class="min-select-campo">
             <i class="ti ti-user" aria-hidden="true"></i>
             <select name="filtro_professor" id="filtro_professor" aria-label="Professor" onchange="aplicarFiltro('professor')">
@@ -815,95 +817,98 @@ $urlFormOver = "{$rota_pagina_atual}&filtro_professor={$filtro_professor}&filtro
               <?php endforeach; ?>
             </select>
           </label>
-          <?php endif; ?>
+        <?php endif; ?>
 
-          <label class="min-select-campo">
-            <i class="ti ti-calendar" aria-hidden="true"></i>
-            <select name="filtro_ano" id="filtro_ano" aria-label="Ano" onchange="aplicarFiltro('ano')">
-              <?php foreach ($anos_lista as $anoItem): ?>
-                <option value="<?= (int) $anoItem ?>" <?= ((int) $anoItem === $filtro_ano) ? 'selected' : '' ?>><?= (int) $anoItem ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <label class="min-select-campo">
-            <i class="ti ti-layout-grid" aria-hidden="true"></i>
-            <select name="filtro_celula" id="filtro_celula" aria-label="1. Célula" onchange="aplicarFiltro('celula')">
-              <option value="0">-- 1. Célula --</option>
-              <?php foreach ($celulas_lista as $cel): ?>
-                <option value="<?= (int) $cel['id'] ?>" <?= ($filtro_celula == $cel['id']) ? 'selected' : '' ?>><?= eMin($cel['descricao']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <label class="min-select-campo">
-            <i class="ti ti-school" aria-hidden="true"></i>
-            <select name="filtro_serie" id="filtro_serie" aria-label="2. Série" onchange="aplicarFiltro('serie')">
-              <option value="0">-- 2. Série --</option>
-              <?php foreach ($series_lista as $ser): ?>
-                <option value="<?= (int) $ser['id'] ?>" <?= ($filtro_serie == $ser['id']) ? 'selected' : '' ?>><?= eMin($ser['descricao']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <label class="min-select-campo">
-            <i class="ti ti-calendar-event" aria-hidden="true"></i>
-            <select name="filtro_periodo" id="filtro_periodo" aria-label="3. Período" onchange="aplicarFiltro('periodo')">
-              <option value="0">-- 3. Período --</option>
-              <?php foreach ($periodos_lista as $per): ?>
-                <option value="<?= (int) $per['id'] ?>" <?= ($filtro_periodo == $per['id']) ? 'selected' : '' ?>><?= eMin($per['sigla'] . ' - ' . $per['descricao']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <label class="min-select-campo">
-            <i class="ti ti-book-2" aria-hidden="true"></i>
-            <select name="filtro_disciplina" id="filtro_disciplina" aria-label="4. Disciplina" onchange="aplicarFiltro('disciplina')">
-              <option value="0">-- 4. Disciplina --</option>
-              <?php foreach ($disciplinas_lista as $disc): ?>
-                <option value="<?= (int) $disc['id'] ?>" <?= ($filtro_disciplina == $disc['id']) ? 'selected' : '' ?>><?= eMin($disc['nome']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <a href="<?= eMin($rota_pagina_atual) ?>" class="btn-ghost alunos-limpar">
-            <i class="ti ti-eraser" aria-hidden="true"></i>Limpar
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <div class="min-sala-bar">
-      <span class="min-sala-label">
-        <i class="ti ti-building" aria-hidden="true"></i>
-        5. Sala Específica (Turno):
-      </span>
-
-      <label class="min-select-campo min-sala-select-wrap <?= (!$filtros_completos) ? 'is-disabled' : '' ?>">
-        <i class="ti ti-door" aria-hidden="true"></i>
-        <select name="select_sala_id" id="filtro_sala_id" aria-label="5. Sala Específica" <?= (!$filtros_completos) ? 'disabled' : '' ?> onchange="aplicarFiltroSala(this.value)">
-          <option value="0">-- 5. Sala Específica --</option>
-          <?php if ($filtros_completos): ?>
-            <?php foreach ($salas_dropdown as $sd):
-              $profSuffix = (!$logado_eh_professor && !empty($sd['prof_nome'])) ? ' — Prof.: ' . trim((string) $sd['prof_nome']) : '';
-            ?>
-              <option value="<?= (int) $sd['sala_disc_id'] ?>" <?= ($filtro_sala_id == $sd['sala_disc_id']) ? 'selected' : '' ?>>
-                Sala (GSTP): <?= eMin($sd['gstp']) ?> — Turno: [<?= eMin($sd['sala_turno']) ?>] — <?= eMin($sd['disc_nome']) ?> (<?= eMin($sd['per_sigla']) ?>)<?= eMin($profSuffix) ?>
-              </option>
+        <label class="min-select-campo">
+          <i class="ti ti-calendar" aria-hidden="true"></i>
+          <select name="filtro_ano" id="filtro_ano" aria-label="Ano" onchange="aplicarFiltro('ano')">
+            <?php foreach ($anos_lista as $anoItem): ?>
+              <option value="<?= (int) $anoItem ?>" <?= ((int) $anoItem === $filtro_ano) ? 'selected' : '' ?>><?= (int) $anoItem ?></option>
             <?php endforeach; ?>
-          <?php endif; ?>
-        </select>
-      </label>
+          </select>
+        </label>
 
-      <?php if ($filtro_sala_id > 0): ?>
-        <button type="button" class="btn-primary" id="btnVerConteudosLancados" onclick="abrirModalConteudos()">
-          <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
-        </button>
-      <?php else: ?>
-        <button type="button" class="btn-primary" id="btnVerConteudosLancados" style="opacity: 0.6;" onclick="alertaPadrao({ icon: 'info', title: 'Atenção', mensagem: 'Selecione uma sala válida para visualizar os conteúdos lançados.' });">
-          <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
-        </button>
-      <?php endif; ?>
+        <label class="min-select-campo">
+          <i class="ti ti-layout-grid" aria-hidden="true"></i>
+          <select name="filtro_celula" id="filtro_celula" aria-label="1. Célula" onchange="aplicarFiltro('celula')">
+            <option value="0">-- Célula --</option>
+            <?php foreach ($celulas_lista as $cel): ?>
+              <option value="<?= (int) $cel['id'] ?>" <?= ($filtro_celula == $cel['id']) ? 'selected' : '' ?>><?= eMin($cel['descricao']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+      </div>
+
+      <!-- Linha 2: Série, Período, Disciplina e Botão Limpar -->
+      <div class="min-filtro-linha min-filtro-linha-2">
+        <label class="min-select-campo">
+          <i class="ti ti-school" aria-hidden="true"></i>
+          <select name="filtro_serie" id="filtro_serie" aria-label="2. Série" onchange="aplicarFiltro('serie')">
+            <option value="0">-- Série --</option>
+            <?php foreach ($series_lista as $ser): ?>
+              <option value="<?= (int) $ser['id'] ?>" <?= ($filtro_serie == $ser['id']) ? 'selected' : '' ?>><?= eMin($ser['descricao']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <label class="min-select-campo">
+          <i class="ti ti-calendar-event" aria-hidden="true"></i>
+          <select name="filtro_periodo" id="filtro_periodo" aria-label="3. Período" onchange="aplicarFiltro('periodo')">
+            <option value="0">-- Período --</option>
+            <?php foreach ($periodos_lista as $per): ?>
+              <option value="<?= (int) $per['id'] ?>" <?= ($filtro_periodo == $per['id']) ? 'selected' : '' ?>><?= eMin($per['sigla'] . ' - ' . $per['descricao']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <label class="min-select-campo">
+          <i class="ti ti-book-2" aria-hidden="true"></i>
+          <select name="filtro_disciplina" id="filtro_disciplina" aria-label="4. Disciplina" onchange="aplicarFiltro('disciplina')">
+            <option value="0">-- Disciplina --</option>
+            <?php foreach ($disciplinas_lista as $disc): ?>
+              <option value="<?= (int) $disc['id'] ?>" <?= ($filtro_disciplina == $disc['id']) ? 'selected' : '' ?>><?= eMin($disc['nome']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <a href="<?= eMin($rota_pagina_atual) ?>" class="btn-ghost alunos-limpar">
+          <i class="ti ti-eraser" aria-hidden="true"></i>Limpar
+        </a>
+      </div>
+
+      <!-- Linha 3: Salas encontradas e Botão Ver Conteúdos Lançados -->
+      <div class="min-filtro-linha min-filtro-linha-3 min-sala-bar">
+        <span class="min-sala-label">
+          <i class="ti ti-building" aria-hidden="true"></i>
+          5. Sala Específica (Turno):
+        </span>
+
+        <label class="min-select-campo min-sala-select-wrap <?= (!$filtros_completos) ? 'is-disabled' : '' ?>">
+          <i class="ti ti-door" aria-hidden="true"></i>
+          <select name="select_sala_id" id="filtro_sala_id" aria-label="5. Sala Específica" <?= (!$filtros_completos) ? 'disabled' : '' ?> onchange="aplicarFiltroSala(this.value)">
+            <option value="0">-- 5. Sala Específica --</option>
+            <?php if ($filtros_completos): ?>
+              <?php foreach ($salas_dropdown as $sd):
+                $profSuffix = (!$logado_eh_professor && !empty($sd['prof_nome'])) ? ' — Prof.: ' . trim((string) $sd['prof_nome']) : '';
+              ?>
+                <option value="<?= (int) $sd['sala_disc_id'] ?>" <?= ($filtro_sala_id == $sd['sala_disc_id']) ? 'selected' : '' ?>>
+                  Sala (GSTP): <?= eMin($sd['gstp']) ?> — Turno: [<?= eMin($sd['sala_turno']) ?>] — <?= eMin($sd['disc_nome']) ?> (<?= eMin($sd['per_sigla']) ?>)<?= eMin($profSuffix) ?>
+                </option>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </select>
+        </label>
+
+        <?php if ($filtro_sala_id > 0): ?>
+          <button type="button" class="btn-primary" id="btnVerConteudosLancados" onclick="abrirModalConteudos()">
+            <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
+          </button>
+        <?php else: ?>
+          <button type="button" class="btn-primary" id="btnVerConteudosLancados" style="opacity: 0.6;" onclick="alertaPadrao({ icon: 'info', title: 'Atenção', mensagem: 'Selecione uma sala válida para visualizar os conteúdos lançados.' });">
+            <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
+          </button>
+        <?php endif; ?>
+      </div>
     </div>
 
     <div class="min-paineis-grid">
@@ -1114,4 +1119,3 @@ $urlFormOver = "{$rota_pagina_atual}&filtro_professor={$filtro_professor}&filtro
 </div>
 
 <script src="<?= eMin(assetMinOver('scripts/ministrados_over.js')) ?>?v=<?= time() ?>"></script>
-

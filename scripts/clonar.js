@@ -369,6 +369,240 @@
             });
     };
 
+    // Botão "Filtrar": recarrega a página com todos os filtros atuais para listar as salas de origem
+    window.filtrarSalas = function () {
+        var f = lerFiltrosAtuais();
+        var faltando = [];
+        if (!f.serie || f.serie === '0') faltando.push('2. Série');
+        if (!f.periodo || f.periodo === '0') faltando.push('3. Período');
+        if (!f.disciplina || f.disciplina === '0') faltando.push('4. Disciplina');
+
+        if (faltando.length > 0) {
+            window.alertaPadrao({
+                icon: 'warning',
+                title: 'Atenção!',
+                mensagem: 'Para listar as salas de origem, selecione: ' + faltando.join(', ') + '.'
+            });
+            return;
+        }
+
+        f.salaOrigem = '0';
+        f.salaDest = '0';
+        irPara(montarUrlClonar(f), false);
+    };
+
+    // Remove acentos e caixa para a pesquisa de professores ("jose" encontra "José")
+    function normalizarTexto(texto) {
+        var s = texto == null ? '' : String(texto);
+        if (typeof s.normalize === 'function') {
+            s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+        return s.toLowerCase().trim();
+    }
+
+    // Dropdown de professores com pesquisa por nome
+    function inicializarComboProfessor() {
+        var combo = document.getElementById('comboProfessor');
+        var hidden = document.getElementById('filtro_professor');
+        var busca = document.getElementById('filtro_professor_busca');
+        var lista = document.getElementById('lista_professores');
+        if (!combo || !hidden || !busca || !lista) return;
+
+        var btnLimpar = combo.querySelector('.min-prof-limpar');
+        var vazio = lista.querySelector('.min-prof-vazio');
+        var opcoes = Array.prototype.slice.call(lista.querySelectorAll('.min-prof-opcao'));
+        var indiceAtivo = -1;
+
+        opcoes.forEach(function (li) {
+            li.setAttribute('data-busca', normalizarTexto(li.getAttribute('data-nome')));
+        });
+
+        function estaAberta() {
+            return !lista.hidden;
+        }
+
+        function opcoesVisiveis() {
+            return opcoes.filter(function (li) { return !li.hidden; });
+        }
+
+        function nomeSelecionado() {
+            var id = hidden.value;
+            if (!id || id === '0') return '';
+            for (var i = 0; i < opcoes.length; i++) {
+                if (opcoes[i].getAttribute('data-id') === id) {
+                    return opcoes[i].getAttribute('data-nome') || '';
+                }
+            }
+            return '';
+        }
+
+        function atualizarCampo() {
+            busca.value = nomeSelecionado();
+            var temProfessor = !!hidden.value && hidden.value !== '0';
+            if (btnLimpar) btnLimpar.hidden = !temProfessor;
+            opcoes.forEach(function (li) {
+                var marcada = li.getAttribute('data-id') === (hidden.value || '0');
+                li.classList.toggle('is-selecionada', marcada);
+                li.setAttribute('aria-selected', marcada ? 'true' : 'false');
+            });
+        }
+
+        function posicionarLista() {
+            var r = combo.getBoundingClientRect();
+            lista.style.minWidth = Math.max(r.width, 260) + 'px';
+            var esquerda = r.left;
+            var largura = lista.offsetWidth;
+            if (esquerda + largura > window.innerWidth - 8) {
+                esquerda = Math.max(8, window.innerWidth - largura - 8);
+            }
+            lista.style.left = esquerda + 'px';
+            lista.style.top = (r.bottom + 4) + 'px';
+        }
+
+        function destacar(indice, rolar) {
+            var visiveis = opcoesVisiveis();
+            opcoes.forEach(function (li) { li.classList.remove('is-ativa'); });
+            if (visiveis.length === 0) {
+                indiceAtivo = -1;
+                return;
+            }
+            if (indice < 0) indice = visiveis.length - 1;
+            if (indice >= visiveis.length) indice = 0;
+            indiceAtivo = indice;
+            visiveis[indice].classList.add('is-ativa');
+            if (rolar && typeof visiveis[indice].scrollIntoView === 'function') {
+                visiveis[indice].scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        function filtrar(termo) {
+            var partes = normalizarTexto(termo).split(/\s+/).filter(Boolean);
+            opcoes.forEach(function (li) {
+                if (li.getAttribute('data-id') === '0') {
+                    li.hidden = partes.length > 0;
+                    return;
+                }
+                var alvo = li.getAttribute('data-busca') || '';
+                li.hidden = !partes.every(function (parte) { return alvo.indexOf(parte) !== -1; });
+            });
+            if (vazio) {
+                vazio.hidden = opcoesVisiveis().length > 0;
+            }
+            destacar(0, true);
+        }
+
+        function abrir() {
+            if (estaAberta()) return;
+            filtrar('');
+            lista.hidden = false;
+            busca.setAttribute('aria-expanded', 'true');
+            posicionarLista();
+            var visiveis = opcoesVisiveis();
+            for (var i = 0; i < visiveis.length; i++) {
+                if (visiveis[i].classList.contains('is-selecionada')) {
+                    destacar(i, true);
+                    break;
+                }
+            }
+        }
+
+        function fechar() {
+            lista.hidden = true;
+            busca.setAttribute('aria-expanded', 'false');
+            atualizarCampo();
+        }
+
+        function selecionar(id) {
+            var anterior = hidden.value || '0';
+            var novoId = id || '0';
+            hidden.value = novoId;
+            fechar();
+            if (anterior !== novoId) {
+                window.aplicarFiltro('professor');
+            }
+        }
+
+        busca.addEventListener('focus', function () {
+            abrir();
+            if (typeof busca.select === 'function') busca.select();
+        });
+
+        busca.addEventListener('click', function () {
+            abrir();
+        });
+
+        busca.addEventListener('input', function () {
+            if (!estaAberta()) {
+                lista.hidden = false;
+                busca.setAttribute('aria-expanded', 'true');
+            }
+            filtrar(busca.value);
+            posicionarLista();
+        });
+
+        busca.addEventListener('keydown', function (ev) {
+            if (ev.key === 'ArrowDown') {
+                ev.preventDefault();
+                if (!estaAberta()) { abrir(); return; }
+                destacar(indiceAtivo + 1, true);
+            } else if (ev.key === 'ArrowUp') {
+                ev.preventDefault();
+                if (!estaAberta()) { abrir(); return; }
+                destacar(indiceAtivo - 1, true);
+            } else if (ev.key === 'Enter') {
+                // Enter nunca deve enviar o formulário de clonagem
+                ev.preventDefault();
+                if (estaAberta()) {
+                    var visiveis = opcoesVisiveis();
+                    if (indiceAtivo >= 0 && visiveis[indiceAtivo]) {
+                        selecionar(visiveis[indiceAtivo].getAttribute('data-id'));
+                    }
+                }
+            } else if (ev.key === 'Escape') {
+                if (estaAberta()) {
+                    ev.stopPropagation();
+                    fechar();
+                }
+            } else if (ev.key === 'Tab') {
+                fechar();
+            }
+        });
+
+        busca.addEventListener('blur', function () {
+            fechar();
+        });
+
+        // mousedown evita que o campo perca o foco antes de registrar a escolha
+        lista.addEventListener('mousedown', function (ev) {
+            ev.preventDefault();
+            var li = ev.target.closest ? ev.target.closest('.min-prof-opcao') : null;
+            if (li) {
+                selecionar(li.getAttribute('data-id'));
+            }
+        });
+
+        if (btnLimpar) {
+            btnLimpar.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                selecionar('0');
+            });
+        }
+
+        combo.addEventListener('click', function (ev) {
+            if (ev.target === busca || (btnLimpar && btnLimpar.contains(ev.target)) || lista.contains(ev.target)) return;
+            busca.focus();
+        });
+
+        window.addEventListener('resize', function () {
+            if (estaAberta()) posicionarLista();
+        });
+        window.addEventListener('scroll', function () {
+            if (estaAberta()) posicionarLista();
+        }, true);
+
+        atualizarCampo();
+    }
+
     window.aplicarFiltroSala = function (salaId) {
         var f = lerFiltrosAtuais();
         f.salaOrigem = salaId || '0';
@@ -378,6 +612,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         sincronizarEstadoVisualSelects();
+        inicializarComboProfessor();
 
         var formClonar = document.getElementById('formClonagem');
         if (formClonar) {

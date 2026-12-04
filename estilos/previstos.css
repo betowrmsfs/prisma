@@ -38,13 +38,12 @@
   font-weight: 600;
 }
 
-/* Barra superior: título à esquerda + filtros em cascata e botões na mesma linha */
+/* Barra superior: título em uma linha + duas linhas completas de filtros e botão */
 .prev-toolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
   margin-bottom: 18px;
 }
 
@@ -53,37 +52,35 @@
   white-space: nowrap;
 }
 
-.prev-toolbar-controles {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: nowrap;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .prev-busca-form {
   display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
   margin: 0;
-  flex: 1 1 auto;
-  justify-content: flex-end;
+  width: 100%;
   min-width: 0;
 }
 
-/* Dropdowns de filtro em cascata (Professor, Ano, Célula, Série, Período, Disciplina) */
+.prev-filtros-linha {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Dropdowns de filtro em cascata ocupando toda a extensão horizontal de cada linha */
 .prev-select-campo {
   height: 36px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 8px 0 9px;
+  gap: 6px;
+  padding: 0 10px;
   min-width: 0;
-  max-width: 155px;
+  max-width: none;
   flex: 1 1 0;
   border-radius: 8px;
   border: 0.5px solid var(--line-strong);
@@ -98,16 +95,16 @@
 }
 
 .prev-select-campo.prev-select-ano {
-  min-width: 78px;
-  max-width: 92px;
-  flex: 0 0 84px;
+  min-width: 110px;
+  max-width: 150px;
+  flex: 0.45 1 0;
 }
 
-/* Dropdown de professor (quando logado não é professor) */
-.prev-select-campo.prev-select-prof {
+.prev-select-campo.prev-select-prof,
+.prev-select-campo.prev-select-celula {
   min-width: 0;
-  max-width: 175px;
-  flex: 1.15 1 0;
+  max-width: none;
+  flex: 1 1 0;
 }
 
 .prev-select-campo:focus-within {
@@ -139,7 +136,7 @@
 .prev-busca-form .alunos-limpar,
 #btnNovoPrevisto {
   height: 36px;
-  padding: 0 10px;
+  padding: 0 14px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -158,11 +155,11 @@
 }
 
 .prev-busca-form .alunos-limpar {
-  min-width: 66px;
+  min-width: 72px;
 }
 
 #btnNovoPrevisto {
-  min-width: 112px;
+  min-width: 124px;
 }
 
 #btnNovoPrevisto.is-desabilitado {
@@ -504,21 +501,17 @@
   }
 }
 
-/* Quebra controlada da barra de filtros apenas em tablets/telas estreitas */
+/* Quebra controlada das linhas de filtros em tablets/telas estreitas */
 @media (max-width: 1100px) {
-  .prev-toolbar {
-    flex-wrap: wrap;
-  }
-  .prev-toolbar-controles,
-  .prev-busca-form {
+  .prev-filtros-linha {
     flex-wrap: wrap;
     width: 100%;
-    justify-content: flex-start;
   }
   .prev-select-campo,
   .prev-select-campo.prev-select-ano,
-  .prev-select-campo.prev-select-prof {
-    flex: 1 1 150px;
+  .prev-select-campo.prev-select-prof,
+  .prev-select-campo.prev-select-celula {
+    flex: 1 1 160px;
     max-width: none;
   }
 }

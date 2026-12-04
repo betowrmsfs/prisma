@@ -637,17 +637,17 @@ $actionFormModal = 'blank.php?' . http_build_query($paramsForm);
 </nav>
 
 <section class="card alunos-card">
-  <!-- Título, filtros em cascata e botão Novo na mesma linha -->
+  <!-- Título em uma linha + duas linhas completas de parâmetros e ações -->
   <div class="prev-toolbar<?= $logado_eh_professor ? '' : ' prev-toolbar-com-prof' ?>">
     <div class="prev-toolbar-titulo">
       <div class="card-title">Conteúdos Previstos</div>
       <div class="card-note" id="subtituloAnoPrevisto">Planejamento de aulas · Ano <?= (int) $filtro_ano ?></div>
     </div>
 
-    <div class="prev-toolbar-controles">
-      <form method="get" action="blank.php" class="prev-busca-form" id="formFiltroPrevistos">
-        <input type="hidden" name="pagina" value="diario/previstos">
+    <form method="get" action="blank.php" class="prev-busca-form" id="formFiltroPrevistos">
+      <input type="hidden" name="pagina" value="diario/previstos">
 
+      <div class="prev-filtros-linha prev-filtros-linha-superior">
         <?php if (!$logado_eh_professor): ?>
         <!-- Dropdown excedente: só para quem NÃO é professor (professores = usuarios.cargo -> funcoes) -->
         <label class="prev-select-campo prev-select-prof">
@@ -678,7 +678,7 @@ $actionFormModal = 'blank.php?' . http_build_query($paramsForm);
           </select>
         </label>
 
-        <label class="prev-select-campo">
+        <label class="prev-select-campo prev-select-celula">
           <i class="ti ti-layout-grid" aria-hidden="true"></i>
           <select name="filtro_celula" id="selectCelulaPrevisto" aria-label="Filtrar por célula">
             <option value="">-- Célula --</option>
@@ -691,7 +691,9 @@ $actionFormModal = 'blank.php?' . http_build_query($paramsForm);
             <?php endforeach; ?>
           </select>
         </label>
+      </div>
 
+      <div class="prev-filtros-linha prev-filtros-linha-inferior">
         <label class="prev-select-campo">
           <i class="ti ti-school" aria-hidden="true"></i>
           <select name="filtro_serie" id="selectSeriePrevisto" aria-label="Filtrar por série">
@@ -737,12 +739,12 @@ $actionFormModal = 'blank.php?' . http_build_query($paramsForm);
         <?php if ($filtro_ano !== $ano_padrao || $filtro_celula > 0 || $filtro_serie > 0 || $filtro_periodo > 0 || $filtro_disciplina > 0 || (!$logado_eh_professor && $filtro_professor > 0)): ?>
           <a class="btn-ghost alunos-limpar" href="blank.php?pagina=diario/previstos">Limpar</a>
         <?php endif; ?>
-      </form>
 
-      <button type="button" class="btn-primary" id="btnNovoPrevisto">
-        <i class="ti ti-plus" aria-hidden="true"></i>Novo previsto
-      </button>
-    </div>
+        <button type="button" class="btn-primary" id="btnNovoPrevisto">
+          <i class="ti ti-plus" aria-hidden="true"></i>Novo previsto
+        </button>
+      </div>
+    </form>
   </div>
 
   <div id="areaResultadosPrevistos">

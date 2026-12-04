@@ -1050,6 +1050,17 @@ if (isset($pdo) && $usuario_logado_id > 0) {
 
 $urlFormClonar = "{$rota_clonar_atual}&filtro_professor={$filtro_professor}&filtro_ano={$filtro_ano}&filtro_celula={$filtro_celula}&filtro_serie={$filtro_serie}&filtro_periodo={$filtro_periodo}&filtro_disciplina={$filtro_disciplina}&filtro_sala_id={$filtro_sala_id}&filtro_sala_dest={$filtro_sala_dest}";
 $urlFormAuto   = "{$rota_clonar_atual}&filtro_professor={$filtro_professor}&filtro_ano={$filtro_ano}&filtro_celula={$filtro_celula}&filtro_serie={$filtro_serie}&filtro_periodo={$filtro_periodo}&filtro_disciplina={$filtro_disciplina}&filtro_sala_id={$filtro_sala_id}";
+
+// Nome do professor atualmente filtrado (preenche o campo de busca do dropdown de professores)
+$nome_professor_selecionado = '';
+if (!$logado_eh_professor && $filtro_professor > 0) {
+    foreach ($professores_lista as $profSel) {
+        if ((int) $profSel['id'] === (int) $filtro_professor) {
+            $nome_professor_selecionado = trim((string) $profSel['nome']);
+            break;
+        }
+    }
+}
 ?>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -1074,121 +1085,149 @@ $urlFormAuto   = "{$rota_clonar_atual}&filtro_professor={$filtro_professor}&filt
   <input type="hidden" name="filtro_sala_dest" value="<?= (int) $filtro_sala_dest ?>">
 
   <section class="card alunos-card">
+    <!-- Título do formulário -->
     <div class="min-toolbar">
       <div class="min-toolbar-titulo">
         <div class="card-title">Clonagem de Conteúdos</div>
         <div class="card-note">Cópia e mapeamento de conteúdos entre salas · Ano <?= (int) $filtro_ano ?></div>
       </div>
-
-      <div class="min-toolbar-controles">
-        <div class="min-busca-form">
-          <?php if (!$logado_eh_professor): ?>
-          <label class="min-select-campo">
-            <i class="ti ti-user" aria-hidden="true"></i>
-            <select name="filtro_professor" id="filtro_professor" aria-label="Professor" onchange="aplicarFiltro('professor')">
-              <option value="0">-- Todos os Professores --</option>
-              <?php foreach ($professores_lista as $profOp): ?>
-                <option value="<?= (int) $profOp['id'] ?>" <?= ($filtro_professor == $profOp['id']) ? 'selected' : '' ?>><?= eClonar(trim((string) $profOp['nome'])) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-          <?php endif; ?>
-
-          <label class="min-select-campo">
-            <i class="ti ti-calendar" aria-hidden="true"></i>
-            <select name="filtro_ano" id="filtro_ano" aria-label="Ano" onchange="aplicarFiltro('ano')">
-              <?php foreach ($anos_lista as $anoItem): ?>
-                <option value="<?= (int) $anoItem ?>" <?= ((int) $anoItem === $filtro_ano) ? 'selected' : '' ?>><?= (int) $anoItem ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <label class="min-select-campo">
-            <i class="ti ti-layout-grid" aria-hidden="true"></i>
-            <select name="filtro_celula" id="filtro_celula" aria-label="1. Célula" onchange="aplicarFiltro('celula')">
-              <option value="0">-- 1. Célula --</option>
-              <?php foreach ($celulas_lista as $cel): ?>
-                <option value="<?= (int) $cel['id'] ?>" <?= ($filtro_celula == $cel['id']) ? 'selected' : '' ?>><?= eClonar($cel['descricao']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <label class="min-select-campo">
-            <i class="ti ti-school" aria-hidden="true"></i>
-            <select name="filtro_serie" id="filtro_serie" aria-label="2. Série" onchange="aplicarFiltro('serie')">
-              <option value="0">-- 2. Série --</option>
-              <?php foreach ($series_lista as $ser): ?>
-                <option value="<?= (int) $ser['id'] ?>" <?= ($filtro_serie == $ser['id']) ? 'selected' : '' ?>><?= eClonar($ser['descricao']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <label class="min-select-campo">
-            <i class="ti ti-calendar-event" aria-hidden="true"></i>
-            <select name="filtro_periodo" id="filtro_periodo" aria-label="3. Período" onchange="aplicarFiltro('periodo')">
-              <option value="0">-- 3. Período --</option>
-              <?php foreach ($periodos_lista as $per): ?>
-                <option value="<?= (int) $per['id'] ?>" <?= ($filtro_periodo == $per['id']) ? 'selected' : '' ?>><?= eClonar($per['sigla'] . ' - ' . $per['descricao']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <label class="min-select-campo">
-            <i class="ti ti-book-2" aria-hidden="true"></i>
-            <select name="filtro_disciplina" id="filtro_disciplina" aria-label="4. Disciplina" onchange="aplicarFiltro('disciplina')">
-              <option value="0">-- 4. Disciplina --</option>
-              <?php foreach ($disciplinas_lista as $disc): ?>
-                <option value="<?= (int) $disc['id'] ?>" <?= ($filtro_disciplina == $disc['id']) ? 'selected' : '' ?>><?= eClonar($disc['nome']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-
-          <a href="<?= eClonar($rota_clonar_atual) ?>" class="btn-ghost alunos-limpar">
-            <i class="ti ti-eraser" aria-hidden="true"></i>Limpar
-          </a>
-        </div>
-      </div>
     </div>
 
-    <div class="min-sala-bar">
-      <span class="min-sala-label">
-        <i class="ti ti-building" aria-hidden="true"></i>
-        5. Sala de Origem:
-      </span>
+    <div class="min-filtros-linhas">
+      <!-- Linha 1: Professor, Ano e Célula -->
+      <div class="min-filtro-linha min-filtro-linha-1">
+        <?php if (!$logado_eh_professor): ?>
+        <div class="min-select-campo min-prof-combo" id="comboProfessor">
+          <i class="ti ti-user" aria-hidden="true"></i>
+          <input type="hidden" name="filtro_professor" id="filtro_professor" value="<?= (int) $filtro_professor ?>">
+          <input type="text"
+                 id="filtro_professor_busca"
+                 class="min-prof-busca"
+                 value="<?= eClonar($nome_professor_selecionado) ?>"
+                 placeholder="Buscar professor..."
+                 title="Digite parte do nome para pesquisar o professor"
+                 autocomplete="off"
+                 spellcheck="false"
+                 role="combobox"
+                 aria-label="Professor"
+                 aria-autocomplete="list"
+                 aria-expanded="false"
+                 aria-controls="lista_professores">
+          <button type="button" class="min-prof-limpar" aria-label="Limpar professor" title="Limpar professor" <?= ((int) $filtro_professor > 0) ? '' : 'hidden' ?>>
+            <i class="ti ti-x" aria-hidden="true"></i>
+          </button>
+          <i class="ti ti-chevron-down min-prof-seta" aria-hidden="true"></i>
 
-      <label class="min-select-campo min-sala-select-wrap <?= (!$filtros_completos) ? 'is-disabled' : '' ?>">
-        <i class="ti ti-door" aria-hidden="true"></i>
-        <select id="filtro_sala_id" aria-label="5. Sala de Origem" <?= (!$filtros_completos) ? 'disabled' : '' ?> onchange="aplicarFiltroSala(this.value)">
-          <option value="0">-- 5. Sala de Origem --</option>
-          <?php if ($filtros_completos): ?>
-            <?php foreach ($salas_dropdown as $sd): ?>
-              <?php
-                $nome_prof_exibicao = !empty($sd['professor_nome']) ? $sd['professor_nome'] : 'Professor não vinculado';
-                $texto_opcao = "Sala (GSTP): {$sd['gstp']} — Turno: [{$sd['sala_turno']}] — {$sd['disc_nome']} ({$sd['per_sigla']}) — Prof: {$nome_prof_exibicao}";
-              ?>
-              <option value="<?= (int) $sd['sala_disc_id'] ?>" <?= ($filtro_sala_id == $sd['sala_disc_id']) ? 'selected' : '' ?>>
-                <?= eClonar($texto_opcao) ?>
-              </option>
+          <ul class="min-prof-lista" id="lista_professores" role="listbox" aria-label="Professores" hidden>
+            <li class="min-prof-opcao<?= ((int) $filtro_professor === 0) ? ' is-selecionada' : '' ?>" role="option" data-id="0" data-nome="">-- Todos os Professores --</li>
+            <?php foreach ($professores_lista as $profOp):
+              $nomeProfOp = trim((string) $profOp['nome']);
+            ?>
+              <li class="min-prof-opcao<?= ((int) $filtro_professor === (int) $profOp['id']) ? ' is-selecionada' : '' ?>" role="option" data-id="<?= (int) $profOp['id'] ?>" data-nome="<?= eClonar($nomeProfOp) ?>"><?= eClonar($nomeProfOp) ?></li>
             <?php endforeach; ?>
-          <?php endif; ?>
-        </select>
-      </label>
+            <li class="min-prof-vazio" hidden>Nenhum professor encontrado.</li>
+          </ul>
+        </div>
+        <?php endif; ?>
 
-      <?php if ($filtro_sala_id > 0): ?>
-        <button type="button" class="btn-ghost clonar-btn-acao" onclick="abrirModalConteudos()">
-          <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
-        </button>
-        <button type="button" class="btn-primary clonar-btn-acao" onclick="perguntarTipoClonagem()">
-          <i class="ti ti-copy" aria-hidden="true"></i>Clonar conteúdo
-        </button>
-      <?php else: ?>
-        <button type="button" class="btn-ghost clonar-btn-acao" style="opacity: 0.6;" onclick="alertaPadrao({ icon: 'info', title: 'Atenção', mensagem: 'Selecione uma sala de origem válida.' });">
-          <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
-        </button>
-        <button type="button" class="btn-primary clonar-btn-acao" style="opacity: 0.6;" onclick="alertaPadrao({ icon: 'info', title: 'Atenção', mensagem: 'Selecione uma sala de origem válida para clonar.' });">
-          <i class="ti ti-copy" aria-hidden="true"></i>Clonar conteúdo
-        </button>
-      <?php endif; ?>
+        <label class="min-select-campo">
+          <i class="ti ti-calendar" aria-hidden="true"></i>
+          <select name="filtro_ano" id="filtro_ano" aria-label="Ano" onchange="aplicarFiltro('ano')">
+            <?php foreach ($anos_lista as $anoItem): ?>
+              <option value="<?= (int) $anoItem ?>" <?= ((int) $anoItem === $filtro_ano) ? 'selected' : '' ?>><?= (int) $anoItem ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <label class="min-select-campo">
+          <i class="ti ti-layout-grid" aria-hidden="true"></i>
+          <select name="filtro_celula" id="filtro_celula" aria-label="1. Célula" onchange="aplicarFiltro('celula')">
+            <option value="0">-- Célula --</option>
+            <?php foreach ($celulas_lista as $cel): ?>
+              <option value="<?= (int) $cel['id'] ?>" <?= ($filtro_celula == $cel['id']) ? 'selected' : '' ?>><?= eClonar($cel['descricao']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+      </div>
+
+      <!-- Linha 2: Série, Período, Disciplina e Botão Limpar -->
+      <div class="min-filtro-linha min-filtro-linha-2">
+        <label class="min-select-campo">
+          <i class="ti ti-school" aria-hidden="true"></i>
+          <select name="filtro_serie" id="filtro_serie" aria-label="2. Série" onchange="aplicarFiltro('serie')">
+            <option value="0">-- Série --</option>
+            <?php foreach ($series_lista as $ser): ?>
+              <option value="<?= (int) $ser['id'] ?>" <?= ($filtro_serie == $ser['id']) ? 'selected' : '' ?>><?= eClonar($ser['descricao']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <label class="min-select-campo">
+          <i class="ti ti-calendar-event" aria-hidden="true"></i>
+          <select name="filtro_periodo" id="filtro_periodo" aria-label="3. Período" onchange="aplicarFiltro('periodo')">
+            <option value="0">-- Período --</option>
+            <?php foreach ($periodos_lista as $per): ?>
+              <option value="<?= (int) $per['id'] ?>" <?= ($filtro_periodo == $per['id']) ? 'selected' : '' ?>><?= eClonar($per['sigla'] . ' - ' . $per['descricao']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <label class="min-select-campo">
+          <i class="ti ti-book-2" aria-hidden="true"></i>
+          <select name="filtro_disciplina" id="filtro_disciplina" aria-label="4. Disciplina" onchange="aplicarFiltro('disciplina')">
+            <option value="0">-- Disciplina --</option>
+            <?php foreach ($disciplinas_lista as $disc): ?>
+              <option value="<?= (int) $disc['id'] ?>" <?= ($filtro_disciplina == $disc['id']) ? 'selected' : '' ?>><?= eClonar($disc['nome']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <a href="<?= eClonar($rota_clonar_atual) ?>" class="btn-ghost alunos-limpar">
+          <i class="ti ti-eraser" aria-hidden="true"></i>Limpar
+        </a>
+      </div>
+
+      <!-- Linha 3: Salas encontradas e Botões de ação -->
+      <div class="min-filtro-linha min-filtro-linha-3 min-sala-bar">
+        <span class="min-sala-label">
+          <i class="ti ti-building" aria-hidden="true"></i>
+          5. Sala de Origem:
+        </span>
+
+        <label class="min-select-campo min-sala-select-wrap <?= (!$filtros_completos) ? 'is-disabled' : '' ?>">
+          <i class="ti ti-door" aria-hidden="true"></i>
+          <select id="filtro_sala_id" aria-label="5. Sala de Origem" <?= (!$filtros_completos) ? 'disabled' : '' ?> onchange="aplicarFiltroSala(this.value)">
+            <option value="0">-- Sala de Origem --</option>
+            <?php if ($filtros_completos): ?>
+              <?php foreach ($salas_dropdown as $sd): ?>
+                <?php
+                  $nome_prof_exibicao = !empty($sd['professor_nome']) ? $sd['professor_nome'] : 'Professor não vinculado';
+                  $texto_opcao = "Sala (GSTP): {$sd['gstp']} — Turno: [{$sd['sala_turno']}] — {$sd['disc_nome']} ({$sd['per_sigla']}) — Prof: {$nome_prof_exibicao}";
+                ?>
+                <option value="<?= (int) $sd['sala_disc_id'] ?>" <?= ($filtro_sala_id == $sd['sala_disc_id']) ? 'selected' : '' ?>>
+                  <?= eClonar($texto_opcao) ?>
+                </option>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </select>
+        </label>
+
+        <?php if ($filtro_sala_id > 0): ?>
+          <button type="button" class="btn-ghost clonar-btn-acao" onclick="abrirModalConteudos()">
+            <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
+          </button>
+          <button type="button" class="btn-primary clonar-btn-acao" onclick="perguntarTipoClonagem()">
+            <i class="ti ti-copy" aria-hidden="true"></i>Clonar conteúdo
+          </button>
+        <?php else: ?>
+          <button type="button" class="btn-ghost clonar-btn-acao" style="opacity: 0.6;" onclick="alertaPadrao({ icon: 'info', title: 'Atenção', mensagem: 'Selecione uma sala de origem válida.' });">
+            <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
+          </button>
+          <button type="button" class="btn-primary clonar-btn-acao" style="opacity: 0.6;" onclick="alertaPadrao({ icon: 'info', title: 'Atenção', mensagem: 'Selecione uma sala de origem válida para clonar.' });">
+            <i class="ti ti-copy" aria-hidden="true"></i>Clonar conteúdo
+          </button>
+        <?php endif; ?>
+      </div>
     </div>
 
     <?php if ($filtro_sala_id > 0 && $filtro_sala_dest > 0): ?>
@@ -1456,8 +1495,7 @@ $urlFormAuto   = "{$rota_clonar_atual}&filtro_professor={$filtro_professor}&filt
       <button type="button" class="btn-ghost" data-fechar-modal>Cancelar</button>
       <button type="button" class="btn-primary" onclick="executarClonagemAutomaticaDireta()">
         <i class="ti ti-player-play" aria-hidden="true"></i>Executar Clonagem Automática
-      </button>
-    </div>
+      </button>    </div>
   </div>
 </div>
 

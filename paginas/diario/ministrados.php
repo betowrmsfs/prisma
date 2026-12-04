@@ -422,20 +422,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['acao_excluir_ministr
                     throw new RuntimeException("A data {$data_fmt} é feriado/recesso e não pode receber conteúdo.");
                 }
                 if ($data_original !== '') {
-                    $stmt_chk->execute([
-                        ':sala' => $post_sala_fk,
-                        ':dia'  => $data_original,
-                        ':prof' => $post_professor,
-                        ':disc' => $post_disciplina,
-                        ':per'  => $post_periodo
-                    ]);
+                    $stmt_chk->execute([                        ':sala' => $post_sala_fk,                        ':dia'  => $data_original,                        ':prof' => $post_professor,                        ':disc' => $post_disciplina,                        ':per'  => $post_periodo                    ]);
                     if ((int) $stmt_chk->fetchColumn() > 0) {
                         throw new RuntimeException("A data {$data_fmt} já possui conteúdo lançado.");
                     }
                 }
-                $dias_validados[] = [
-                    'dia'  => $data_original,
-                    'aula' => (string) ($hp_data['aula'] ?? ''),
+                $dias_validados[] = [                    'dia'  => $data_original,                    'aula' => (string) ($hp_data['aula'] ?? ''),
                     'fmt'  => $data_fmt
                 ];
             }
@@ -449,34 +441,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['acao_excluir_ministr
             $total_inseridos = 0;
             foreach ($dias_validados as $i => $d) {
                 $texto_final = "{$d['fmt']} | Aula: {$d['aula']} | " . $blocos_para_gravar[$i];
-                $stmt_ins->execute([
-                    ':conteudo'   => $texto_final,
-                    ':professor'  => $post_professor,
-                    ':sala'       => $post_sala_fk,
-                    ':periodo'    => $post_periodo,
-                    ':disciplina' => $post_disciplina,
-                    ':dia'        => $d['dia'] !== '' ? $d['dia'] : null
+                $stmt_ins->execute([                    ':conteudo'   => $texto_final,                    ':professor'  => $post_professor,                    ':sala'       => $post_sala_fk,                    ':periodo'    => $post_periodo,                    ':disciplina' => $post_disciplina,                    ':dia'        => $d['dia'] !== '' ? $d['dia'] : null
                 ]);
                 $total_inseridos++;
             }
             $pdo->commit();
 
-            $_SESSION['flash_ministrados'] = [
-                'tipo'   => 'toast',
-                'titulo' => 'Atribuição salva',
-                'texto'  => "{$total_inseridos} registro(s) gravado(s) com sucesso!"
-            ];
+            $_SESSION['flash_ministrados'] = [                'tipo'   => 'toast',                'titulo' => 'Atribuição salva',                'texto'  => "{$total_inseridos} registro(s) gravado(s) com sucesso!"            ];
         }
     } catch (Throwable $erro) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        $_SESSION['flash_ministrados'] = [
-            'tipo'          => 'erro',
-            'titulo'        => 'Erro!',
-            'texto'         => $erro->getMessage(),
-            'reabrir_modal' => $reabrir_modal
-        ];
+        $_SESSION['flash_ministrados'] = [            'tipo'          => 'erro',            'titulo'        => 'Erro!',            'texto'         => $erro->getMessage(),            'reabrir_modal' => $reabrir_modal        ];
     }
 
     $queryRedirect = ['pagina' => 'diario/ministrados'];
@@ -954,7 +931,7 @@ $renderizarPaineisMinistrados = function () use (
                 $data_atual = (string) ($hp['dia'] ?? '');
                 $data_comparacao = ($data_atual !== '' && $data_atual !== '0000-00-00') ? date('Y-m-d', strtotime($data_atual)) : '';
                 $situacaoLinha = (string) ($hp['situacao'] ?? '');
-                $turnoLinha = trim((string) ($hp['turno'] ?? '')) !== '' ? trim((string) $hp['turno']) : $turnoSala;
+                $turnoLinha = trim((string) ($hp['turno'] ?? '')) !== '' ? trim((string) ($hp['turno']) ) : $turnoSala;
 
                 $descFeriado       = ($data_comparacao !== '' && isset($feriados_datas_map[$data_comparacao])) ? $feriados_datas_map[$data_comparacao] : '';
                 $is_feriado_tabela = ($descFeriado !== '');
@@ -1219,94 +1196,105 @@ unset($_SESSION['flash_ministrados']);
       <form method="get" action="blank.php" class="min-busca-form" id="formFiltroMinistrados">
         <input type="hidden" name="pagina" value="diario/ministrados">
 
-        <?php if (!$logado_eh_professor): ?>
-        <label class="min-select-campo min-select-prof">
-          <i class="ti ti-user" aria-hidden="true"></i>
-          <select name="filtro_professor" id="selectProfessorMinistrado" aria-label="Filtrar por professor">
-            <option value="">-- Todos os Professores --</option>
-            <?php foreach ($professores_lista as $profOp):
-                $profOpId = (int) $profOp['id'];
-            ?>
-              <option value="<?= $profOpId ?>" <?= $profOpId === $filtro_professor ? 'selected' : '' ?>>
-                <?= e(trim((string) $profOp['nome'])) ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
-        </label>
-        <?php endif; ?>
+        <div class="min-filtros-linha min-filtros-linha-superior">
+          <?php if (!$logado_eh_professor): ?>
+          <label class="min-select-campo min-select-prof">
+            <i class="ti ti-user" aria-hidden="true"></i>
+            <select name="filtro_professor" id="selectProfessorMinistrado" aria-label="Filtrar por professor">
+              <option value="">-- Todos os Professores --</option>
+              <?php foreach ($professores_lista as $profOp):
+                  $profOpId = (int) $profOp['id'];
+              ?>
+                <option value="<?= $profOpId ?>" <?= $profOpId === $filtro_professor ? 'selected' : '' ?>>
+                  <?= e(trim((string) $profOp['nome'])) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+          <?php endif; ?>
 
-        <label class="min-select-campo min-select-ano">
-          <i class="ti ti-calendar" aria-hidden="true"></i>
-          <select name="filtro_ano" id="selectAnoMinistrado" data-ano-padrao="<?= $ano_padrao ?>" aria-label="Filtrar por ano">
-            <?php foreach ($anos_lista as $anoItem):
-                $anoInt = (int) $anoItem;
-            ?>
-              <option value="<?= $anoInt ?>" <?= $anoInt === $filtro_ano ? 'selected' : '' ?>>
-                <?= $anoInt ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
-        </label>
+          <label class="min-select-campo min-select-ano">
+            <i class="ti ti-calendar" aria-hidden="true"></i>
+            <select name="filtro_ano" id="selectAnoMinistrado" data-ano-padrao="<?= $ano_padrao ?>" aria-label="Filtrar por ano">
+              <?php foreach ($anos_lista as $anoItem):
+                  $anoInt = (int) $anoItem;
+              ?>
+                <option value="<?= $anoInt ?>" <?= $anoInt === $filtro_ano ? 'selected' : '' ?>>
+                  <?= $anoInt ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </label>
 
-        <label class="min-select-campo">
-          <i class="ti ti-layout-grid" aria-hidden="true"></i>
-          <select name="filtro_celula" id="selectCelulaMinistrado" aria-label="Filtrar por célula">
-            <option value="">-- Célula --</option>
-            <?php foreach ($celulas_lista as $cel):
-                $celId = (int) $cel['id'];
-            ?>
-              <option value="<?= $celId ?>" <?= $celId === $filtro_celula ? 'selected' : '' ?>>
-                <?= e($cel['descricao']) ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
-        </label>
+          <label class="min-select-campo min-select-celula">
+            <i class="ti ti-layout-grid" aria-hidden="true"></i>
+            <select name="filtro_celula" id="selectCelulaMinistrado" aria-label="Filtrar por célula">
+              <option value="">-- Célula --</option>
+              <?php foreach ($celulas_lista as $cel):
+                  $celId = (int) $cel['id'];
+              ?>
+                <option value="<?= $celId ?>" <?= $celId === $filtro_celula ? 'selected' : '' ?>>
+                  <?= e($cel['descricao']) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+        </div>
 
-        <label class="min-select-campo">
-          <i class="ti ti-school" aria-hidden="true"></i>
-          <select name="filtro_serie" id="selectSerieMinistrado" aria-label="Filtrar por série">
-            <option value="">-- Série --</option>
-            <?php foreach ($series_lista as $ser):
-                $serId = (int) $ser['id'];
-            ?>
-              <option value="<?= $serId ?>" <?= $serId === $filtro_serie ? 'selected' : '' ?>>
-                <?= e($ser['descricao']) ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
-        </label>
+        <div class="min-filtros-linha min-filtros-linha-inferior">
+          <label class="min-select-campo">
+            <i class="ti ti-school" aria-hidden="true"></i>
+            <select name="filtro_serie" id="selectSerieMinistrado" aria-label="Filtrar por série">
+              <option value="">-- Série --</option>
+              <?php foreach ($series_lista as $ser):
+                  $serId = (int) $ser['id'];
+              ?>
+                <option value="<?= $serId ?>" <?= $serId === $filtro_serie ? 'selected' : '' ?>>
+                  <?= e($ser['descricao']) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </label>
 
-        <label class="min-select-campo">
-          <i class="ti ti-calendar-event" aria-hidden="true"></i>
-          <select name="filtro_periodo" id="selectPeriodoMinistrado" aria-label="Filtrar por período">
-            <option value="">-- Período --</option>
-            <?php foreach ($periodos_lista as $per):
-                $perId = (int) $per['id'];
-            ?>
-              <option value="<?= $perId ?>" <?= $perId === $filtro_periodo ? 'selected' : '' ?>>
-                <?= e($per['sigla'] . ' - ' . $per['descricao']) ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
-        </label>
+          <label class="min-select-campo">
+            <i class="ti ti-calendar-event" aria-hidden="true"></i>
+            <select name="filtro_periodo" id="selectPeriodoMinistrado" aria-label="Filtrar por período">
+              <option value="">-- Período --</option>
+              <?php foreach ($periodos_lista as $per):
+                  $perId = (int) $per['id'];
+              ?>
+                <option value="<?= $perId ?>" <?= $perId === $filtro_periodo ? 'selected' : '' ?>>
+                  <?= e($per['sigla'] . ' - ' . $per['descricao']) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </label>
 
-        <label class="min-select-campo">
-          <i class="ti ti-book-2" aria-hidden="true"></i>
-          <select name="filtro_disciplina" id="selectDisciplinaMinistrado" aria-label="Filtrar por disciplina">
-            <option value="">-- Disciplina --</option>
-            <?php foreach ($disciplinas_lista as $disc):
-                $discId = (int) $disc['id'];
-            ?>
-              <option value="<?= $discId ?>" <?= $discId === $filtro_disciplina ? 'selected' : '' ?>>
-                <?= e($disc['nome']) ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
-        </label>
+          <label class="min-select-campo">
+            <i class="ti ti-book-2" aria-hidden="true"></i>
+            <select name="filtro_disciplina" id="selectDisciplinaMinistrado" aria-label="Filtrar por disciplina">
+              <option value="">-- Disciplina --</option>
+              <?php foreach ($disciplinas_lista as $disc):
+                  $discId = (int) $disc['id'];
+              ?>
+                <option value="<?= $discId ?>" <?= $discId === $filtro_disciplina ? 'selected' : '' ?>>
+                  <?= e($disc['nome']) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </label>
 
-        <?php if ($filtro_ano !== $ano_padrao || $filtro_celula > 0 || $filtro_serie > 0 || $filtro_periodo > 0 || $filtro_disciplina > 0 || $filtro_sala_id > 0 || (!$logado_eh_professor && $filtro_professor > 0)): ?>
-          <a class="btn-ghost alunos-limpar" href="blank.php?pagina=diario/ministrados">Limpar</a>
-        <?php endif; ?>
+          <?php if ($filtro_ano !== $ano_padrao || $filtro_celula > 0 || $filtro_serie > 0 || $filtro_periodo > 0 || $filtro_disciplina > 0 || $filtro_sala_id > 0 || (!$logado_eh_professor && $filtro_professor > 0)): ?>
+            <a class="btn-ghost alunos-limpar" href="blank.php?pagina=diario/ministrados">Limpar</a>
+          <?php endif; ?>
+
+          <button type="button"
+                  class="btn-primary <?= $filtro_sala_id <= 0 ? 'is-desabilitado' : '' ?>"
+                  id="btnVerConteudosLancados"
+                  aria-disabled="<?= $filtro_sala_id <= 0 ? 'true' : 'false' ?>">
+            <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
+          </button>
+        </div>
       </form>
     </div>
   </div>
@@ -1335,13 +1323,6 @@ unset($_SESSION['flash_ministrados']);
         <?php endif; ?>
       </select>
     </label>
-
-    <button type="button"
-            class="btn-primary <?= $filtro_sala_id <= 0 ? 'is-desabilitado' : '' ?>"
-            id="btnVerConteudosLancados"
-            aria-disabled="<?= $filtro_sala_id <= 0 ? 'true' : 'false' ?>">
-      <i class="ti ti-list-details" aria-hidden="true"></i>Ver Conteúdos Lançados
-    </button>
   </div>
 
   <div id="areaResultadosMinistrados">
