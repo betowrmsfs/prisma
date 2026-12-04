@@ -387,6 +387,12 @@
       '</div>';
     }
 
+    if (d.detalhe_tecnico) {
+      html += '<div style="margin-top:10px; padding:10px 12px; border-radius:6px; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; font-size:12px; font-family:monospace; white-space:pre-wrap; word-break:break-word; max-height:220px; overflow:auto;">' +
+        window.escaparHtml(String(d.detalhe_tecnico)) +
+      '</div>';
+    }
+
     html += secaoAlunosDiag('Notas importadas com sucesso', d.importados, '#15803d', false);
     html += secaoAlunosDiag('Não importados — nota já existente', d.ja_existentes, '#b45309', true);
     html += secaoAlunosDiag('Não importados — aluno não vinculado à sala', d.nao_vinculados, '#b91c1c', true);
@@ -394,6 +400,41 @@
     html += secaoAlunosDiag('Não importados — sem nota (MÉDIA vazia)', d.sem_nota, '#b91c1c', true);
 
     return html;
+  }
+
+  function extrairTextoBrutoServidor(htmlOuTexto) {
+    var limpo = String(htmlOuTexto || '').trim();
+    if (!limpo) return '(O servidor retornou uma resposta completamente vazia.)';
+    // Remove tags HTML caso o PHP tenha impresso <br /> ou <b>Fatal error</b>
+    var tmp = document.createElement('div');
+    tmp.innerHTML = limpo;
+    var textoPuro = (tmp.textContent || tmp.innerText || limpo).trim();
+    if (textoPuro.length > 1800) {
+      textoPuro = textoPuro.substring(0, 1800) + '\n... [resposta truncada]';
+    }
+    return textoPuro;
+  }
+
+  function exibirModalErroServidor(urlChamada, statusHttp, textoBruto) {
+    var detalhe = extrairTextoBrutoServidor(textoBruto);
+    var htmlErro =
+      '<p style="margin:0 0 10px 0; font-size:13.5px; color:#374151; line-height:1.45;">' +
+        'O servidor não retornou uma resposta válida ao processar a importação. Veja o diagnóstico técnico abaixo:' +
+      '</p>' +
+      '<div style="margin-bottom:8px; padding:8px 10px; border-radius:6px; background:#f1f5f9; border:1px solid #cbd5e1; font-size:12px; color:#1e293b;">' +
+        '<div><b>Status HTTP:</b> ' + window.escaparHtml(String(statusHttp)) + '</div>' +
+        '<div style="word-break:break-all;"><b>Endpoint:</b> ' + window.escaparHtml(String(urlChamada)) + '</div>' +
+      '</div>' +
+      '<div style="padding:10px 12px; border-radius:6px; background:#0f172a; color:#f8fafc; font-family:Consolas, Monaco, monospace; font-size:12px; line-height:1.45; white-space:pre-wrap; word-break:break-word; max-height:260px; overflow-y:auto; border:1px solid #334155;">' +
+        window.escaparHtml(detalhe) +
+      '</div>';
+
+    window.alertaPadrao({
+      icon: 'error',
+      title: 'Detalhes do Erro na Importação',
+      html: htmlErro,
+      confirmButtonText: 'Fechar'
+    });
   }
 
   function enviarArquivoImportacao(file) {
@@ -414,7 +455,8 @@
       }
     });
 
-    var urlAcao = 'paginas/diario/importar_notas_acao.php';
+    var baseDir = window.location.pathname.replace(/[^\/]*$/, '');
+    var urlAcao = baseDir + 'paginas/diario/importar_notas_acao.php';
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timeout = setTimeout(function () {
       if (controller) controller.abort();
@@ -437,11 +479,7 @@
         try {
           res = JSON.parse(resp.texto);
         } catch (e) {
-          window.alertaPadrao({
-            icon: 'error',
-            title: 'Resposta Inesperada do Servidor',
-            mensagem: 'HTTP ' + resp.status + ' ao processar a importação. Verifique o log do servidor.'
-          });
+          exibirModalErroServidor(urlAcao, resp.status, resp.texto);
           return;
         }
 
@@ -470,7 +508,7 @@
         } else {
           window.alertaPadrao({
             icon: 'warning',
-            title: 'Nenhuma Nota Importada',
+            title: 'Não Foi Possível Importar',
             html: montarHtmlDiagnostico(res),
             confirmButtonText: 'OK'
           });
