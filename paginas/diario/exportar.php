@@ -3,7 +3,7 @@
  * PRISMA - Exportação de Alunos da Sala (Excel)
  * Caminho: /prisma/paginas/diario/exportar.php (blank.php?pagina=diario/exportar)
  * Arquivo único contendo PHP, HTML, CSS e JavaScript no padrão PRISMA
- * Tabelas: usuarios, funcoes, sala_disc_prof, salas, series, celulas, periodos, disciplinas, alunos, alunos_sala
+ * Tabelas: usuarios, funcoes, sala_disc_prof, salas, series, celulas, periodos, disciplinas, alunos, alunos_sala, notas
  */
 
 if (!isset($pdo)) {
@@ -153,7 +153,7 @@ if ($usuario_logado_id > 0) {
 }
 
 /* =========================================================================
-   CONSULTA EM CASCATA DOS FILTROS E ALUNOS DA SALA (VIA sala_disc_prof)
+   CONSULTA EM CASCATA DOS FILTROS, ALUNOS DA SALA E NOTAS EXISTENTES
    ========================================================================= */
 $celulas_lista      = [];
 $series_lista       = [];
@@ -163,6 +163,7 @@ $salas_dropdown     = [];
 $alunos_lista       = [];
 $detalhes_cabecalho = [];
 $filtros_completos  = false;
+$total_com_notas    = 0;
 
 if ($usuario_logado_id > 0) {
     // 1. Células do professor selecionado
@@ -253,7 +254,7 @@ if ($usuario_logado_id > 0) {
         $filtro_sala_id    = 0;
     }
 
-    // 5. Salas Específicas e Listagem de Alunos
+    // 5. Salas Específicas, Alunos da Sala e Notas (tabela notas via sala_disc_prof)
     if ($filtro_usuario > 0 && $filtro_celula > 0 && $filtro_serie > 0 && $filtro_periodo > 0 && $filtro_disciplina > 0) {
         $filtros_completos = true;
 
@@ -285,6 +286,7 @@ if ($usuario_logado_id > 0) {
         $salas_dropdown = $stmt_sd->fetchAll(PDO::FETCH_ASSOC);
 
         if ($filtro_sala_id > 0) {
+            // Valida o vínculo completo em sala_disc_prof garantindo todos os parâmetros selecionados
             $stmt_detalhes_sala = $pdo->prepare("
                 SELECT sdp.id AS sala_disc_id,
                        sdp.professor,
@@ -313,16 +315,25 @@ if ($usuario_logado_id > 0) {
              LEFT JOIN usuarios u ON u.id = sdp.professor
                  WHERE sdp.id = :sdp_id
                    AND sdp.professor = :prof_id
+                   AND sdp.periodo = :per_id
+                   AND sdp.disciplina = :disc_id
+                   AND s.celula = :cel_id
+                   AND s.serie = :ser_id
                  LIMIT 1
             ");
             $stmt_detalhes_sala->execute([
                 ':sdp_id'  => $filtro_sala_id,
-                ':prof_id' => $filtro_usuario
+                ':prof_id' => $filtro_usuario,
+                ':per_id'  => $filtro_periodo,
+                ':disc_id' => $filtro_disciplina,
+                ':cel_id'  => $filtro_celula,
+                ':ser_id'  => $filtro_serie
             ]);
             $dados_vinculo = $stmt_detalhes_sala->fetch(PDO::FETCH_ASSOC);
 
             if ($dados_vinculo) {
                 $detalhes_cabecalho = $dados_vinculo;
+                $sala_disc_prof_id  = (int) $dados_vinculo['sala_disc_id'];
                 $sala_id_tabela     = (int) ($dados_vinculo['sala_id_tabela'] ?? 0);
                 $ano_referencia     = (int) ($dados_vinculo['sdp_ano'] ?: ($dados_vinculo['periodo_ano'] ?: date('Y')));
 
@@ -359,6 +370,56 @@ if ($usuario_logado_id > 0) {
                         $swal_alerta = "alertaPadrao({ icon: 'error', title: 'Erro na Consulta', mensagem: 'Não foi possível carregar os alunos através da tabela alunos_sala.' });";
                     }
                 }
+
+                // Busca notas existentes na tabela notas vinculadas ao sala_disc_prof.id e ano
+                if (!empty($alunos_lista)) {
+                    $mapa_notas = [];
+                    try {
+                        $stmt_notas = $pdo->prepare("
+                            SELECT n.aluno, n.nota
+                              FROM notas n
+                        INNER JOIN sala_disc_prof sdp ON sdp.id = n.sala
+                        INNER JOIN salas s ON s.id = sdp.sala
+                             WHERE n.sala = :sdp_id
+                               AND sdp.professor = :prof_id
+                               AND sdp.periodo = :per_id
+                               AND sdp.disciplina = :disc_id
+                               AND s.celula = :cel_id
+                               AND s.serie = :ser_id
+                               AND (n.ano = :ano_ref OR n.ano IS NULL)
+                          ORDER BY n.id ASC
+                        ");
+                        $stmt_notas->execute([
+                            ':sdp_id'  => $sala_disc_prof_id,
+                            ':prof_id' => $filtro_usuario,
+                            ':per_id'  => $filtro_periodo,
+                            ':disc_id' => $filtro_disciplina,
+                            ':cel_id'  => $filtro_celula,
+                            ':ser_id'  => $filtro_serie,
+                            ':ano_ref' => $ano_referencia
+                        ]);
+
+                        foreach ($stmt_notas->fetchAll(PDO::FETCH_ASSOC) as $row_nota) {
+                            $aluno_nota_id = (int) ($row_nota['aluno'] ?? 0);
+                            if ($aluno_nota_id > 0 && $row_nota['nota'] !== null && $row_nota['nota'] !== '') {
+                                $mapa_notas[$aluno_nota_id] = (float) $row_nota['nota'];
+                            }
+                        }
+                    } catch (Throwable $e_notas) {
+                        // Caso haja erro ao consultar notas, mantém a coluna de média vazia sem interromper a listagem
+                    }
+
+                    foreach ($alunos_lista as &$al_item) {
+                        $al_id = (int) ($al_item['id'] ?? 0);
+                        if (isset($mapa_notas[$al_id])) {
+                            $al_item['media'] = $mapa_notas[$al_id];
+                            $total_com_notas++;
+                        } else {
+                            $al_item['media'] = null;
+                        }
+                    }
+                    unset($al_item);
+                }
             } else {
                 $filtro_sala_id = 0;
             }
@@ -393,6 +454,7 @@ $renderizarAreaExportar = function () use (
     $alunos_lista,
     $detalhes_cabecalho,
     $total_alunos_sala,
+    $total_com_notas,
     $nome_arquivo_excel
 ): void {
 ?>
@@ -412,7 +474,7 @@ $renderizarAreaExportar = function () use (
 
       <div class="exportar-painel-topo-acoes">
         <?php if ($filtros_completos && $filtro_sala_id > 0 && $total_alunos_sala > 0): ?>
-          <span class="exportar-painel-badge"><?= $total_alunos_sala ?> <?= $total_alunos_sala === 1 ? 'aluno' : 'alunos' ?></span>
+          <span class="exportar-painel-badge"><?= $total_alunos_sala ?> <?= $total_alunos_sala === 1 ? 'aluno' : 'alunos' ?> · <?= $total_com_notas ?> com nota</span>
           <button type="button" onclick="gerarExcelAlunos()" class="exportar-btn-excel">
             <i class="ti ti-download" aria-hidden="true"></i> Gerar Excel (.xlsx)
           </button>
@@ -462,7 +524,7 @@ $renderizarAreaExportar = function () use (
             </div>
             <div class="exportar-resumo-item">
               <i class="ti ti-users" aria-hidden="true"></i>
-              <span><strong>Total de Alunos:</strong> <?= $total_alunos_sala ?> aluno(s)</span>
+              <span><strong>Alunos / Notas:</strong> <?= $total_alunos_sala ?> aluno(s) · <?= $total_com_notas ?> nota(s) localizada(s)</span>
             </div>
           </div>
         <?php endif; ?>
@@ -484,9 +546,11 @@ $renderizarAreaExportar = function () use (
               </thead>
               <tbody>
                 <?php foreach ($alunos_lista as $al):
-                    $alunoId = (int) ($al['id'] ?? 0);
-                    $codRaw  = trim((string) ($al['codigo'] ?? ''));
-                    $nomeAlu = (string) ($al['nome'] ?? '');
+                    $alunoId  = (int) ($al['id'] ?? 0);
+                    $codRaw   = trim((string) ($al['codigo'] ?? ''));
+                    $nomeAlu  = (string) ($al['nome'] ?? '');
+                    $temMedia = isset($al['media']) && $al['media'] !== null && $al['media'] !== '';
+                    $mediaFmt = $temMedia ? number_format((float) $al['media'], 2, ',', '.') : '';
                 ?>
                   <tr>
                     <td style="text-align: center;">
@@ -496,7 +560,13 @@ $renderizarAreaExportar = function () use (
                       <span class="exportar-badge-ra"><?= e($codRaw !== '' ? $codRaw : '—') ?></span>
                     </td>
                     <td class="exportar-td-nome"><?= e($nomeAlu) ?></td>
-                    <td style="text-align: center; color: #94a3b8;">—</td>
+                    <td style="text-align: center;">
+                      <?php if ($temMedia): ?>
+                        <span class="exportar-badge-nota"><?= e($mediaFmt) ?></span>
+                      <?php else: ?>
+                        <span style="color: #94a3b8;">—</span>
+                      <?php endif; ?>
+                    </td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>
@@ -510,7 +580,7 @@ $renderizarAreaExportar = function () use (
     <div class="exportar-acoes-barra">
       <div class="exportar-acoes-info">
         <i class="ti ti-info-circle" aria-hidden="true"></i>
-        <span>A planilha exportada contém as colunas <strong>ALUNO</strong> (ID), <strong>RA</strong>, <strong>NOME</strong> e <strong>MÉDIA</strong> em branco para preenchimento.</span>
+        <span>A planilha exportada contém <strong>ALUNO</strong> (ID), <strong>RA</strong>, <strong>NOME</strong> e <strong>MÉDIA</strong> preenchida automaticamente quando já lançada na tabela de notas.</span>
       </div>
 
       <div>
@@ -940,6 +1010,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
   background: #edf0f4;
   border: 1px solid #cbd5e1;
   color: #33445f;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.exportar-badge-nota {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  padding: 2px 9px;
+  border-radius: 5px;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1618,11 +1703,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
       ];
 
       dadosAlunos.forEach(function (aluno) {
+        var valorMedia = '';
+        if (aluno.media !== null && aluno.media !== undefined && aluno.media !== '' && !isNaN(Number(aluno.media))) {
+          valorMedia = Number(aluno.media);
+        }
+
         linhasPlanilha.push([
           Number(aluno.id),
           String(aluno.codigo !== null && aluno.codigo !== undefined ? aluno.codigo : ''),
           String(aluno.nome !== null && aluno.nome !== undefined ? aluno.nome : ''),
-          ''
+          valorMedia
         ]);
       });
 
@@ -1635,6 +1725,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
         { wch: 48 }, // NOME
         { wch: 14 }  // MÉDIA
       ];
+
+      // Aplica formato numérico com duas casas decimais na coluna MÉDIA quando preenchida
+      for (var r = 1; r < linhasPlanilha.length; r++) {
+        var cellRef = XLSX.utils.encode_cell({ r: r, c: 3 });
+        if (ws[cellRef] && typeof ws[cellRef].v === 'number') {
+          ws[cellRef].z = '0.00';
+        }
+      }
 
       XLSX.utils.book_append_sheet(wb, ws, 'Alunos');
       XLSX.writeFile(wb, nomeArquivo);
