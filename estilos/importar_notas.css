@@ -1,0 +1,562 @@
+/* ========================================================================== */
+/* PRISMA - Estilos da Rotina de Importação de Notas (TXT)                    */
+/* Caminho: /prisma/estilos/importar_notas.css                                */
+/* ========================================================================== */
+
+/* Barra de caminho (breadcrumb) padrão PRISMA */
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.prisma-caminho-bar a {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Barra superior e filtros em cascata */
+.importar-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.importar-toolbar-titulo {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.importar-filtros-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+
+.importar-filtros-linha {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.importar-select-campo {
+  height: 38px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  min-width: 0;
+  flex: 1 1 0;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.16));
+  background: var(--bg-800, #0f2440);
+  color: var(--text-500, #94a3b8);
+  margin: 0;
+}
+
+.importar-select-campo i {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
+
+.importar-select-campo.importar-select-ano {
+  flex: 0.45 1 0;
+  min-width: 105px;
+  max-width: 145px;
+}
+
+.importar-select-campo.importar-select-sala {
+  flex: 1.25 1 0;
+  min-width: 185px;
+}
+
+.importar-select-campo:focus-within {
+  border-color: #64748b;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.25);
+}
+
+.importar-select-campo.is-disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.importar-select-campo.is-locked {
+  opacity: 0.9;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.importar-select-campo select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100, #f1f5f9);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  outline: none;
+  cursor: pointer;
+}
+
+.importar-select-campo select:disabled {
+  cursor: not-allowed;
+}
+
+.importar-select-campo select option {
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100, #f1f5f9);
+}
+
+.importar-filtros-form .alunos-limpar {
+  height: 38px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* Painel principal da central de importação */
+.importar-painel {
+  margin-top: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+.importar-painel-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 16px;
+  background: #33445f;
+  border-bottom: 1px solid #222d32;
+  color: #ffffff;
+}
+
+.importar-painel-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.importar-painel-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 0.5px solid rgba(255, 255, 255, 0.28);
+  white-space: nowrap;
+}
+
+.importar-painel-corpo {
+  padding: 16px;
+  background: #f8fafc;
+}
+
+/* Área central de upload quando a sala está selecionada */
+.importar-box-central {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px 24px;
+  background: #edf0f4;
+  border: 2px dashed #94a3b8;
+  border-radius: 10px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.importar-box-central:hover {
+  border-color: #33445f;
+  background: #e2e8f0;
+}
+
+.importar-box-icone {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: #33445f;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 18px rgba(51, 68, 95, 0.28);
+}
+
+.importar-box-titulo {
+  margin: 0 0 6px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.importar-box-desc {
+  margin: 0 0 18px 0;
+  max-width: 560px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.importar-layout-tags {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.importar-tag-col {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #33445f;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.importar-tag-col.is-opcional {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.importar-btn-abrir {
+  height: 40px;
+  padding: 0 22px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid #222d32;
+  background: #33445f;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(51, 68, 95, 0.25);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.importar-btn-abrir:hover {
+  background: #263548;
+  transform: translateY(-1px);
+}
+
+/* Barra inferior de resumo da sala */
+.importar-acoes-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #edf0f4;
+  border-top: 1px solid #cbd5e1;
+  font-size: 12.5px;
+  color: #33445f;
+}
+
+.importar-resumo-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+
+.importar-badge-com-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.importar-badge-sem-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #33445f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.importar-link-notas {
+  height: 34px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #33445f;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.importar-link-notas:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+}
+
+.select-disabled,
+.select-locked {
+  background-color: var(--bg-800, #0f2440) !important;
+  cursor: not-allowed;
+}
+
+/* Atualização silenciosa sem piscar */
+#areaResultadosImportar.is-atualizando {
+  opacity: 0.68;
+  transition: opacity 0.14s ease;
+  pointer-events: none;
+}
+
+/* Input de arquivo estilizado dentro do SweetAlert2 */
+.importar-modal-file-wrap {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px dashed #94a3b8;
+}
+
+.importar-modal-file-wrap input[type="file"] {
+  width: 100%;
+  font-size: 13px;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+/* Blocos do Diagnóstico Pós-Importação no SweetAlert2 */
+.importar-diag-resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  font-size: 12.5px;
+  color: #1e293b;
+}
+
+.importar-diag-secao {
+  text-align: left;
+  margin-top: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #ffffff;
+}
+
+.importar-diag-secao-titulo {
+  font-weight: 700;
+  font-size: 12.5px;
+  margin: 0 0 6px 0;
+}
+
+.importar-diag-lista {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  max-height: 170px;
+  overflow-y: auto;
+  color: #334155;
+}
+
+.importar-diag-lista li {
+  margin-bottom: 4px;
+  line-height: 1.35;
+}
+
+/* Modal SweetAlert2 padronizado PRISMA */
+.swal-fil-container {
+  background: rgba(0, 0, 0, 0.92) !important;
+  backdrop-filter: blur(3px);
+  z-index: 100000 !important;
+}
+
+@keyframes swalFilEntrada {
+  from { opacity: 0; transform: translateY(-26px) scale(0.94); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.swal-fil-entrada {
+  animation: swalFilEntrada 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.swal-fil-popup {
+  width: auto !important;
+  min-width: 440px;
+  max-width: 96vw !important;
+  padding: 1.4em 2em 1.7em 2em !important;
+  border-radius: 8px !important;
+  border: 1px solid #94a3b8;
+  border-top: 8px solid #33445f;
+  background-color: #ffffff;
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.85), 0 14px 28px rgba(0, 0, 0, 0.6);
+}
+
+.swal-fil-titulo {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #1f2937 !important;
+  padding: 0 !important;
+  margin-top: 4px;
+}
+
+.swal-fil-html {
+  margin: 10px 0 0 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+  font-size: 14px;
+  color: #374151;
+}
+
+.swal-fil-acoes {
+  margin-top: 20px !important;
+  gap: 10px;
+}
+
+.swal-fil-btn {
+  background-color: #33445f !important;
+  color: #ffffff !important;
+  border: 1px solid #222d32 !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  padding: 8px 20px !important;
+  cursor: pointer;
+}
+
+.swal-fil-btn:hover {
+  background-color: #263548 !important;
+}
+
+.swal-fil-btn-cancelar {
+  background-color: #edf0f4 !important;
+  color: #1f2937 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.swal-fil-btn-cancelar:hover {
+  background-color: #e2e8f0 !important;
+}
+
+/* Responsividade */
+@media (max-width: 1150px) {
+  .importar-filtros-linha {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .importar-select-campo,
+  .importar-select-campo.importar-select-ano,
+  .importar-select-campo.importar-select-sala {
+    flex: 1 1 170px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .importar-diag-resumo {
+    grid-template-columns: 1fr;
+  }
+  .swal-fil-popup {
+    min-width: 0;
+    width: 92vw !important;
+  }
+}
