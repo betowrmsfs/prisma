@@ -1208,7 +1208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
     </div>
 
     <form id="formExportarAlunos" method="GET" action="blank.php" class="exportar-filtros-form">
-      <!-- Linha 1: 1. Professor | 2. Célula | 3. Série -->
+      <!-- Linha 1: Professor | 2. Célula | 3. Série -->
       <div class="exportar-filtros-linha exportar-filtros-linha-superior">
         <label class="exportar-select-campo <?= ($usuario_eh_prof) ? 'is-locked' : '' ?>">
           <i class="ti ti-user-check" aria-hidden="true"></i>
@@ -1218,7 +1218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
                   <?= ($usuario_eh_prof) ? 'disabled' : '' ?>
                   aria-label="1. Professor">
             <?php if (!$usuario_eh_prof): ?>
-              <option value="">-- 1. Professor --</option>
+              <option value="">-- Professor --</option>
             <?php endif; ?>
             <?php foreach ($usuarios_lista as $usr):
                 $usrId = (int) $usr['id'];
@@ -1237,7 +1237,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
                   class="<?= ($filtro_usuario <= 0) ? 'select-disabled' : '' ?>"
                   <?= ($filtro_usuario <= 0) ? 'disabled' : '' ?>
                   aria-label="2. Célula">
-            <option value=""><?= ($filtro_usuario <= 0) ? '-- Aguardando Professor --' : '-- 2. Célula --' ?></option>
+            <option value=""><?= ($filtro_usuario <= 0) ? '-- Aguardando Professor --' : '-- Célula --' ?></option>
             <?php foreach ($celulas_lista as $cel):
                 $celId = (int) $cel['id'];
             ?>
@@ -1255,7 +1255,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
                   class="<?= ($filtro_celula <= 0) ? 'select-disabled' : '' ?>"
                   <?= ($filtro_celula <= 0) ? 'disabled' : '' ?>
                   aria-label="3. Série">
-            <option value=""><?= ($filtro_celula <= 0) ? '-- Aguardando Célula --' : '-- 3. Série --' ?></option>
+            <option value=""><?= ($filtro_celula <= 0) ? '-- Aguardando Célula --' : '-- Série --' ?></option>
             <?php foreach ($series_lista as $ser):
                 $serId = (int) $ser['id'];
             ?>
@@ -1276,7 +1276,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
                   class="<?= ($filtro_serie <= 0) ? 'select-disabled' : '' ?>"
                   <?= ($filtro_serie <= 0) ? 'disabled' : '' ?>
                   aria-label="4. Período">
-            <option value=""><?= ($filtro_serie <= 0) ? '-- Aguardando Série --' : '-- 4. Período --' ?></option>
+            <option value=""><?= ($filtro_serie <= 0) ? '-- Aguardando Série --' : '-- Período --' ?></option>
             <?php foreach ($periodos_lista as $per):
                 $perId = (int) $per['id'];
             ?>
@@ -1294,7 +1294,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
                   class="<?= ($filtro_periodo <= 0) ? 'select-disabled' : '' ?>"
                   <?= ($filtro_periodo <= 0) ? 'disabled' : '' ?>
                   aria-label="5. Disciplina">
-            <option value=""><?= ($filtro_periodo <= 0) ? '-- Aguardando Período --' : '-- 5. Disciplina --' ?></option>
+            <option value=""><?= ($filtro_periodo <= 0) ? '-- Aguardando Período --' : '-- Disciplina --' ?></option>
             <?php foreach ($disciplinas_lista as $disc):
                 $discId = (int) $disc['id'];
             ?>
@@ -1313,9 +1313,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['ajax']) && $_GET['ajax'
                   <?= (!$filtros_completos) ? 'disabled' : '' ?>
                   aria-label="6. Sala Específica">
             <?php if (!$filtros_completos): ?>
-              <option value="">-- 6. Sala Específica --</option>
+              <option value="">-- Sala Específica --</option>
             <?php else: ?>
-              <option value="">-- 6. Escolha a Sala --</option>
+              <option value="">-- Escolha a Sala --</option>
               <?php foreach ($salas_dropdown as $sd):
                   $sdId = (int) $sd['sala_disc_id'];
               ?>
