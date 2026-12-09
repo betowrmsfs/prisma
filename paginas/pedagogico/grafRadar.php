@@ -1,7 +1,7 @@
 <?php
 /**
  * PRISMA - Gráfico de Barras com Média do Aluno, Linha Conectando os Pontos da Média da Sala,
- * % Acima/Abaixo, Classificação Geral (Badges) e Classificação por Disciplina (Gráfico)
+ * % Acima/Abaixo, Classificação Geral (Badges) e Classificação por Disciplina (Gráfico + Painel Lateral)
  * Caminho: /prisma/paginas/pedagogico/grafRadar.php
  */
 
@@ -297,6 +297,7 @@ foreach ($alunos_lista as $al) {
 
 /* 4. Cálculo A (Geral / Badges) e Cálculo B (Por Disciplina / Gráfico) */
 $labels_disciplinas  = [];
+$nomes_disciplinas   = [];
 $notas_aluno_barras  = [];
 $medias_sala_linha   = [];
 $medias_serie_linha  = [];
@@ -564,6 +565,7 @@ if ($filtro_sala > 0 && $filtro_aluno > 0) {
             }
 
             $labels_disciplinas[]  = (string) ($r['rotulo_eixo'] ?: $r['disciplina_nome']);
+            $nomes_disciplinas[]   = (string) ($r['disciplina_nome'] ?: $r['rotulo_eixo']);
             $notas_aluno_barras[]  = $valAl;
             $medias_sala_linha[]   = $valSl;
             $medias_serie_linha[]  = $valSr;
@@ -599,12 +601,12 @@ if (!empty($todosValores)) {
 
 $textoBadgeSalaGeral = '';
 if ($posicao_geral_sala !== null) {
-    $textoBadgeSalaGeral = 'Geral na Sala (todas as notas): ' . (int) $posicao_geral_sala . 'º de ' . (int) $total_geral_sala . formatarTextoEmpateRadar((int) $empates_geral_sala);
+    $textoBadgeSalaGeral = 'Geral na Sala: ' . (int) $posicao_geral_sala . 'º de ' . (int) $total_geral_sala . formatarTextoEmpateRadar((int) $empates_geral_sala);
 }
 
 $textoBadgeSerieGeral = '';
 if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
-    $textoBadgeSerieGeral = 'Geral na Série ' . $prefixoSerieAtual . ' (todas as notas): ' . (int) $posicao_geral_serie . 'º de ' . (int) $total_geral_serie . formatarTextoEmpateRadar((int) $empates_geral_serie);
+    $textoBadgeSerieGeral = 'Geral na Série ' . $prefixoSerieAtual . ': ' . (int) $posicao_geral_serie . 'º de ' . (int) $total_geral_serie . formatarTextoEmpateRadar((int) $empates_geral_serie);
 }
 ?>
 
@@ -630,8 +632,8 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
     font-size: 13px;
     font-weight: 700;
     color: #e2e8f0;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
     border-bottom: 1px solid rgba(148, 163, 184, 0.22);
     display: flex;
     justify-content: space-between;
@@ -673,10 +675,123 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
     font-weight: 700;
   }
 
+  .grafada-corpo-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 295px;
+    gap: 16px;
+    align-items: stretch;
+  }
+
   .grafada-canvas-wrap {
     position: relative;
-    height: 510px;
+    height: 460px;
     width: 100%;
+    min-width: 0;
+  }
+
+  .grafada-legenda-lateral {
+    background: #162033;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .grafada-legenda-cabecalho {
+    font-size: 12px;
+    font-weight: 700;
+    color: #f8fafc;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .grafada-legenda-dica {
+    font-size: 10.5px;
+    color: #94a3b8;
+    font-weight: 500;
+  }
+
+  .grafada-detalhe-disciplina {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .grafada-detalhe-nome {
+    font-size: 13px;
+    font-weight: 700;
+    color: #7dd3fc;
+    line-height: 1.3;
+  }
+
+  .grafada-metrica-linha {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    padding: 4px 0;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.14);
+  }
+
+  .grafada-metrica-linha:last-child {
+    border-bottom: none;
+  }
+
+  .grafada-metrica-rotulo {
+    color: #cbd5e1;
+  }
+
+  .grafada-metrica-valor {
+    font-weight: 700;
+    color: #f8fafc;
+  }
+
+  .grafada-lista-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+  }
+
+  .grafada-chip-disc {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .grafada-chip-disc:hover,
+  .grafada-chip-disc.is-ativa {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+
+  @media (max-width: 960px) {
+    .grafada-corpo-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .grafada-canvas-wrap {
+      height: 390px;
+    }
   }
 </style>
 
@@ -810,8 +925,62 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
               <span style="font-size:11.5px;color:#fbbf24;">--- Linha tracejada: Média da Sala</span>
             </div>
           </div>
-          <div class="grafada-canvas-wrap">
-            <canvas id="canvasBarraMediaSala"></canvas>
+
+          <div class="grafada-corpo-grid">
+            <div class="grafada-canvas-wrap">
+              <canvas id="canvasBarraMediaSala"></canvas>
+            </div>
+
+            <aside class="grafada-legenda-lateral" aria-label="Detalhes por disciplina">
+              <div class="grafada-legenda-cabecalho">
+                <span>Detalhes da Disciplina</span>
+                <span class="grafada-legenda-dica">Passe o mouse ou clique</span>
+              </div>
+
+              <div class="grafada-detalhe-disciplina" id="grafadaDetalheBox">
+                <div class="grafada-detalhe-nome" id="grafadaDetNome">-</div>
+
+                <div class="grafada-metrica-linha">
+                  <span class="grafada-metrica-rotulo">Média do Aluno</span>
+                  <span class="grafada-metrica-valor" id="grafadaDetAluno">-</span>
+                </div>
+
+                <div class="grafada-metrica-linha">
+                  <span class="grafada-metrica-rotulo">Média da Sala</span>
+                  <span class="grafada-metrica-valor" id="grafadaDetSala" style="color:#fbbf24;">-</span>
+                </div>
+
+                <div class="grafada-metrica-linha">
+                  <span class="grafada-metrica-rotulo">Média da Série</span>
+                  <span class="grafada-metrica-valor" id="grafadaDetSerie" style="color:#ddd6fe;">-</span>
+                </div>
+
+                <div class="grafada-metrica-linha">
+                  <span class="grafada-metrica-rotulo">Vs. Média da Sala</span>
+                  <span class="grafada-metrica-valor" id="grafadaDetDif">-</span>
+                </div>
+
+                <div class="grafada-metrica-linha">
+                  <span class="grafada-metrica-rotulo">Posição na Sala</span>
+                  <span class="grafada-metrica-valor" id="grafadaDetPosSala" style="color:#7dd3fc;">-</span>
+                </div>
+
+                <div class="grafada-metrica-linha">
+                  <span class="grafada-metrica-rotulo">Posição na Série</span>
+                  <span class="grafada-metrica-valor" id="grafadaDetPosSerie" style="color:#ddd6fe;">-</span>
+                </div>
+              </div>
+
+              <div class="grafada-lista-chips" id="grafadaChipsDisciplinas">
+                <?php foreach ($labels_disciplinas as $idxDisc => $rotDisc): ?>
+                  <button type="button"
+                          class="grafada-chip-disc <?= ($idxDisc === 0) ? 'is-ativa' : '' ?>"
+                          data-idx="<?= (int) $idxDisc ?>">
+                    <?= eRadar($rotDisc) ?>
+                  </button>
+                <?php endforeach; ?>
+              </div>
+            </aside>
           </div>
         </div>
       </div>
@@ -827,6 +996,7 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
     if (!canvas || typeof Chart === 'undefined') return;
 
     var labels         = <?= json_encode($labels_disciplinas, JSON_UNESCAPED_UNICODE) ?>;
+    var nomesCompletos = <?= json_encode($nomes_disciplinas, JSON_UNESCAPED_UNICODE) ?>;
     var dadosAluno     = <?= json_encode($notas_aluno_barras) ?>;
     var dadosSala      = <?= json_encode($medias_sala_linha) ?>;
     var dadosSerie     = <?= json_encode($medias_serie_linha) ?>;
@@ -837,15 +1007,13 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
     var posSerieDisc   = <?= json_encode($posicoes_serie_disc) ?>;
     var totSerieDisc   = <?= json_encode($totais_serie_disc) ?>;
     var empSerieDisc   = <?= json_encode($empates_serie_disc) ?>;
-    var posGeralSala   = <?= json_encode($posicao_geral_sala) ?>;
-    var totGeralSala   = <?= (int) $total_geral_sala ?>;
-    var empGeralSala   = <?= (int) $empates_geral_sala ?>;
-    var posGeralSerie  = <?= json_encode($posicao_geral_serie) ?>;
-    var totGeralSerie  = <?= (int) $total_geral_serie ?>;
-    var empGeralSerie  = <?= (int) $empates_geral_serie ?>;
     var prefixoSerie   = <?= json_encode($prefixoSerieAtual, JSON_UNESCAPED_UNICODE) ?>;
-    var nomeAluno      = <?= json_encode($nome_aluno_atual !== '' ? 'Média do Aluno (' . $nome_aluno_atual . ')' : 'Média do Aluno', JSON_UNESCAPED_UNICODE) ?>;
+    var nomeAlunoCurto = <?= json_encode($nome_aluno_atual !== '' ? $nome_aluno_atual : 'Aluno', JSON_UNESCAPED_UNICODE) ?>;
     var maxEscala      = <?= (int) $maxEscalaGrafico ?>;
+
+    function formatarNota(val) {
+      return Number(val || 0).toFixed(2).replace('.', ',');
+    }
 
     function formatarPercentual(pct) {
       var num = Number(pct || 0);
@@ -855,20 +1023,68 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
       return '0,0%';
     }
 
-    function textoEmpateCompleto(empCount) {
-      var n = Number(empCount || 0);
-      if (n <= 0) return '';
-      return ' (empatado com ' + n + (n === 1 ? ' outro aluno)' : ' outros alunos)');
-    }
-
     function textoEmpateCurto(empCount) {
       var n = Number(empCount || 0);
       if (n <= 0) return '';
-      return ' (emp. com ' + n + ')';
+      return ' (emp. ' + n + ')';
     }
 
-    var pluginRotulosBarrasEPontosSala = {
-      id: 'pluginRotulosBarrasEPontosSala',
+    function atualizarPainelLateral(idx) {
+      if (idx < 0 || idx >= labels.length) return;
+
+      var nomeFull = nomesCompletos[idx] || labels[idx] || 'Disciplina';
+      var valAl    = Number(dadosAluno[idx] || 0);
+      var valSl    = Number(dadosSala[idx] || 0);
+      var valSr    = Number(dadosSerie[idx] || 0);
+      var pctNum   = Number(dadosPct[idx] || 0);
+      var pSl      = posSalaDisc[idx];
+      var tSl      = Number(totSalaDisc[idx] || 0);
+      var eSl      = Number(empSalaDisc[idx] || 0);
+      var pSr      = posSerieDisc[idx];
+      var tSr      = Number(totSerieDisc[idx] || 0);
+      var eSr      = Number(empSerieDisc[idx] || 0);
+
+      var elNome     = document.getElementById('grafadaDetNome');
+      var elAluno    = document.getElementById('grafadaDetAluno');
+      var elSala     = document.getElementById('grafadaDetSala');
+      var elSerie    = document.getElementById('grafadaDetSerie');
+      var elDif      = document.getElementById('grafadaDetDif');
+      var elPosSala  = document.getElementById('grafadaDetPosSala');
+      var elPosSerie = document.getElementById('grafadaDetPosSerie');
+
+      if (elNome) elNome.textContent = nomeFull;
+      if (elAluno) elAluno.textContent = formatarNota(valAl);
+      if (elSala) elSala.textContent = formatarNota(valSl);
+      if (elSerie) {
+        elSerie.textContent = prefixoSerie ? (formatarNota(valSr) + ' (' + prefixoSerie + '*)') : formatarNota(valSr);
+      }
+
+      if (elDif) {
+        elDif.textContent = formatarPercentual(pctNum);
+        elDif.style.color = pctNum > 0 ? '#4ade80' : (pctNum < 0 ? '#f87171' : '#cbd5e1');
+      }
+
+      if (elPosSala) {
+        elPosSala.textContent = (pSl !== null && tSl > 0)
+          ? (pSl + 'º de ' + tSl + textoEmpateCurto(eSl))
+          : '—';
+      }
+
+      if (elPosSerie) {
+        elPosSerie.textContent = (pSr !== null && tSr > 0)
+          ? (pSr + 'º de ' + tSr + textoEmpateCurto(eSr))
+          : '—';
+      }
+
+      var chips = document.querySelectorAll('#grafadaChipsDisciplinas .grafada-chip-disc');
+      chips.forEach(function (btn) {
+        var btnIdx = Number(btn.getAttribute('data-idx'));
+        btn.classList.toggle('is-ativa', btnIdx === idx);
+      });
+    }
+
+    var pluginRotulosLimpos = {
+      id: 'pluginRotulosLimpos',
       afterDatasetsDraw: function (chart) {
         var ctx = chart.ctx;
         var yScale = chart.scales.y;
@@ -881,86 +1097,46 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
 
         ctx.save();
 
-        /* 1. Rótulos das barras: nota no centro e % + classificações na disciplina acima */
+        /* 1. Nota do aluno centralizada na barra e % discreto logo acima do topo da barra */
         metaBarras.data.forEach(function (barElem, index) {
           var valAluno = Number(dadosAluno[index] || 0);
           var pctDif   = Number(dadosPct[index] || 0);
-          var posSlD   = posSalaDisc[index];
-          var totSlD   = Number(totSalaDisc[index] || 0);
-          var empSlD   = Number(empSalaDisc[index] || 0);
-          var posSrD   = posSerieDisc[index];
-          var totSrD   = Number(totSerieDisc[index] || 0);
-          var empSrD   = Number(empSerieDisc[index] || 0);
           var yTopo    = barElem.y;
           var yBase    = yScale.getPixelForValue(0);
           var alturaBarra = Math.abs(yBase - yTopo);
 
           ctx.save();
-          ctx.font = '700 11.5px "Segoe UI", sans-serif';
+          ctx.font = '700 11px "Segoe UI", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          if (alturaBarra >= 18) {
-            var yMeio = yTopo + (yBase - yTopo) / 2;
+          if (alturaBarra >= 20) {
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(valAluno.toFixed(2).replace('.', ','), barElem.x, yMeio);
+            ctx.fillText(formatarNota(valAluno), barElem.x, yTopo + (yBase - yTopo) / 2);
           } else {
             ctx.fillStyle = '#e2e8f0';
-            ctx.fillText(valAluno.toFixed(2).replace('.', ','), barElem.x, yTopo - 44);
+            ctx.fillText(formatarNota(valAluno), barElem.x, Math.max(chartArea.top + 10, yTopo - 18));
           }
           ctx.restore();
 
-          var textoPct = formatarPercentual(pctDif);
-          var textoPosSala = '';
-          if (posSlD !== null && totSlD > 0) {
-            textoPosSala = 'Sala: ' + posSlD + 'º/' + totSlD + textoEmpateCurto(empSlD);
-          }
-          var textoPosSerie = '';
-          if (posSrD !== null && totSrD > 0) {
-            textoPosSerie = 'Série: ' + posSrD + 'º/' + totSrD + textoEmpateCurto(empSrD);
-          }
-          var yLinha1 = Math.max(chartArea.top + 14, yTopo - 4);
-
           ctx.save();
+          ctx.font = '700 10px "Segoe UI", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
-
-          ctx.font = '700 10.5px "Segoe UI", sans-serif';
-          if (pctDif > 0) {
-            ctx.fillStyle = '#4ade80';
-          } else if (pctDif < 0) {
-            ctx.fillStyle = '#f87171';
-          } else {
-            ctx.fillStyle = '#cbd5e1';
-          }
-          ctx.fillText(textoPct, barElem.x, yLinha1);
-
-          var yAtual = yLinha1 - 12;
-          if (textoPosSala !== '') {
-            ctx.font = '700 9px "Segoe UI", sans-serif';
-            ctx.fillStyle = '#7dd3fc';
-            ctx.fillText(textoPosSala, barElem.x, Math.max(chartArea.top + 10, yAtual));
-            yAtual -= 11;
-          }
-
-          if (textoPosSerie !== '') {
-            ctx.font = '700 9px "Segoe UI", sans-serif';
-            ctx.fillStyle = '#ddd6fe';
-            ctx.fillText(textoPosSerie, barElem.x, Math.max(chartArea.top + 10, yAtual));
-          }
+          ctx.fillStyle = pctDif > 0 ? '#4ade80' : (pctDif < 0 ? '#f87171' : '#cbd5e1');
+          ctx.fillText(formatarPercentual(pctDif), barElem.x, Math.max(chartArea.top + 10, yTopo - 4));
           ctx.restore();
         });
 
-        /* 2. Valor da média da sala acima de cada ponto da linha conectada */
+        /* 2. Média da sala acima do ponto da linha */
         if (metaLinhaSala && metaLinhaSala.data) {
           metaLinhaSala.data.forEach(function (ptElem, index) {
             var valSala = Number(dadosSala[index] || 0);
-            var textoSala = valSala.toFixed(2).replace('.', ',');
             ctx.save();
-            ctx.font = '700 10.5px "Segoe UI", sans-serif';
+            ctx.font = '700 10px "Segoe UI", sans-serif';
             ctx.fillStyle = '#fbbf24';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
-            ctx.fillText(textoSala, ptElem.x, Math.max(chartArea.top + 10, ptElem.y - 6));
+            ctx.fillText(formatarNota(valSala), ptElem.x, Math.max(chartArea.top + 10, ptElem.y - 6));
             ctx.restore();
           });
         }
@@ -969,25 +1145,25 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
       }
     };
 
-    new Chart(canvas.getContext('2d'), {
+    var graficoInstancia = new Chart(canvas.getContext('2d'), {
       data: {
         labels: labels,
         datasets: [
           {
             type: 'bar',
-            label: nomeAluno,
+            label: 'Média do Aluno (' + nomeAlunoCurto + ')',
             data: dadosAluno,
             backgroundColor: 'rgba(56, 189, 248, 0.82)',
             borderColor: '#0284c7',
             borderWidth: 1.5,
             borderRadius: 5,
-            barPercentage: 0.62,
-            categoryPercentage: 0.75,
+            barPercentage: 0.58,
+            categoryPercentage: 0.74,
             order: 2
           },
           {
             type: 'line',
-            label: 'Média da Sala (Linha Tracejada)',
+            label: 'Média da Sala',
             data: dadosSala,
             borderColor: '#fbbf24',
             backgroundColor: '#fbbf24',
@@ -1011,9 +1187,19 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
           mode: 'index',
           intersect: false
         },
+        onHover: function (_event, elements) {
+          if (elements && elements.length > 0) {
+            atualizarPainelLateral(elements[0].index);
+          }
+        },
+        onClick: function (_event, elements) {
+          if (elements && elements.length > 0) {
+            atualizarPainelLateral(elements[0].index);
+          }
+        },
         layout: {
           padding: {
-            top: 44
+            top: 24
           }
         },
         scales: {
@@ -1054,48 +1240,47 @@ if ($posicao_geral_serie !== null && $prefixoSerieAtual !== '') {
             }
           },
           tooltip: {
+            filter: function (item) {
+              return item.datasetIndex === 0;
+            },
             callbacks: {
+              title: function (items) {
+                if (!items || !items.length) return '';
+                var idx = items[0].dataIndex;
+                return nomesCompletos[idx] || labels[idx] || '';
+              },
               label: function (context) {
                 var idx = context.dataIndex;
-                var discNome = labels[idx] || 'Disciplina';
-                var valAl = Number(dadosAluno[idx] || 0).toFixed(2).replace('.', ',');
-                var valSl = Number(dadosSala[idx] || 0).toFixed(2).replace('.', ',');
-                var valSr = Number(dadosSerie[idx] || 0).toFixed(2).replace('.', ',');
-                var pctNum = Number(dadosPct[idx] || 0);
-                var pctTxt = formatarPercentual(pctNum) + (pctNum > 0 ? ' acima da sala' : (pctNum < 0 ? ' abaixo da sala' : ' na média'));
-                var pSl = posSalaDisc[idx];
-                var tSl = Number(totSalaDisc[idx] || 0);
-                var eSl = Number(empSalaDisc[idx] || 0);
-                var pSr = posSerieDisc[idx];
-                var tSr = Number(totSerieDisc[idx] || 0);
-                var eSr = Number(empSerieDisc[idx] || 0);
-
-                var linhas = [
-                  nomeAluno + ' (' + discNome + '): ' + valAl,
-                  'Média da Sala (' + discNome + '): ' + valSl,
-                  'Média da Série ' + (prefixoSerie ? '(' + prefixoSerie + '*) ' : '') + '(' + discNome + '): ' + valSr,
-                  'Diferença p/ Sala: ' + pctTxt
+                var valAl = formatarNota(dadosAluno[idx]);
+                var valSl = formatarNota(dadosSala[idx]);
+                var pctTxt = formatarPercentual(dadosPct[idx]);
+                return [
+                  'Aluno: ' + valAl + ' (' + pctTxt + ' vs. sala)',
+                  'Média da Sala: ' + valSl
                 ];
-                if (pSl !== null && tSl > 0) {
-                  linhas.push('Posição na Sala em ' + discNome + ': ' + pSl + 'º de ' + tSl + textoEmpateCompleto(eSl));
-                }
-                if (pSr !== null && tSr > 0) {
-                  linhas.push('Classificação na Série em ' + discNome + ': ' + pSr + 'º de ' + tSr + textoEmpateCompleto(eSr));
-                }
-                if (posGeralSala !== null && totGeralSala > 0) {
-                  linhas.push('Posição Geral na Sala (todas as notas): ' + posGeralSala + 'º de ' + totGeralSala + textoEmpateCompleto(empGeralSala));
-                }
-                if (posGeralSerie !== null && totGeralSerie > 0) {
-                  linhas.push('Classificação Geral na Série (todas as notas): ' + posGeralSerie + 'º de ' + totGeralSerie + textoEmpateCompleto(empGeralSerie));
-                }
-                return linhas;
               }
             }
           }
         }
       },
-      plugins: [pluginRotulosBarrasEPontosSala]
+      plugins: [pluginRotulosLimpos]
     });
+
+    document.querySelectorAll('#grafadaChipsDisciplinas .grafada-chip-disc').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = Number(btn.getAttribute('data-idx'));
+        atualizarPainelLateral(idx);
+        if (graficoInstancia && typeof graficoInstancia.setActiveElements === 'function') {
+          graficoInstancia.setActiveElements([
+            { datasetIndex: 0, index: idx },
+            { datasetIndex: 1, index: idx }
+          ]);
+          graficoInstancia.update();
+        }
+      });
+    });
+
+    atualizarPainelLateral(0);
   }
 
   if (typeof Chart !== 'undefined') {
