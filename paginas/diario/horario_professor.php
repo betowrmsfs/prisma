@@ -148,6 +148,54 @@ if (!function_exists('feriadosNoPeriodoHorarioProfessor')) {
     }
 }
 
+if (!function_exists('mapaFeriadosPorDatasHorarioProfessor')) {
+    /** Retorna [ 'Y-m-d' => 'descrição do feriado' ] apenas para a lista de datas ISO informada. */
+    function mapaFeriadosPorDatasHorarioProfessor(PDO $pdo, array $datasIso): array {
+        $datasLimpa = [];
+        foreach ($datasIso as $d) {
+            $iso = normalizarDataIsoHorarioProfessor((string) $d);
+            if ($iso !== '') {
+                $datasLimpa[$iso] = true;
+            }
+        }
+        if (empty($datasLimpa)) {
+            return [];
+        }
+
+        $listaDatas = array_keys($datasLimpa);
+        $anos = [];
+        foreach ($listaDatas as $iso) {
+            $anos[(int) substr($iso, 0, 4)] = true;
+        }
+        $anosLista = array_keys($anos);
+        $minAno = min($anosLista);
+        $maxAno = max($anosLista);
+
+        $stmt = $pdo->prepare(
+            "SELECT dia, mes, ano, descricao
+               FROM feriados
+              WHERE ano BETWEEN :min_ano AND :max_ano"
+        );
+        $stmt->execute([':min_ano' => $minAno, ':max_ano' => $maxAno]);
+
+        $mapa = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $f) {
+            $dia = (int) $f['dia'];
+            $mes = (int) $f['mes'];
+            $ano = (int) $f['ano'];
+            if (!checkdate($mes, $dia, $ano)) {
+                continue;
+            }
+            $data = sprintf('%04d-%02d-%02d', $ano, $mes, $dia);
+            if (isset($datasLimpa[$data])) {
+                $desc = trim((string) ($f['descricao'] ?? ''));
+                $mapa[$data] = $desc !== '' ? $desc : 'Feriado';
+            }
+        }
+        return $mapa;
+    }
+}
+
 if (!function_exists('buscarSalaDiscProfHorarioProfessor')) {
     /**
      * Confere se o id de sala_disc_prof existe e devolve periodo e professor.
@@ -206,8 +254,9 @@ if (!function_exists('decodificarCombinacoesHorarioProfessor')) {
 if (!function_exists('gravarHorariosPeriodoHorarioProfessor')) {
     /**
      * Percorre todas as datas do período. Para cada data cujo dia da semana
-     * tem aulas escolhidas, insere uma linha por aula, exceto feriados e
-     * registros já existentes. Grava em horario_professor.sala_id o id de sala_disc_prof.
+     * tem aulas escolhidas, insere uma linha por aula (inclusive em feriados,
+     * contabilizando-os para destaque visual no card), ignorando apenas duplicados.
+     * Grava em horario_professor.sala_id o id de sala_disc_prof.
      */
     function gravarHorariosPeriodoHorarioProfessor(
         PDO $pdo,
@@ -239,12 +288,8 @@ if (!function_exists('gravarHorariosPeriodoHorarioProfessor')) {
             $diaSemana = (int) $cursor->format('N'); // 1 = segunda ... 7 = domingo
 
             if (!empty($mapaDias[$diaSemana])) {
+                $ehFeriadoData = isset($feriados[$dataIso]);
                 foreach ($mapaDias[$diaSemana] as $aula) {
-                    if (isset($feriados[$dataIso])) {
-                        $resumo['feriados']++;
-                        continue;
-                    }
-
                     $stmtExiste->execute([
                         ':sala_id' => $salaDiscProfId,
                         ':aula'    => $aula,
@@ -264,6 +309,9 @@ if (!function_exists('gravarHorariosPeriodoHorarioProfessor')) {
                         ':situacao' => $situacao,
                     ]);
                     $resumo['inseridos']++;
+                    if ($ehFeriadoData) {
+                        $resumo['feriados']++;
+                    }
                 }
             }
 
@@ -271,6 +319,62 @@ if (!function_exists('gravarHorariosPeriodoHorarioProfessor')) {
         }
 
         return $resumo;
+    }
+}
+
+if (!function_exists('hpIdUsuarioLogadoHorarioProfessor')) {
+    /** Id do usuário logado, lido da sessão (aceita as chaves mais comuns). */
+    function hpIdUsuarioLogadoHorarioProfessor(): int {
+        foreach (['usuario_id', 'id_usuario', 'user_id', 'usuario_logado_id', 'uid', 'id'] as $chave) {
+            if (isset($_SESSION[$chave]) && is_numeric($_SESSION[$chave]) && (int) $_SESSION[$chave] > 0) {
+                return (int) $_SESSION[$chave];
+            }
+        }
+        foreach (['usuario', 'user', 'usuario_logado', 'login'] as $chave) {
+            if (isset($_SESSION[$chave]) && is_array($_SESSION[$chave])) {
+                foreach (['id', 'usuario_id', 'id_usuario'] as $sub) {
+                    if (isset($_SESSION[$chave][$sub]) && is_numeric($_SESSION[$chave][$sub]) && (int) $_SESSION[$chave][$sub] > 0) {
+                        return (int) $_SESSION[$chave][$sub];
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+}
+
+if (!function_exists('hpProfessorLogadoHorarioProfessor')) {
+    /**
+     * Se o usuário logado é professor (usuarios.cargo -> funcoes.cargo contém "professor"),
+     * devolve ['id' => ..., 'nome' => ...]. Caso contrário devolve null.
+     */
+    function hpProfessorLogadoHorarioProfessor(PDO $pdo): ?array {
+        $idLogado = hpIdUsuarioLogadoHorarioProfessor();
+        if ($idLogado <= 0) {
+            return null;
+        }
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT u.id, u.nome, f.cargo AS cargo_nome
+                   FROM usuarios u
+              LEFT JOIN funcoes f ON f.id = u.cargo
+                  WHERE u.id = :id
+                  LIMIT 1"
+            );
+            $stmt->execute([':id' => $idLogado]);
+            $linha = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$linha) {
+                return null;
+            }
+            $cargo = (string) ($linha['cargo_nome'] ?? '');
+            if ($cargo === '' || stripos($cargo, 'professor') === false) {
+                return null;
+            }
+            return ['id' => (int) $linha['id'], 'nome' => trim((string) $linha['nome'])];
+        } catch (Throwable $erro) {
+            error_log('horario_professor: falha ao identificar usuário logado - ' . $erro->getMessage());
+            return null;
+        }
     }
 }
 
@@ -383,9 +487,18 @@ if (!function_exists('hpListarSalasDoProfessorHorarioProfessor')) {
 
 if (!function_exists('hpResponderAjaxHorarioProfessor')) {
     /** Monta a resposta dos endpoints AJAX do modal (sempre um array para json_encode). */
-    function hpResponderAjaxHorarioProfessor(PDO $pdo): array {
+    function hpResponderAjaxHorarioProfessor(PDO $pdo, ?array $professorLogado = null): array {
         try {
             if (isset($_GET['ajax_professores'])) {
+                /* Professor logado não pesquisa: só enxerga as próprias salas */
+                if ($professorLogado !== null) {
+                    return [
+                        'sucesso'  => true,
+                        'itens'    => [],
+                        'mensagem' => 'A pesquisa de professores não está disponível para o seu perfil.',
+                    ];
+                }
+
                 $termo = trim((string) ($_GET['q'] ?? ''));
 
                 if (strlen($termo) < 2) {
@@ -416,7 +529,10 @@ if (!function_exists('hpResponderAjaxHorarioProfessor')) {
                 ];
             }
 
-            $itens = hpListarSalasDoProfessorHorarioProfessor($pdo, (int) ($_GET['professor_id'] ?? 0));
+            $professorIdSalas = $professorLogado !== null
+                ? (int) $professorLogado['id']
+                : (int) ($_GET['professor_id'] ?? 0);
+            $itens = hpListarSalasDoProfessorHorarioProfessor($pdo, $professorIdSalas);
             return [
                 'sucesso'  => true,
                 'itens'    => $itens,
@@ -457,9 +573,12 @@ if (!function_exists('hpEmitirJsonHorarioProfessor')) {
    ENDPOINTS AJAX DO MODAL (pesquisa de professor e salas do professor)
    Ficam aqui, antes de qualquer HTML, para responder somente JSON.
    ========================================================================== */
+/* Usuário logado é professor? (null = não é professor, pode pesquisar qualquer professor) */
+$professorLogadoHP = hpProfessorLogadoHorarioProfessor($pdo);
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && (isset($_GET['ajax_professores']) || isset($_GET['ajax_salas']))) {
     ini_set('display_errors', '0');
-    hpEmitirJsonHorarioProfessor(hpResponderAjaxHorarioProfessor($pdo));
+    hpEmitirJsonHorarioProfessor(hpResponderAjaxHorarioProfessor($pdo, $professorLogadoHP));
 }
 
 $turnosDisponiveis = [
@@ -502,7 +621,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_horario_professo
 
         } elseif ($acao === 'inserir_periodo') {
             /* Inserção em lote: combinações (dia da semana + aula) aplicadas a todas
-               as datas do período escolhido, ignorando feriados e duplicados. */
+               as datas do período escolhido (inclusive feriados), ignorando duplicados. */
             $salaDiscProfId = (int) ($_POST['sala_id'] ?? 0);
             $turno          = trim((string) ($_POST['turno'] ?? ''));
             $situacao       = trim((string) ($_POST['situacao'] ?? ''));
@@ -525,6 +644,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_horario_professo
             }
 
             $sdp = buscarSalaDiscProfHorarioProfessor($pdo, $salaDiscProfId);
+            if ($professorLogadoHP !== null && $sdp['professor'] !== $professorLogadoHP['id']) {
+                throw new RuntimeException('Você só pode cadastrar horários para as suas próprias salas.');
+            }
             if ($sdp['periodo'] !== $periodoId) {
                 throw new RuntimeException('A sala/disciplina escolhida pertence a outro período letivo.');
             }
@@ -552,17 +674,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_horario_professo
 
             if ($resumo['inseridos'] === 0) {
                 throw new RuntimeException(
-                    'Nenhum horário foi inserido: todas as datas são feriados ou já estavam cadastradas.'
+                    'Nenhum horário foi inserido: todas as datas já estavam cadastradas.'
                 );
             }
             $pdo->commit();
 
             $partes = [$resumo['inseridos'] . ' horário(s) inserido(s).'];
+            if ($resumo['feriados'] > 0) {
+                $partes[] = $resumo['feriados'] . ' em data de feriado (destacada em vermelho).';
+            }
             if ($resumo['existentes'] > 0) {
                 $partes[] = $resumo['existentes'] . ' já existia(m) e foi(ram) ignorado(s).';
-            }
-            if ($resumo['feriados'] > 0) {
-                $partes[] = $resumo['feriados'] . ' ocorrência(s) em feriado foi(ram) ignorada(s).';
             }
 
             $_SESSION['flash_horario_professor'] = [
@@ -598,7 +720,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_horario_professo
                 throw new RuntimeException('Selecione a situação do horário.');
             }
 
-            buscarSalaDiscProfHorarioProfessor($pdo, $salaDiscProfId);
+            $sdp = buscarSalaDiscProfHorarioProfessor($pdo, $salaDiscProfId);
+            if ($professorLogadoHP !== null && $sdp['professor'] !== $professorLogadoHP['id']) {
+                throw new RuntimeException('Você só pode alterar horários das suas próprias salas.');
+            }
 
             if ($id <= 0) {
                 throw new RuntimeException('Use o cadastro por período para inserir novos horários.');
@@ -781,6 +906,9 @@ $stmtHorarios->bindValue(':offset', $offset, PDO::PARAM_INT);
 $stmtHorarios->execute();
 $listaHorarios = $stmtHorarios->fetchAll(PDO::FETCH_ASSOC);
 
+$datasExibidas = array_map(static fn(array $row): string => (string) ($row['dia'] ?? ''), $listaHorarios);
+$feriadosExibidos = mapaFeriadosPorDatasHorarioProfessor($pdo, $datasExibidas);
+
 /* Períodos letivos para o select do modal */
 $listaPeriodos = listarPeriodosHorarioProfessor($pdo);
 
@@ -808,6 +936,7 @@ $janelaFim    = min($total_paginas, $pagina_atual + 2);
 /* Renderiza apenas a grade e a paginação para atualização AJAX sem piscar */
 $renderizarGradeHorarioProfessor = function () use (
     $listaHorarios,
+    $feriadosExibidos,
     $busca,
     $turnoFiltro,
     $diaFiltro,
@@ -839,6 +968,9 @@ $renderizarGradeHorarioProfessor = function () use (
             $diaBr         = formatarDataBrHorarioProfessor($diaIso);
             $situacaoItem  = (string) $item['situacao'];
 
+            $descFeriado   = ($diaIso !== '' && isset($feriadosExibidos[$diaIso])) ? $feriadosExibidos[$diaIso] : '';
+            $ehFeriadoCard = $descFeriado !== '';
+
             $gstpSala       = trim((string) ($item['sala_gstp'] ?? ''));
             $serieSala      = trim((string) ($item['serie_descricao'] ?? ''));
             $salaLabel      = $gstpSala !== ''
@@ -847,7 +979,7 @@ $renderizarGradeHorarioProfessor = function () use (
             $salaTitulo     = $gstpSala !== '' ? $gstpSala : ('Sala #' . $sdpId);
             $resumoExclusao = $salaTitulo . ' - Aula ' . $aulaItem . ' (' . $diaBr . ')';
         ?>
-          <article class="aluno-card hp-card">
+          <article class="aluno-card hp-card<?= $ehFeriadoCard ? ' hp-card-feriado' : '' ?>">
             <div class="hp-card-topo">
               <span class="hp-id-badge">Registro: <?= $idItem ?></span>
               <span class="hp-tag">
@@ -857,6 +989,12 @@ $renderizarGradeHorarioProfessor = function () use (
             </div>
 
             <div class="hp-corpo">
+              <?php if ($ehFeriadoCard): ?>
+                <span class="hp-feriado-alerta">
+                  <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+                  Feriado: <?= e($descFeriado) ?>
+                </span>
+              <?php endif; ?>
               <p class="hp-sala"><strong><?= e($salaLabel) ?></strong></p>
               <p class="hp-detalhes">Professor: <?= e($professorNome !== '' ? $professorNome : '-') ?></p>
               <p class="hp-detalhes">Aula: <?= e($aulaItem) ?> · Turno: <?= e($turnoItem) ?></p>
@@ -1051,7 +1189,8 @@ unset($_SESSION['flash_horario_professor']);
 </form>
 
 <!-- Modal de inserção em lote por período / alteração de horário -->
-<div class="aluno-overlay" id="modalHorarioProfessor" role="dialog" aria-modal="true" aria-labelledby="modalHorarioProfessorTitulo" hidden>
+<div class="aluno-overlay" id="modalHorarioProfessor" role="dialog" aria-modal="true" aria-labelledby="modalHorarioProfessorTitulo" hidden
+     <?php if ($professorLogadoHP !== null): ?>data-prof-fixo-id="<?= (int) $professorLogadoHP['id'] ?>" data-prof-fixo-nome="<?= e($professorLogadoHP['nome']) ?>"<?php endif; ?>>
   <div class="aluno-dialog" tabindex="-1">
     <form method="post" id="formHorarioProfessor" novalidate>
       <input type="hidden" name="acao_horario_professor" id="campoAcaoHorarioProfessor" value="inserir_periodo">
@@ -1069,11 +1208,13 @@ unset($_SESSION['flash_horario_professor']);
       </div>
 
       <div class="aluno-body">
-        <!-- Pesquisa do professor: usuarios.nome, confirmando cargo em funcoes -->
+        <!-- Pesquisa do professor (somente se o usuário logado NÃO for professor).
+             Professor logado: campo travado com o próprio nome e salas já carregadas. -->
         <div class="aluno-campo hp-prof-wrap">
           <label for="campoBuscaProfessorHorarioProfessor">Professor *</label>
           <input type="text" class="aluno-input" id="campoBuscaProfessorHorarioProfessor"
-                 placeholder="Digite pelo menos 2 letras do nome..." autocomplete="off">
+                 placeholder="Digite pelo menos 2 letras do nome..." autocomplete="off"
+                 <?php if ($professorLogadoHP !== null): ?>value="<?= e($professorLogadoHP['nome']) ?>" readonly<?php endif; ?>>
           <div class="hp-prof-lista" id="listaProfessoresHorarioProfessor" hidden></div>
         </div>
 
@@ -1151,7 +1292,7 @@ unset($_SESSION['flash_horario_professor']);
             </div>
           </div>
 
-          <span class="hp-ajuda">Feriados do período são ignorados automaticamente. Datas já cadastradas também não são duplicadas.</span>
+          <span class="hp-ajuda">Datas de feriado do período também são gravadas e ficam destacadas em vermelho no card. Registros já existentes não são duplicados.</span>
         </div>
 
         <!-- Bloco: alteração de um horário existente -->

@@ -1,0 +1,575 @@
+/* ========================================================================== */
+/* PRISMA - Estilos da Rotina de Lançamento de Notas (Fotos)                 */
+/* Caminho: /prisma/estilos/notas_foto.css                                    */
+/* ========================================================================== */
+
+/* Barra de caminho (breadcrumb) padrão PRISMA */
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.prisma-caminho-bar a {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Barra superior e filtros em cascata */
+.notas-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.notas-toolbar-titulo {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notas-filtros-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+
+.notas-filtros-linha {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.notas-select-campo {
+  height: 38px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  min-width: 0;
+  flex: 1 1 0;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.16));
+  background: var(--bg-800, #0f2440);
+  color: var(--text-500, #94a3b8);
+  margin: 0;
+}
+
+.notas-select-campo i {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
+
+.notas-select-campo.notas-select-ano {
+  flex: 0.45 1 0;
+  min-width: 105px;
+  max-width: 145px;
+}
+
+.notas-select-campo.notas-select-sala {
+  flex: 1.25 1 0;
+  min-width: 185px;
+}
+
+.notas-select-campo:focus-within {
+  border-color: #64748b;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.25);
+}
+
+.notas-select-campo.is-disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.notas-select-campo.is-locked {
+  opacity: 0.9;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.notas-select-campo select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100, #f1f5f9);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  outline: none;
+  cursor: pointer;
+}
+
+.notas-select-campo select:disabled {
+  cursor: not-allowed;
+}
+
+.notas-select-campo select option {
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100, #f1f5f9);
+}
+
+.notas-filtros-form .alunos-limpar {
+  height: 38px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* Painel principal da listagem de alunos */
+.notas-painel {
+  margin-top: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+.notas-painel-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 16px;
+  background: #33445f;
+  border-bottom: 1px solid #222d32;
+  color: #ffffff;
+}
+
+.notas-painel-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.notas-painel-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 0.5px solid rgba(255, 255, 255, 0.28);
+  white-space: nowrap;
+}
+
+.notas-painel-corpo {
+  padding: 16px;
+  background: #f8fafc;
+}
+
+/* Grade de cartões no padrão PRISMA (3 por linha) */
+.notas-alunos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.notas-aluno-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #edf0f4;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 5px 12px rgba(15, 23, 42, 0.14);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.notas-aluno-card:hover {
+  transform: translateY(-2px);
+  border-color: #33445f;
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.22);
+}
+
+/* Destaque para alunos que ainda não possuem nota atribuída */
+.notas-aluno-card.is-sem-nota {
+  background: #fef2f2;
+  border-color: #f87171;
+  box-shadow: 0 5px 12px rgba(185, 28, 28, 0.12);
+}
+
+.notas-aluno-card.is-sem-nota:hover {
+  border-color: #dc2626;
+  box-shadow: 0 10px 20px rgba(185, 28, 28, 0.2);
+}
+
+.notas-aluno-card.is-sem-nota .notas-aluno-cod {
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.notas-aluno-card.is-sem-nota .notas-aluno-rodape {
+  border-top-color: #fecaca;
+}
+
+.notas-aluno-card.is-sem-nota .notas-aluno-label {
+  color: #b91c1c;
+}
+
+.notas-aluno-card.is-sem-nota .notas-input-nota {
+  border-color: #f87171;
+}
+
+.notas-aluno-card.is-sem-nota .notas-input-nota:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+}
+
+.notas-aluno-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Foto do aluno com borda/arredondamento PRISMA e topo alinhado sem corte */
+.notas-aluno-foto-box {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 74px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.1);
+}
+
+.notas-aluno-card.is-sem-nota .notas-aluno-foto-box {
+  border-color: #fca5a5;
+}
+
+.notas-aluno-foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.notas-aluno-sem-foto {
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 20px;
+}
+
+.notas-aluno-dados {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.notas-aluno-cod {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #33445f;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.notas-aluno-nome {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.notas-aluno-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px solid #cbd5e1;
+}
+
+.notas-aluno-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #33445f;
+  white-space: nowrap;
+}
+
+.notas-input-nota {
+  width: 92px;
+  height: 32px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 1px solid #94a3b8;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.notas-input-nota:focus {
+  border-color: #33445f;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.18);
+}
+
+/* Barra inferior de ações */
+.notas-acoes-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #edf0f4;
+  border-top: 1px solid #cbd5e1;
+}
+
+.notas-btn-limpar-massa {
+  height: 36px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.notas-btn-limpar-massa:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+
+.notas-btn-salvar {
+  height: 36px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 8px;
+  border: 1px solid #222d32;
+  background: #33445f;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.notas-btn-salvar:hover:not(.is-desabilitado) {
+  background: #263548;
+  transform: translateY(-1px);
+}
+
+.notas-btn-salvar.is-desabilitado {
+  opacity: 0.6;
+}
+
+.select-disabled,
+.select-locked {
+  background-color: var(--bg-800, #0f2440) !important;
+  cursor: not-allowed;
+}
+
+/* Atualização silenciosa sem piscar */
+#areaResultadosNotasFoto.is-atualizando {
+  opacity: 0.68;
+  transition: opacity 0.14s ease;
+  pointer-events: none;
+}
+
+/* Modal SweetAlert2 padronizado PRISMA */
+.swal-fil-container {
+  background: rgba(0, 0, 0, 0.92) !important;
+  backdrop-filter: blur(3px);
+  z-index: 100000 !important;
+}
+
+@keyframes swalFilEntrada {
+  from { opacity: 0; transform: translateY(-26px) scale(0.94); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.swal-fil-entrada {
+  animation: swalFilEntrada 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.swal-fil-popup {
+  width: auto !important;
+  min-width: 420px;
+  max-width: 96vw !important;
+  padding: 1.4em 2em 1.7em 2em !important;
+  border-radius: 8px !important;
+  border: 1px solid #94a3b8;
+  border-top: 8px solid #33445f;
+  background-color: #ffffff;
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.85), 0 14px 28px rgba(0, 0, 0, 0.6);
+}
+
+.swal-fil-titulo {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #1f2937 !important;
+  padding: 0 !important;
+  margin-top: 4px;
+}
+
+.swal-fil-html {
+  margin: 10px 0 0 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+  font-size: 14px;
+  color: #374151;
+}
+
+.swal-fil-acoes {
+  margin-top: 20px !important;
+  gap: 10px;
+}
+
+.swal-fil-btn {
+  background-color: #33445f !important;
+  color: #ffffff !important;
+  border: 1px solid #222d32 !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  padding: 8px 20px !important;
+  cursor: pointer;
+}
+
+.swal-fil-btn:hover {
+  background-color: #263548 !important;
+}
+
+.swal-fil-btn-cancelar {
+  background-color: #edf0f4 !important;
+  color: #1f2937 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.swal-fil-btn-cancelar:hover {
+  background-color: #e2e8f0 !important;
+}
+
+/* Responsividade */
+@media (max-width: 1150px) {
+  .notas-filtros-linha {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .notas-select-campo,
+  .notas-select-campo.notas-select-ano,
+  .notas-select-campo.notas-select-sala {
+    flex: 1 1 170px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .notas-alunos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .notas-alunos-grid {
+    grid-template-columns: 1fr;
+  }
+  .swal-fil-popup {
+    min-width: 0;
+    width: 92vw !important;
+  }
+}

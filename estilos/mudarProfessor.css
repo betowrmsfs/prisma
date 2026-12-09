@@ -1,0 +1,576 @@
+/* Barra de caminho (breadcrumb) padrão PRISMA */
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.prisma-caminho-bar a {
+  color: var(--gold, #d4a94f);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Barra superior: título (+ Limpar) e grade de parâmetros */
+.mdp-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-bottom: 18px;
+  width: 100%;
+}
+
+.mdp-toolbar-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mdp-toolbar-titulo {
+  min-width: 0;
+}
+
+.mdp-toolbar-topo .alunos-limpar {
+  height: 34px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mdp-toolbar-controles {
+  width: 100%;
+  margin-left: 0;
+}
+
+/* Grade de parâmetros: 4 colunas em telas largas */
+.mdp-filtro-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px 12px;
+  margin: 0;
+  width: 100%;
+}
+
+.mdp-campo {
+  height: 38px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-800);
+  color: var(--text-500);
+  margin: 0;
+}
+
+.mdp-campo i {
+  flex-shrink: 0;
+}
+
+.mdp-campo:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+}
+
+.mdp-campo select {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-100);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+.mdp-campo select option {
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100);
+}
+
+/* Botão principal para alterar professor */
+.mdp-btn-alterar {
+  height: 38px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 169, 79, 0.55);
+  background: linear-gradient(135deg, #33445f 0%, #222d32 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, filter 0.15s ease;
+}
+
+.mdp-btn-alterar i {
+  font-size: 17px;
+  flex-shrink: 0;
+  color: var(--gold, #d4a94f);
+}
+
+.mdp-btn-alterar:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #3b4d61 0%, #263548 100%);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.mdp-btn-alterar:active:not(:disabled) {
+  transform: translateY(0);
+  filter: brightness(0.95);
+}
+
+.mdp-btn-alterar:focus-visible {
+  outline: 2px solid var(--gold, #d4a94f);
+  outline-offset: 2px;
+}
+
+.mdp-btn-alterar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@keyframes mdpGirar {
+  to { transform: rotate(360deg); }
+}
+
+.mdp-girando {
+  animation: mdpGirar 0.9s linear infinite;
+}
+
+/* Painel de seleção do novo professor (exibido após os parâmetros) */
+.mdp-seletor-prof {
+  margin-top: 14px;
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.mdp-seletor-topo {
+  background: #33445f;
+  color: #ffffff;
+  padding: 10px 16px;
+  border-bottom: 1px solid #222d32;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mdp-seletor-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mdp-seletor-meta {
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+.mdp-seletor-corpo {
+  padding: 14px 16px;
+  background: #edf0f4;
+}
+
+.mdp-busca-prof-box {
+  height: 36px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #475569;
+}
+
+.mdp-busca-prof-box:focus-within {
+  border-color: #33445f;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.15);
+}
+
+.mdp-busca-prof-box input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+/* Lista em ordem alfabética com radio button na frente */
+.mdp-lista-professores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.mdp-radio-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 0;
+  min-width: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mdp-radio-item:hover {
+  border-color: #33445f;
+  background: #f8fafc;
+}
+
+.mdp-radio-item.is-selecionado {
+  border-color: #33445f;
+  background: #f1f5f9;
+  box-shadow: 0 0 0 2px rgba(51, 68, 95, 0.22);
+}
+
+.mdp-radio-item input[type="radio"] {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #33445f;
+  cursor: pointer;
+}
+
+.mdp-prof-codigo {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #33445f;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mdp-prof-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mdp-lista-vazia {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 18px 12px;
+  font-size: 12.5px;
+  color: #64748b;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+}
+
+.mdp-seletor-rodape {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+/* Atualização silenciosa sem piscar */
+#areaResultadosMdp.is-atualizando {
+  opacity: 0.68;
+  transition: opacity 0.14s ease;
+  pointer-events: none;
+}
+
+/* SweetAlert modal e Toast no padrão adotado */
+.swal-fil-container {
+  background: rgba(0, 0, 0, 0.92) !important;
+  backdrop-filter: blur(3px);
+  z-index: 100000 !important;
+}
+
+.swal2-container.swal2-top-end.swal-fil-toast-container {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  z-index: 100001 !important;
+  padding: 14px !important;
+}
+
+@keyframes swalFilEntrada {
+  from { opacity: 0; transform: translateY(-26px) scale(0.94); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.swal-fil-entrada {
+  animation: swalFilEntrada 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.swal-fil-popup {
+  width: auto !important;
+  min-width: 520px;
+  max-width: 96vw !important;
+  padding: 1.4em 2em 1.7em 2em !important;
+  border-radius: 6px !important;
+  border: 1px solid #94a3b8;
+  border-top: 8px solid #5a7ca9;
+  background-color: #ffffff;
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0) 16px);
+  box-shadow:
+    0 34px 80px rgba(0, 0, 0, 0.85),
+    0 14px 28px rgba(0, 0, 0, 0.6),
+    0 4px 8px rgba(0, 0, 0, 0.45),
+    0 0 0 6px rgba(255, 255, 255, 0.07);
+}
+
+.swal-fil-toast-popup {
+  min-width: 340px !important;
+  max-width: 460px !important;
+  padding: 1em 1.3em !important;
+  border-radius: 6px !important;
+  border: 1px solid #94a3b8;
+  border-top: 6px solid #5a7ca9;
+  background-color: #ffffff;
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0) 14px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(255, 255, 255, 0.08);
+}
+
+.swal-fil-titulo {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  color: #1f2937 !important;
+  padding: 0 !important;
+  margin-top: 4px;
+}
+
+.swal-fil-toast-popup .swal-fil-titulo {
+  font-size: 16px !important;
+  margin-top: 0;
+}
+
+.swal-fil-html {
+  margin: 10px 0 0 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+  font-size: 14px;
+  color: #374151;
+  overflow: visible !important;
+}
+
+.swal-fil-toast-popup .swal-fil-html {
+  margin-top: 4px !important;
+  font-size: 13px;
+}
+
+.swal-fil-intro {
+  margin: 0 0 12px 0;
+  text-align: left;
+}
+
+.swal-fil-intro-unica {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.swal-fil-acoes {
+  margin-top: 20px !important;
+  gap: 10px;
+}
+
+.swal-fil-btn {
+  background-color: #edf0f4 !important;
+  color: #111827 !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  padding: 8px 22px !important;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25) !important;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.swal-fil-btn:hover,
+.swal-fil-btn:focus {
+  background-color: #dcdfe6 !important;
+  border-color: #9ca3af !important;
+  outline: none !important;
+}
+
+/* Resumo exibido na confirmação da troca de professor */
+.mdp-resumo-lista {
+  list-style: none;
+  margin: 0 0 12px 0;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  background-color: #edf0f4;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: #1e293b;
+}
+
+.mdp-resumo-lista li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mdp-resumo-lista li span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mdp-resumo-lista li strong {
+  font-weight: 600;
+  color: #1e293b;
+  word-break: break-word;
+}
+
+.mdp-resumo-destaque {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
+  color: #1e293b;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.mdp-resumo-destaque i {
+  font-size: 18px;
+  flex-shrink: 0;
+  color: #33445f;
+}
+
+.mdp-resumo-aviso {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* Responsivo */
+@media (max-width: 1150px) {
+  .mdp-lista-professores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .mdp-filtro-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .mdp-filtro-form {
+    grid-template-columns: 1fr;
+  }
+  .mdp-lista-professores {
+    grid-template-columns: 1fr;
+  }
+  .swal-fil-popup {
+    min-width: 0;
+  }
+  .mdp-resumo-lista {
+    grid-template-columns: 1fr;
+  }
+}

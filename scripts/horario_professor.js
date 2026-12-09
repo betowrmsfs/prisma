@@ -44,6 +44,13 @@
   var tokenProf        = 0;
   var tokenSalas       = 0;
   var professorId      = 0;
+
+  /* Usuário logado é professor: pesquisa desativada, só as suas salas (vem do PHP) */
+  var profFixoId       = parseInt(modal.getAttribute('data-prof-fixo-id'), 10) || 0;
+  var profFixoNome     = modal.getAttribute('data-prof-fixo-nome') || '';
+  var TXT_SEM_PROF     = profFixoId > 0
+    ? 'Selecione a sala...'
+    : 'Pesquise e selecione um professor acima...';
   var combinacoes      = [];
 
   var NOMES_DIA = {
@@ -558,9 +565,10 @@
   }
 
   campoBuscaProf.addEventListener('input', function () {
+    if (profFixoId > 0) return;
     clearTimeout(debounceProf);
     professorId = 0;
-    selectSala.innerHTML = '<option value="">Pesquise e selecione um professor acima...</option>';
+    selectSala.innerHTML = '<option value="">' + TXT_SEM_PROF + '</option>';
     var termo = campoBuscaProf.value.trim();
     debounceProf = setTimeout(function () {
       pesquisarProfessores(termo);
@@ -697,7 +705,10 @@
     renderizarCombinacoes();
     fecharListaProfessores();
     professorId = 0;
-    selectSala.innerHTML = '<option value="">Pesquise e selecione um professor acima...</option>';
+    selectSala.innerHTML = '<option value="">' + TXT_SEM_PROF + '</option>';
+
+    /* Professor logado: campo travado; demais usuários: pesquisa liberada */
+    campoBuscaProf.readOnly = profFixoId > 0;
 
     campoAcao.value         = alterando ? 'alterar' : 'inserir_periodo';
     campoId.value           = alterando ? dados.id : '0';
@@ -717,13 +728,25 @@
       campoAula.value   = dados.aula || '';
       campoDia.value    = dados.dia || '';
     } else {
-      campoBuscaProf.value = '';
       selectTurno.value = valorTurno() || '';
       selectSit.value   = 'Ativo';
+
+      if (profFixoId > 0) {
+        /* Professor logado: já preenche o nome e as suas salas no dropdown */
+        campoBuscaProf.value = profFixoNome;
+        professorId = profFixoId;
+        carregarSalasDoProfessor(profFixoId, null);
+      } else {
+        campoBuscaProf.value = '';
+      }
     }
 
     abrirModal(origem);
-    campoBuscaProf.focus();
+    if (profFixoId > 0) {
+      selectSala.focus();
+    } else {
+      campoBuscaProf.focus();
+    }
   }
 
   botaoNovo.addEventListener('click', function () {

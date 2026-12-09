@@ -66,6 +66,10 @@
   width: 100%;
 }
 
+.dias-filtro-form:has(.alunos-limpar) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .dias-select-campo {
   height: 38px;
   width: 100%;
@@ -107,9 +111,11 @@
 }
 
 .dias-filtro-form .alunos-limpar {
+  grid-column: 1 / -1;
+  justify-self: end;
   height: 38px;
-  width: 100%;
-  min-width: 0;
+  width: auto;
+  min-width: 120px;
   padding: 0 14px;
   box-sizing: border-box;
   display: inline-flex;
@@ -495,7 +501,8 @@
 }
 
 @media (max-width: 1024px) {
-  .dias-filtro-form {
+  .dias-filtro-form,
+  .dias-filtro-form:has(.alunos-limpar) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .alunos-grid.dias-grid {
@@ -504,7 +511,8 @@
 }
 
 @media (max-width: 640px) {
-  .dias-filtro-form {
+  .dias-filtro-form,
+  .dias-filtro-form:has(.alunos-limpar) {
     grid-template-columns: 1fr;
   }
   .alunos-grid.dias-grid {
