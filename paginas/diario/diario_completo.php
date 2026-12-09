@@ -57,26 +57,6 @@ if (!function_exists('dcIdUsuarioLogado')) {
     }
 }
 
-if (!function_exists('dcColunasFuncao')) {
-    function dcColunasFuncao(PDO $pdo): array {
-        $colunas = [];
-        try {
-            $stmt = $pdo->query("DESCRIBE funcoes");
-            if ($stmt) {
-                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $col) {
-                    $campo = (string) ($col['Field'] ?? '');
-                    $tipo  = strtolower((string) ($col['Type'] ?? ''));
-                    if ($campo !== '' && strtolower($campo) !== 'id' && (strpos($tipo, 'char') !== false || strpos($tipo, 'text') !== false)) {
-                        $colunas[] = $campo;
-                    }
-                }
-            }
-        } catch (Throwable $e) {
-        }
-        return $colunas;
-    }
-}
-
 if (!function_exists('dcMarcasFaltaPorAula')) {
     /**
      * Marca quais aulas tiveram falta, consumindo o saldo de faltas por dia (2+ aulas no mesmo dia).
@@ -331,20 +311,11 @@ $usuario_eh_prof   = false;
 $dados_usuario_log = null;
 
 if ($usuario_logado_id > 0) {
-    $colunasFuncao = dcColunasFuncao($pdo);
-    $exprFuncao    = 'NULL';
-    if (!empty($colunasFuncao)) {
-        $partes = array_map(function ($c) {
-            return 'COALESCE(CAST(f.`' . str_replace('`', '', $c) . '` AS CHAR), \'\')';
-        }, $colunasFuncao);
-        $exprFuncao = 'TRIM(CONCAT_WS(\' \', ' . implode(', ', $partes) . '))';
-    }
-
     $stmt_usr = $pdo->prepare("
         SELECT u.id,
                u.nome,
                u.cargo AS cargo_id,
-               {$exprFuncao} AS funcao_texto
+               COALESCE(f.cargo, '') AS funcao_texto
           FROM usuarios u
      LEFT JOIN funcoes f ON f.id = u.cargo
          WHERE u.id = :uid
@@ -364,19 +335,12 @@ if ($usuario_logado_id > 0) {
             ]];
             $filtro_usuario = (int) $dados_usuario_log['id'];
         } else {
-            $condProf = "u.id IN (SELECT DISTINCT professor FROM sala_disc_prof WHERE professor IS NOT NULL AND professor > 0)";
-            if (!empty($colunasFuncao)) {
-                $likes = array_map(function ($c) {
-                    return "LOWER(COALESCE(f.`" . str_replace('`', '', $c) . "`, '')) LIKE '%professor%'";
-                }, $colunasFuncao);
-                $condProf .= " OR (" . implode(' OR ', $likes) . ")";
-            }
-
             $stmt_profs = $pdo->query("
                 SELECT DISTINCT u.id, u.nome
                   FROM usuarios u
              LEFT JOIN funcoes f ON f.id = u.cargo
-                 WHERE {$condProf}
+                 WHERE u.id IN (SELECT DISTINCT professor FROM sala_disc_prof WHERE professor IS NOT NULL AND professor > 0)
+                    OR LOWER(COALESCE(f.cargo, '')) LIKE '%professor%'
               ORDER BY u.nome ASC, u.id ASC
             ");
             $usuarios_lista = $stmt_profs ? $stmt_profs->fetchAll(PDO::FETCH_ASSOC) : [];
@@ -1526,6 +1490,20 @@ $tem_algum_filtro = (
 
 .swal-fil-btn:hover { background-color: #132c4e !important; }
 
+.swal-fil-btn-imprimir {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border: 1px solid #1d4ed8 !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  padding: 8px 20px !important;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.swal-fil-btn-imprimir:hover { background-color: #1d4ed8 !important; }
+
 /* ========================================================================== */
 /* TEMPLATE PDF - A4 PAISAGEM (margens: topo 3mm, laterais 8mm, base 5mm)     */
 /* ========================================================================== */
@@ -2076,6 +2054,16 @@ $tem_algum_filtro = (
     var btnPdf = ev.target.closest('#btnGerarDiarioCompleto');
     if (btnPdf) {
       gerarDiarioCompletoPdf();
+      return;
+    }
+
+    var btnImprimirModal = ev.target.closest('#btnImprimirPdfIframeDc');
+    if (btnImprimirModal) {
+      var frame = document.getElementById('iframePreviewPdfDc');
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      }
     }
   });
 
@@ -2148,6 +2136,8 @@ $tem_algum_filtro = (
       title: 'Gerando Diário Completo...',
       text: 'Processando página 1 de ' + totalPaginas,
       allowOutsideClick: false,
+      allowEscapeKey: false,
+      showConfirmButton: false,
       customClass: { container: 'swal-fil-container', popup: 'swal-fil-popup', title: 'swal-fil-titulo' },
       didOpen: function () { Swal.showLoading(); }
     });
@@ -2192,20 +2182,22 @@ $tem_algum_filtro = (
         }
       }
 
-      var url = URL.createObjectURL(pdf.output('blob'));
-      Swal.close();
-      window.notificarToast('success', 'PDF gerado com ' + totalPaginas + ' página(s)!');
+      var pdfBlob    = pdf.output('blob');
+      var blobUrl    = URL.createObjectURL(pdfBlob);
+      var dataUriStr = pdf.output('datauristring');
 
       Swal.fire({
         title: 'Diário Completo — ' + totalPaginas + ' página(s)',
         html:
-          '<div style="width: 88vw; height: 70vh;">' +
-          '<iframe src="' + url + '" style="width: 100%; height: 100%; border: 1px solid #cbd5e1; border-radius: 6px;"></iframe>' +
+          '<div style="width: 88vw; height: 70vh; background: #525659; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden;">' +
+          '<iframe id="iframePreviewPdfDc" src="' + dataUriStr + '" style="width: 100%; height: 100%; border: none; display: block;"></iframe>' +
           '</div>' +
-          '<div style="margin-top: 14px; text-align: left;">' +
-          '<a href="' + url + '" download="diario_completo.pdf" class="swal-fil-btn" style="display:inline-flex; align-items:center; gap:6px;">Baixar diario_completo.pdf</a>' +
+          '<div style="margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">' +
+          '<button type="button" id="btnImprimirPdfIframeDc" class="swal-fil-btn-imprimir" style="display:inline-flex; align-items:center; gap:6px;">Imprimir Agora</button>' +
+          '<a href="' + blobUrl + '" download="diario_completo.pdf" class="swal-fil-btn" style="display:inline-flex; align-items:center; gap:6px;">Baixar diario_completo.pdf</a>' +
           '</div>',
         width: '92vw',
+        allowOutsideClick: false,
         showConfirmButton: true,
         confirmButtonText: 'Fechar Visualização',
         buttonsStyling: false,
@@ -2214,11 +2206,18 @@ $tem_algum_filtro = (
           popup: 'swal-fil-popup',
           title: 'swal-fil-titulo',
           confirmButton: 'swal-fil-btn'
+        },
+        didOpen: function () {
+          window.notificarToast('success', 'PDF gerado com ' + totalPaginas + ' página(s)!');
+        },
+        willClose: function () {
+          if (blobUrl) {
+            URL.revokeObjectURL(blobUrl);
+          }
         }
       });
     } catch (err) {
       console.error('Erro ao gerar Diário Completo:', err);
-      Swal.close();
       window.alertaPadrao({
         icon: 'error',
         title: 'Erro ao gerar PDF',
