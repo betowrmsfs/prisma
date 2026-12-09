@@ -37,6 +37,22 @@ if (!function_exists('assetDiarioCompleto')) {
     }
 }
 
+if (!function_exists('dcAssetVersionado')) {
+    /**
+     * Retorna a URL do asset com ?v=timestamp do arquivo (evita cache antigo após alterações).
+     * Os arquivos ficam em /prisma/estilos e /prisma/scripts (dois níveis acima de /prisma/paginas/diario).
+     */
+    function dcAssetVersionado(string $caminhoRelativo): string {
+        $url  = assetDiarioCompleto($caminhoRelativo);
+        $fs   = __DIR__ . '/../../' . ltrim($caminhoRelativo, '/');
+        $mtime = is_file($fs) ? (int) @filemtime($fs) : 0;
+        if ($mtime > 0) {
+            $url .= (strpos($url, '?') === false ? '?' : '&') . 'v=' . $mtime;
+        }
+        return $url;
+    }
+}
+
 if (!function_exists('dcIdUsuarioLogado')) {
     function dcIdUsuarioLogado(): int {
         foreach (['id', 'usuario_id', 'id_usuario', 'user_id', 'usuario_logado_id', 'uid', 'prof_id', 'professor_id'] as $chave) {
@@ -54,6 +70,26 @@ if (!function_exists('dcIdUsuarioLogado')) {
             }
         }
         return 0;
+    }
+}
+
+if (!function_exists('dcColunasFuncao')) {
+    function dcColunasFuncao(PDO $pdo): array {
+        $colunas = [];
+        try {
+            $stmt = $pdo->query("DESCRIBE funcoes");
+            if ($stmt) {
+                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $col) {
+                    $campo = (string) ($col['Field'] ?? '');
+                    $tipo  = strtolower((string) ($col['Type'] ?? ''));
+                    if ($campo !== '' && strtolower($campo) !== 'id' && (strpos($tipo, 'char') !== false || strpos($tipo, 'text') !== false)) {
+                        $colunas[] = $campo;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+        }
+        return $colunas;
     }
 }
 
@@ -311,11 +347,20 @@ $usuario_eh_prof   = false;
 $dados_usuario_log = null;
 
 if ($usuario_logado_id > 0) {
+    $colunasFuncao = dcColunasFuncao($pdo);
+    $exprFuncao    = 'NULL';
+    if (!empty($colunasFuncao)) {
+        $partes = array_map(function ($c) {
+            return 'COALESCE(CAST(f.`' . str_replace('`', '', $c) . '` AS CHAR), \'\')';
+        }, $colunasFuncao);
+        $exprFuncao = 'TRIM(CONCAT_WS(\' \', ' . implode(', ', $partes) . '))';
+    }
+
     $stmt_usr = $pdo->prepare("
         SELECT u.id,
                u.nome,
                u.cargo AS cargo_id,
-               COALESCE(f.cargo, '') AS funcao_texto
+               {$exprFuncao} AS funcao_texto
           FROM usuarios u
      LEFT JOIN funcoes f ON f.id = u.cargo
          WHERE u.id = :uid
@@ -335,12 +380,19 @@ if ($usuario_logado_id > 0) {
             ]];
             $filtro_usuario = (int) $dados_usuario_log['id'];
         } else {
+            $condProf = "u.id IN (SELECT DISTINCT professor FROM sala_disc_prof WHERE professor IS NOT NULL AND professor > 0)";
+            if (!empty($colunasFuncao)) {
+                $likes = array_map(function ($c) {
+                    return "LOWER(COALESCE(f.`" . str_replace('`', '', $c) . "`, '')) LIKE '%professor%'";
+                }, $colunasFuncao);
+                $condProf .= " OR (" . implode(' OR ', $likes) . ")";
+            }
+
             $stmt_profs = $pdo->query("
                 SELECT DISTINCT u.id, u.nome
                   FROM usuarios u
              LEFT JOIN funcoes f ON f.id = u.cargo
-                 WHERE u.id IN (SELECT DISTINCT professor FROM sala_disc_prof WHERE professor IS NOT NULL AND professor > 0)
-                    OR LOWER(COALESCE(f.cargo, '')) LIKE '%professor%'
+                 WHERE {$condProf}
               ORDER BY u.nome ASC, u.id ASC
             ");
             $usuarios_lista = $stmt_profs ? $stmt_profs->fetchAll(PDO::FETCH_ASSOC) : [];
@@ -594,10 +646,16 @@ $renderizarAreaDiarioCompleto = function () use (
       </h3>
 
       <?php if ($total_salas > 0): ?>
-        <button type="button" id="btnGerarDiarioCompleto" class="dc-btn-pdf">
-          <i class="ti ti-file-type-pdf" aria-hidden="true"></i>
-          Gerar PDF (<?= $total_salas ?> sala(s) · <?= $total_paginas ?> página(s))
-        </button>
+        <div class="dc-pdf-acoes">
+          <button type="button" id="btnVisualizarDiarioCompleto" class="dc-btn-ver">
+            <i class="ti ti-eye" aria-hidden="true"></i>
+            Visualizar PDF
+          </button>
+          <button type="button" id="btnGerarDiarioCompleto" class="dc-btn-pdf">
+            <i class="ti ti-download" aria-hidden="true"></i>
+            Baixar PDF (<?= $total_salas ?> sala(s) · <?= $total_paginas ?> página(s))
+          </button>
+        </div>
       <?php endif; ?>
     </div>
 
@@ -907,648 +965,7 @@ $tem_algum_filtro = (
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <link rel="stylesheet" href="<?= e(assetDiarioCompleto('estilos/alunos.css')) ?>">
 
-<style>
-/* ========================================================================== */
-/* PRISMA - Estilos do Diário Completo (Paleta Azul Institucional)            */
-/* ========================================================================== */
-
-.prisma-caminho-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 11px 18px;
-  margin-bottom: 16px;
-  border-radius: 10px;
-  background: var(--bg-700, #132c4e);
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.prisma-caminho-bar a {
-  color: var(--text-100, #f1f5f9);
-  font-weight: 600;
-  text-decoration: none;
-  transition: opacity 0.15s ease;
-}
-
-.prisma-caminho-bar a:hover {
-  opacity: 0.85;
-  text-decoration: underline;
-}
-
-.prisma-caminho-bar .sep { color: var(--text-500, #94a3b8); }
-.prisma-caminho-bar .item { color: var(--text-200, #e2e8f0); }
-.prisma-caminho-bar .atual { color: var(--text-100, #f1f5f9); font-weight: 600; }
-
-/* Barra superior e filtros em cascata */
-.dc-toolbar {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.dc-toolbar-titulo {
-  width: 100%;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.dc-filtros-linha {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-}
-
-.dc-select-campo {
-  height: 38px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  min-width: 170px;
-  flex: 1 1 0;
-  border-radius: 8px;
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.16));
-  background: var(--bg-800, #0f2440);
-  color: var(--text-500, #94a3b8);
-  margin: 0;
-}
-
-.dc-select-campo i { flex: 0 0 auto; font-size: 14px; }
-
-.dc-select-campo:focus-within {
-  border-color: #64748b;
-  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.25);
-}
-
-.dc-select-campo.is-disabled { opacity: 0.58; cursor: not-allowed; }
-.dc-select-campo.is-locked { opacity: 0.92; border-color: rgba(148, 163, 184, 0.35); }
-
-.dc-select-campo select {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: var(--text-100, #f1f5f9);
-  font-family: inherit;
-  font-size: 12.5px;
-  text-overflow: ellipsis;
-  outline: none;
-  cursor: pointer;
-}
-
-.dc-select-campo select:disabled { cursor: not-allowed; }
-.dc-select-campo select option { background: var(--bg-700, #132c4e); color: var(--text-100, #f1f5f9); }
-
-.dc-btn-limpar {
-  height: 38px;
-  padding: 0 16px;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  border-radius: 8px;
-  cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
-  flex: 0 0 auto;
-}
-
-/* Seleção múltipla de salas */
-.dc-salas-box {
-  margin-top: 12px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: var(--bg-800, #0f2440);
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.16));
-}
-
-.dc-salas-box-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.dc-salas-box-titulo {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-100, #f1f5f9);
-}
-
-.dc-marcar-todas {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-200, #e2e8f0);
-  cursor: pointer;
-  margin: 0;
-}
-
-.dc-salas-lista {
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: rgba(19, 44, 78, 0.65);
-  border: 1px dashed rgba(148, 163, 184, 0.35);
-  color: var(--text-500, #94a3b8);
-  font-size: 12.5px;
-}
-
-.dc-salas-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  max-height: 230px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.dc-sala-check-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--bg-700, #132c4e);
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  cursor: pointer;
-  margin: 0;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.dc-sala-check-card:hover {
-  border-color: #60a5fa;
-}
-
-.dc-sala-check-card.is-checked {
-  background: rgba(37, 99, 235, 0.24);
-  border-color: #60a5fa;
-}
-
-.dc-sala-check-card input[type="checkbox"] {
-  margin-top: 2px;
-  accent-color: #3b82f6;
-  cursor: pointer;
-}
-
-.dc-sala-check-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.dc-sala-check-nome {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-100, #f1f5f9);
-}
-
-.dc-sala-check-meta {
-  font-size: 11.5px;
-  color: var(--text-200, #e2e8f0);
-}
-
-.dc-salas-acoes {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-
-.dc-btn-primario {
-  height: 36px;
-  padding: 0 18px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border-radius: 8px;
-  border: 1px solid #1d4ed8;
-  background: #2563eb;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.dc-btn-primario:hover {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-}
-
-/* Painel principal */
-.dc-painel {
-  margin-top: 14px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
-}
-
-.dc-painel-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 11px 16px;
-  background: #33445f;
-  border-bottom: 1px solid #1e293b;
-  color: #ffffff;
-}
-
-.dc-painel-titulo {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.dc-painel-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  border: 0.5px solid rgba(255, 255, 255, 0.3);
-}
-
-.dc-btn-pdf {
-  height: 34px;
-  padding: 0 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border-radius: 8px;
-  border: 1px solid #991b1b;
-  background: #dc2626;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.dc-btn-pdf:hover {
-  background: #b91c1c;
-  transform: translateY(-1px);
-}
-
-.dc-painel-corpo {
-  padding: 16px;
-  background: #f8fafc;
-}
-
-/* Blocos de cada sala carregada */
-.dc-sala-bloco-sep {
-  margin-top: 28px;
-  padding-top: 24px;
-  border-top: 2px dashed #cbd5e1;
-}
-
-.dc-sala-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: 8px;
-  background: #132c4e;
-  color: #ffffff;
-  margin-bottom: 12px;
-}
-
-.dc-sala-banner-tag {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #e2e8f0;
-  margin-bottom: 4px;
-}
-
-.dc-sala-banner h4 {
-  margin: 0;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.dc-sala-banner-per {
-  font-size: 12px;
-  color: #cbd5e1;
-  font-weight: 500;
-}
-
-.dc-resumo-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.dc-resumo-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-left: 4px solid #33445f;
-}
-
-.dc-resumo-item.is-destaque {
-  border-left-color: #2563eb;
-  background: #eff6ff;
-}
-
-.dc-resumo-lbl {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #64748b;
-}
-
-.dc-resumo-val {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.dc-secao-titulo {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #132c4e;
-  padding-bottom: 6px;
-  margin-bottom: 10px;
-  border-bottom: 2px solid #33445f;
-}
-
-.dc-aviso-vazio {
-  padding: 14px;
-  border-radius: 8px;
-  background: #ffffff;
-  border: 1px dashed #cbd5e1;
-  color: #64748b;
-  font-size: 12.5px;
-  margin-bottom: 14px;
-}
-
-.dc-tabela {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-  background: #ffffff;
-  margin-bottom: 12px;
-}
-
-.dc-tabela thead th {
-  background: #33445f;
-  color: #ffffff;
-  font-weight: 600;
-  padding: 8px 10px;
-  border: 1px solid #1e293b;
-  text-align: left;
-}
-
-.dc-tabela tbody td {
-  padding: 7px 10px;
-  border: 1px solid #e2e8f0;
-  color: #334155;
-  vertical-align: middle;
-}
-
-.dc-tabela tbody tr:nth-child(even) { background: #f8fafc; }
-
-.dc-badge-azul {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: #132c4e;
-  color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.dc-badge-escuro {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: #33445f;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.dc-badge-nota {
-  display: inline-block;
-  min-width: 48px;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: #132c4e;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.dc-badge-faltas {
-  display: inline-block;
-  min-width: 40px;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: #edf0f4;
-  border: 1px solid #cbd5e1;
-  color: #1e293b;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.dc-freq-box {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border: 1.5px solid #94a3b8;
-  border-radius: 3px;
-  background: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  color: #dc2626;
-}
-
-.dc-freq-box.is-falta {
-  background: #fee2e2;
-  border-color: #dc2626;
-}
-
-/* Atualização silenciosa sem piscar */
-#areaResultadosDiarioCompleto.is-atualizando {
-  opacity: 0.65;
-  transition: opacity 0.14s ease;
-  pointer-events: none;
-}
-
-/* Modal SweetAlert2 padronizado PRISMA */
-.swal-fil-container {
-  background: rgba(0, 0, 0, 0.92) !important;
-  backdrop-filter: blur(3px);
-  z-index: 100000 !important;
-}
-
-@keyframes swalFilEntrada {
-  from { opacity: 0; transform: translateY(-26px) scale(0.94); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.swal-fil-entrada { animation: swalFilEntrada 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important; }
-
-.swal-fil-popup {
-  width: auto !important;
-  min-width: 420px;
-  max-width: 96vw !important;
-  padding: 1.4em 2em 1.7em 2em !important;
-  border-radius: 8px !important;
-  border: 1px solid #94a3b8;
-  border-top: 8px solid #33445f;
-  background-color: #ffffff;
-  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.85), 0 14px 28px rgba(0, 0, 0, 0.6);
-}
-
-.swal-fil-titulo {
-  font-size: 20px !important;
-  font-weight: 700 !important;
-  color: #1f2937 !important;
-  padding: 0 !important;
-  margin-top: 4px;
-}
-
-.swal-fil-html {
-  margin: 10px 0 0 0 !important;
-  padding: 0 !important;
-  text-align: left !important;
-  font-size: 14px;
-  color: #374151;
-}
-
-.swal-fil-acoes { margin-top: 20px !important; gap: 10px; }
-
-.swal-fil-btn {
-  background-color: #33445f !important;
-  color: #ffffff !important;
-  border: 1px solid #1e293b !important;
-  border-radius: 6px !important;
-  font-weight: 600 !important;
-  font-size: 13.5px !important;
-  padding: 8px 20px !important;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.swal-fil-btn:hover { background-color: #132c4e !important; }
-
-.swal-fil-btn-imprimir {
-  background-color: #2563eb !important;
-  color: #ffffff !important;
-  border: 1px solid #1d4ed8 !important;
-  border-radius: 6px !important;
-  font-weight: 600 !important;
-  font-size: 13.5px !important;
-  padding: 8px 20px !important;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.swal-fil-btn-imprimir:hover { background-color: #1d4ed8 !important; }
-
-/* ========================================================================== */
-/* TEMPLATE PDF - A4 PAISAGEM (margens: topo 3mm, laterais 8mm, base 5mm)     */
-/* ========================================================================== */
-.pdf-folha-a4-paisagem { width: 281mm; height: 198mm; box-sizing: border-box; margin: 0; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; display: flex; flex-direction: column; justify-content: space-between; }
-.pdf-folha-a4-paisagem-verso { width: 281mm; min-height: 201mm; box-sizing: border-box; margin: 0; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; display: flex; flex-direction: column; justify-content: flex-start; }
-.pdf-cabecalho { border: 1px solid #1e293b; background-color: #f8fafc; padding: 3px 7px; margin: 0 0 4px 0; font-size: 7.2pt; line-height: 1.2; flex-shrink: 0; }
-.pdf-cabecalho-titulo { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; color: #0f172a; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-bottom: 2px; display: flex; justify-content: space-between; }
-.pdf-cabecalho-grid { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-
-.pdf-duas-colunas { column-count: 2; column-gap: 5mm; column-rule: 1px dashed #94a3b8; column-fill: auto; height: 158mm; font-size: 6.4pt; line-height: 1.14; text-align: left; }
-.pdf-item-registro { display: flex; align-items: flex-start; border-bottom: 1px solid #e2e8f0; padding: 1.4px 0; break-inside: avoid; page-break-inside: avoid; }
-.pdf-item-data { font-weight: 700; color: #0f172a; min-width: 41px; max-width: 41px; flex-shrink: 0; font-size: 6.3pt; }
-.pdf-item-conteudo { flex: 1; color: #1e293b; word-wrap: break-word; }
-.pdf-rodape-final { height: 22mm; flex-shrink: 0; padding-top: 4px; border-top: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: flex-end; }
-.pdf-bloco-assinatura { width: 48%; text-align: center; padding-bottom: 1px; }
-.pdf-linha-assinatura { border-top: 1px solid #0f172a; width: 85%; margin: 0 auto 3px auto; }
-.pdf-nome-professor { font-size: 7.5pt; font-weight: 700; text-transform: uppercase; color: #0f172a; }
-.pdf-cargo-professor { font-size: 6.5pt; color: #475569; }
-.pdf-bloco-totais-direita { width: 47%; border: 1px solid #1e293b; background-color: #f8fafc; padding: 4px 8px; font-size: 7.4pt; color: #0f172a; }
-.pdf-total-linha { display: flex; justify-content: space-between; padding: 1.5px 0; }
-.pdf-total-linha + .pdf-total-linha { border-top: 1px dashed #94a3b8; margin-top: 2px; padding-top: 2px; }
-
-.pdf-verso-tabela-48dias { width: 100%; font-size: 6.8pt; line-height: 1.15; text-align: left; }
-.pdf-verso-cabecalho-coluna { display: flex; align-items: center; background-color: #33445f; color: #fff; font-weight: 700; font-size: 6.2pt; padding: 2.5px 4px; border: 1px solid #1e293b; break-inside: avoid; page-break-inside: avoid; }
-.pdf-verso-linha-aluno { display: flex; align-items: center; border-bottom: 0.8px solid #cbd5e1; border-left: 0.8px solid #e2e8f0; border-right: 0.8px solid #e2e8f0; padding: 2px 4px; break-inside: avoid; page-break-inside: avoid; }
-.pdf-verso-linha-aluno:nth-child(even) { background-color: #f8fafc; }
-.pdf-col-cod { width: 44px; min-width: 44px; font-weight: 700; text-align: center; font-size: 6.4pt; }
-.pdf-col-nome { flex: 1; min-width: 145px; padding: 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 6.8pt; }
-.pdf-col-nota { width: 32px; min-width: 32px; text-align: center; font-weight: 700; font-size: 6.6pt; }
-.pdf-col-dias-grupo { display: flex; align-items: center; gap: 1.5px; padding: 0 3px; flex-shrink: 0; }
-.pdf-col-dia-head { width: 13.5px; min-width: 13.5px; text-align: center; font-size: 5.8pt; font-weight: 700; line-height: 1; }
-.pdf-checkbox-freq { display: inline-flex; align-items: center; justify-content: center; width: 13.5px; height: 13.5px; min-width: 13.5px; border: 0.8px solid #475569; border-radius: 1.5px; background: #fff; font-size: 7pt; font-weight: 800; line-height: 1; color: transparent; box-sizing: border-box; }
-.pdf-checkbox-freq.marcado-f { border-color: #b91c1c; background-color: #fee2e2; color: #b91c1c; }
-.pdf-col-faltas { width: 46px; min-width: 46px; text-align: center; font-weight: 700; font-size: 6.4pt; }
-
-@media (max-width: 1024px) {
-  .dc-salas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dc-resumo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (max-width: 640px) {
-  .dc-salas-grid, .dc-resumo-grid { grid-template-columns: 1fr; }
-  .swal-fil-popup { min-width: 0; width: 92vw !important; }
-}
-</style>
+<link rel="stylesheet" href="<?= e(dcAssetVersionado('estilos/diario_completo.css')) ?>">
 
 <nav class="prisma-caminho-bar" aria-label="Caminho de navegação">
   <a href="blank.php?pagina=dashboard">Início</a>
@@ -1571,9 +988,9 @@ $tem_algum_filtro = (
         <select id="filtro_usuario"
                 class="<?= ($usuario_eh_prof) ? 'select-locked' : '' ?>"
                 <?= ($usuario_eh_prof) ? 'disabled' : '' ?>
-                aria-label="1. Usuário (Professor)">
+                aria-label=" Usuário (Professor)">
           <?php if (!$usuario_eh_prof): ?>
-            <option value="">-- 1. Usuário (Professor) --</option>
+            <option value="">-- Usuário (Professor) --</option>
           <?php endif; ?>
           <?php foreach ($usuarios_lista as $usr):
               $usrId = (int) $usr['id'];
@@ -1591,7 +1008,7 @@ $tem_algum_filtro = (
                 class="<?= ($filtro_usuario <= 0) ? 'select-disabled' : '' ?>"
                 <?= ($filtro_usuario <= 0) ? 'disabled' : '' ?>
                 aria-label="2. Célula">
-          <option value=""><?= ($filtro_usuario <= 0) ? '-- Aguardando Usuário --' : '-- 2. Célula --' ?></option>
+          <option value=""><?= ($filtro_usuario <= 0) ? '-- Aguardando Usuário --' : '-- Célula --' ?></option>
           <?php foreach ($celulas_lista as $cel):
               $celId = (int) $cel['id'];
           ?>
@@ -1608,7 +1025,7 @@ $tem_algum_filtro = (
                 class="<?= ($filtro_celula <= 0) ? 'select-disabled' : '' ?>"
                 <?= ($filtro_celula <= 0) ? 'disabled' : '' ?>
                 aria-label="3. Série">
-          <option value=""><?= ($filtro_celula <= 0) ? '-- Aguardando Célula --' : '-- 3. Série --' ?></option>
+          <option value=""><?= ($filtro_celula <= 0) ? '-- Aguardando Célula --' : '-- Série --' ?></option>
           <?php foreach ($series_lista as $ser):
               $serId = (int) $ser['id'];
           ?>
@@ -1625,7 +1042,7 @@ $tem_algum_filtro = (
                 class="<?= ($filtro_serie <= 0) ? 'select-disabled' : '' ?>"
                 <?= ($filtro_serie <= 0) ? 'disabled' : '' ?>
                 aria-label="4. Período">
-          <option value=""><?= ($filtro_serie <= 0) ? '-- Aguardando Série --' : '-- 4. Período --' ?></option>
+          <option value=""><?= ($filtro_serie <= 0) ? '-- Aguardando Série --' : '-- Período --' ?></option>
           <?php foreach ($periodos_lista as $per):
               $perId = (int) $per['id'];
           ?>
@@ -1642,7 +1059,7 @@ $tem_algum_filtro = (
                 class="<?= ($filtro_periodo <= 0) ? 'select-disabled' : '' ?>"
                 <?= ($filtro_periodo <= 0) ? 'disabled' : '' ?>
                 aria-label="5. Disciplina">
-          <option value=""><?= ($filtro_periodo <= 0) ? '-- Aguardando Período --' : '-- 5. Disciplina --' ?></option>
+          <option value=""><?= ($filtro_periodo <= 0) ? '-- Aguardando Período --' : '-- Disciplina --' ?></option>
           <?php foreach ($disciplinas_lista as $disc):
               $discId = (int) $disc['id'];
           ?>
@@ -1653,9 +1070,10 @@ $tem_algum_filtro = (
         </select>
       </label>
 
-      <?php if ($tem_algum_filtro): ?>
-        <a class="btn-ghost dc-btn-limpar" id="btnLimparFiltrosDc" href="blank.php?pagina=diario/diario_completo">Limpar</a>
-      <?php endif; ?>
+      <a class="btn-ghost dc-btn-limpar<?= $tem_algum_filtro ? '' : ' is-oculto' ?>"
+         id="btnLimparFiltrosDc"
+         href="blank.php?pagina=diario/diario_completo"
+         <?= $tem_algum_filtro ? '' : 'aria-hidden="true" tabindex="-1"' ?>>Limpar</a>
     </div>
   </div>
 
@@ -1664,572 +1082,4 @@ $tem_algum_filtro = (
   </div>
 </section>
 
-<script>
-(function () {
-  'use strict';
-
-  var selectUsuario   = document.getElementById('filtro_usuario');
-  var selectCelula    = document.getElementById('filtro_celula');
-  var selectSerie     = document.getElementById('filtro_serie');
-  var selectPeriodo   = document.getElementById('filtro_periodo');
-  var selectDisc      = document.getElementById('filtro_disciplina');
-  var areaResultados  = document.getElementById('areaResultadosDiarioCompleto');
-  var filtrosLinha    = document.getElementById('dcFiltrosLinha');
-  var reqAtual        = null;
-
-  var LARGURA_PAGINA_MM = 281;
-
-  window.escaparHtml = function (texto) {
-    var div = document.createElement('div');
-    div.textContent = texto;
-    return div.innerHTML;
-  };
-
-  /* Toast padrão PRISMA */
-  var ToastPrisma = typeof Swal !== 'undefined' ? Swal.mixin({
-    toast: true,
-    position: 'top-end',
-    showConfirmButton: false,
-    timer: 2600,
-    timerProgressBar: true,
-    background: '#132c4e',
-    color: '#f1f5f9',
-    didOpen: function (toast) {
-      toast.addEventListener('mouseenter', Swal.stopTimer);
-      toast.addEventListener('mouseleave', Swal.resumeTimer);
-    }
-  }) : null;
-
-  window.notificarToast = function (icon, title) {
-    if (ToastPrisma) {
-      ToastPrisma.fire({ icon: icon || 'info', title: title || '' });
-    }
-  };
-
-  /* Modal SweetAlert2 padrão PRISMA */
-  var BASE_SWAL = {
-    width: 'auto',
-    confirmButtonText: 'OK',
-    cancelButtonText: 'Cancelar',
-    buttonsStyling: false,
-    showClass: { popup: 'swal-fil-entrada' },
-    customClass: {
-      container: 'swal-fil-container',
-      popup: 'swal-fil-popup',
-      title: 'swal-fil-titulo',
-      htmlContainer: 'swal-fil-html',
-      actions: 'swal-fil-acoes',
-      confirmButton: 'swal-fil-btn'
-    }
-  };
-
-  window.alertaPadrao = function (opcoes) {
-    if (typeof Swal === 'undefined') {
-      window.alert((opcoes && opcoes.mensagem) || 'Aviso');
-      return Promise.resolve();
-    }
-    var config = Object.assign({}, BASE_SWAL, opcoes || {});
-    if (config.mensagem !== undefined) {
-      config.html = '<p style="text-align: left; margin: 0;">' + window.escaparHtml(String(config.mensagem)) + '</p>';
-      delete config.mensagem;
-    }
-    return Swal.fire(config);
-  };
-
-  function isUsuarioBloqueado() {
-    return !!(selectUsuario && selectUsuario.classList.contains('select-locked'));
-  }
-
-  function lerFiltros() {
-    return {
-      filtro_usuario:    selectUsuario ? String(selectUsuario.value || '').trim() : '',
-      filtro_celula:     selectCelula  ? String(selectCelula.value || '').trim()  : '',
-      filtro_serie:      selectSerie   ? String(selectSerie.value || '').trim()   : '',
-      filtro_periodo:    selectPeriodo ? String(selectPeriodo.value || '').trim() : '',
-      filtro_disciplina: selectDisc    ? String(selectDisc.value || '').trim()    : ''
-    };
-  }
-
-  function setSelectHabilitado(selectEl, habilitado) {
-    if (!selectEl) return;
-    selectEl.disabled = !habilitado;
-    selectEl.classList.toggle('select-disabled', !habilitado);
-    var wrap = selectEl.closest('.dc-select-campo');
-    if (wrap) {
-      wrap.classList.toggle('is-disabled', !habilitado);
-    }
-  }
-
-  function atualizarEstadoControles(f) {
-    var dados  = f || lerFiltros();
-    var usrOk  = parseInt(dados.filtro_usuario || '0', 10) > 0;
-    var celOk  = usrOk && parseInt(dados.filtro_celula || '0', 10) > 0;
-    var serOk  = celOk && parseInt(dados.filtro_serie || '0', 10) > 0;
-    var perOk  = serOk && parseInt(dados.filtro_periodo || '0', 10) > 0;
-
-    if (selectUsuario) {
-      var travado = isUsuarioBloqueado();
-      selectUsuario.disabled = travado;
-      var wrapUsr = selectUsuario.closest('.dc-select-campo');
-      if (wrapUsr) wrapUsr.classList.toggle('is-locked', travado);
-    }
-
-    setSelectHabilitado(selectCelula, usrOk);
-    setSelectHabilitado(selectSerie, celOk);
-    setSelectHabilitado(selectPeriodo, serOk);
-    setSelectHabilitado(selectDisc, perOk);
-  }
-
-  function sincronizarOptions(selectEl, opcoes, valorAtual, textoPlaceholder, manterSemVazio) {
-    if (!selectEl) return;
-    var primeiroTexto = textoPlaceholder || (selectEl.options.length > 0 ? selectEl.options[0].textContent : '-- Selecione --');
-    selectEl.innerHTML = '';
-
-    if (!manterSemVazio) {
-      var optVazio = document.createElement('option');
-      optVazio.value = '';
-      optVazio.textContent = primeiroTexto;
-      selectEl.appendChild(optVazio);
-    }
-
-    var encontrado = false;
-    (opcoes || []).forEach(function (item) {
-      var opt = document.createElement('option');
-      opt.value = String(item.id);
-      opt.textContent = String(item.label);
-      if (valorAtual !== '' && String(item.id) === String(valorAtual)) {
-        opt.selected = true;
-        encontrado = true;
-      }
-      selectEl.appendChild(opt);
-    });
-
-    if (!encontrado) {
-      if (manterSemVazio && selectEl.options.length > 0) {
-        selectEl.selectedIndex = 0;
-      } else {
-        selectEl.value = '';
-      }
-    }
-  }
-
-  function atualizarBotaoLimpar(f, salasStr) {
-    if (!filtrosLinha) return;
-    var btnLimpar = document.getElementById('btnLimparFiltrosDc');
-    var temFiltro = !!(
-      (!isUsuarioBloqueado() && f.filtro_usuario) ||
-      f.filtro_celula ||
-      f.filtro_serie ||
-      f.filtro_periodo ||
-      f.filtro_disciplina ||
-      (salasStr && salasStr !== '')
-    );
-
-    if (temFiltro && !btnLimpar) {
-      var link = document.createElement('a');
-      link.id = 'btnLimparFiltrosDc';
-      link.className = 'btn-ghost dc-btn-limpar';
-      link.href = 'blank.php?pagina=diario/diario_completo';
-      link.textContent = 'Limpar';
-      filtrosLinha.appendChild(link);
-    } else if (!temFiltro && btnLimpar) {
-      btnLimpar.remove();
-    }
-  }
-
-  function construirUrlDiario(opcoes) {
-    var opts  = opcoes || {};
-    var atual = lerFiltros();
-
-    var f = {
-      filtro_usuario:    opts.filtro_usuario    !== undefined ? String(opts.filtro_usuario).trim()    : atual.filtro_usuario,
-      filtro_celula:     opts.filtro_celula     !== undefined ? String(opts.filtro_celula).trim()     : atual.filtro_celula,
-      filtro_serie:      opts.filtro_serie      !== undefined ? String(opts.filtro_serie).trim()      : atual.filtro_serie,
-      filtro_periodo:    opts.filtro_periodo    !== undefined ? String(opts.filtro_periodo).trim()    : atual.filtro_periodo,
-      filtro_disciplina: opts.filtro_disciplina !== undefined ? String(opts.filtro_disciplina).trim() : atual.filtro_disciplina,
-      filtro_salas:      opts.filtro_salas      !== undefined ? String(opts.filtro_salas).trim()      : ''
-    };
-
-    var paramsVisiveis = new URLSearchParams();
-    paramsVisiveis.set('pagina', 'diario/diario_completo');
-    if (f.filtro_usuario)    paramsVisiveis.set('filtro_usuario', f.filtro_usuario);
-    if (f.filtro_celula)     paramsVisiveis.set('filtro_celula', f.filtro_celula);
-    if (f.filtro_serie)      paramsVisiveis.set('filtro_serie', f.filtro_serie);
-    if (f.filtro_periodo)    paramsVisiveis.set('filtro_periodo', f.filtro_periodo);
-    if (f.filtro_disciplina) paramsVisiveis.set('filtro_disciplina', f.filtro_disciplina);
-    if (f.filtro_salas)      paramsVisiveis.set('filtro_salas', f.filtro_salas);
-
-    var paramsAjax = new URLSearchParams(paramsVisiveis.toString());
-    paramsAjax.set('ajax', '1');
-
-    return {
-      urlVisivel: 'blank.php?' + paramsVisiveis.toString(),
-      urlAjax:    'blank.php?' + paramsAjax.toString(),
-      filtros:    f
-    };
-  }
-
-  function carregarSemPiscar(opcoes, onConcluido) {
-    if (!areaResultados) return;
-    var urls = construirUrlDiario(opcoes);
-    var f    = urls.filtros;
-
-    atualizarBotaoLimpar(f, f.filtro_salas);
-    atualizarEstadoControles(f);
-
-    if (typeof window.fetch !== 'function') {
-      window.location.href = urls.urlVisivel;
-      return;
-    }
-
-    if (reqAtual && typeof reqAtual.abort === 'function') {
-      reqAtual.abort();
-    }
-    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    reqAtual = controller;
-
-    areaResultados.classList.add('is-atualizando');
-
-    if (window.history && typeof window.history.replaceState === 'function') {
-      window.history.replaceState(null, '', urls.urlVisivel);
-    }
-
-    fetch(urls.urlAjax, {
-      method: 'GET',
-      credentials: 'same-origin',
-      headers: {
-        'X-Requested-With': 'XMLHttpRequest',
-        'Accept': 'application/json'
-      },
-      signal: controller ? controller.signal : undefined
-    })
-      .then(function (resp) {
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        return resp.json();
-      })
-      .then(function (data) {
-        if (!data || data.sucesso !== true || typeof data.html !== 'string') {
-          window.location.href = urls.urlVisivel;
-          return;
-        }
-
-        areaResultados.innerHTML = data.html;
-
-        var efetivos = data.filtros ? Object.assign({}, f, {
-          filtro_usuario:    String(data.filtros.filtro_usuario || ''),
-          filtro_celula:     String(data.filtros.filtro_celula || ''),
-          filtro_serie:      String(data.filtros.filtro_serie || ''),
-          filtro_periodo:    String(data.filtros.filtro_periodo || ''),
-          filtro_disciplina: String(data.filtros.filtro_disciplina || ''),
-          filtro_salas:      String(data.filtros.filtro_salas || '')
-        }) : f;
-
-        if (data.opcoes) {
-          if (selectUsuario && Array.isArray(data.opcoes.usuarios)) {
-            sincronizarOptions(selectUsuario, data.opcoes.usuarios, efetivos.filtro_usuario, '-- 1. Usuário (Professor) --', isUsuarioBloqueado());
-          }
-          var usrOk = parseInt(efetivos.filtro_usuario || '0', 10) > 0;
-          var celOk = usrOk && parseInt(efetivos.filtro_celula || '0', 10) > 0;
-          var serOk = celOk && parseInt(efetivos.filtro_serie || '0', 10) > 0;
-          var perOk = serOk && parseInt(efetivos.filtro_periodo || '0', 10) > 0;
-
-          sincronizarOptions(selectCelula, data.opcoes.celulas, efetivos.filtro_celula, usrOk ? '-- 2. Célula --' : '-- Aguardando Usuário --');
-          sincronizarOptions(selectSerie, data.opcoes.series, efetivos.filtro_serie, celOk ? '-- 3. Série --' : '-- Aguardando Célula --');
-          sincronizarOptions(selectPeriodo, data.opcoes.periodos, efetivos.filtro_periodo, serOk ? '-- 4. Período --' : '-- Aguardando Série --');
-          sincronizarOptions(selectDisc, data.opcoes.disciplinas, efetivos.filtro_disciplina, perOk ? '-- 5. Disciplina --' : '-- Aguardando Período --');
-        }
-
-        atualizarBotaoLimpar(efetivos, efetivos.filtro_salas);
-        atualizarEstadoControles(efetivos);
-
-        if (typeof onConcluido === 'function') {
-          onConcluido(efetivos);
-        }
-      })
-      .catch(function (err) {
-        if (err && err.name === 'AbortError') return;
-        window.location.href = urls.urlVisivel;
-      })
-      .finally(function () {
-        if (reqAtual === controller) {
-          reqAtual = null;
-          areaResultados.classList.remove('is-atualizando');
-        }
-      });
-  }
-
-  /* Eventos da cascata */
-  if (selectUsuario) {
-    selectUsuario.addEventListener('change', function () {
-      if (selectCelula)  selectCelula.value  = '';
-      if (selectSerie)   selectSerie.value   = '';
-      if (selectPeriodo) selectPeriodo.value = '';
-      if (selectDisc)    selectDisc.value    = '';
-      carregarSemPiscar({
-        filtro_usuario: selectUsuario.value,
-        filtro_celula: '', filtro_serie: '', filtro_periodo: '', filtro_disciplina: '', filtro_salas: ''
-      });
-    });
-  }
-
-  if (selectCelula) {
-    selectCelula.addEventListener('change', function () {
-      if (selectSerie)   selectSerie.value   = '';
-      if (selectPeriodo) selectPeriodo.value = '';
-      if (selectDisc)    selectDisc.value    = '';
-      carregarSemPiscar({
-        filtro_celula: selectCelula.value,
-        filtro_serie: '', filtro_periodo: '', filtro_disciplina: '', filtro_salas: ''
-      });
-    });
-  }
-
-  if (selectSerie) {
-    selectSerie.addEventListener('change', function () {
-      if (selectPeriodo) selectPeriodo.value = '';
-      if (selectDisc)    selectDisc.value    = '';
-      carregarSemPiscar({
-        filtro_serie: selectSerie.value,
-        filtro_periodo: '', filtro_disciplina: '', filtro_salas: ''
-      });
-    });
-  }
-
-  if (selectPeriodo) {
-    selectPeriodo.addEventListener('change', function () {
-      if (selectDisc) selectDisc.value = '';
-      carregarSemPiscar({
-        filtro_periodo: selectPeriodo.value,
-        filtro_disciplina: '', filtro_salas: ''
-      });
-    });
-  }
-
-  if (selectDisc) {
-    selectDisc.addEventListener('change', function () {
-      carregarSemPiscar({
-        filtro_disciplina: selectDisc.value,
-        filtro_salas: ''
-      });
-    });
-  }
-
-  /* Delegação de eventos na área dinâmica (Limpar, Checkboxes, Carregar Salas e Gerar PDF) */
-  document.addEventListener('click', function (ev) {
-    var btnLimpar = ev.target.closest('#btnLimparFiltrosDc');
-    if (btnLimpar) {
-      ev.preventDefault();
-      var usuarioReset = isUsuarioBloqueado() && selectUsuario ? selectUsuario.value : '';
-      if (selectUsuario && !isUsuarioBloqueado()) selectUsuario.value = '';
-      if (selectCelula)  selectCelula.value  = '';
-      if (selectSerie)   selectSerie.value   = '';
-      if (selectPeriodo) selectPeriodo.value = '';
-      if (selectDisc)    selectDisc.value    = '';
-      carregarSemPiscar({
-        filtro_usuario: usuarioReset,
-        filtro_celula: '', filtro_serie: '', filtro_periodo: '', filtro_disciplina: '', filtro_salas: ''
-      }, function () {
-        window.notificarToast('info', 'Filtros redefinidos.');
-      });
-      return;
-    }
-
-    var btnCarregar = ev.target.closest('#btnCarregarSalasDc');
-    if (btnCarregar) {
-      var ids = Array.from(document.querySelectorAll('input[name="sala_check"]:checked')).map(function (c) { return c.value; });
-      if (!ids.length) {
-        window.alertaPadrao({
-          icon: 'warning',
-          title: 'Atenção',
-          mensagem: 'Marque ao menos uma sala para carregar o Diário Completo.'
-        });
-        return;
-      }
-      carregarSemPiscar({ filtro_salas: ids.join(',') }, function () {
-        window.notificarToast('success', ids.length + (ids.length === 1 ? ' sala carregada!' : ' salas carregadas!'));
-      });
-      return;
-    }
-
-    var btnPdf = ev.target.closest('#btnGerarDiarioCompleto');
-    if (btnPdf) {
-      gerarDiarioCompletoPdf();
-      return;
-    }
-
-    var btnImprimirModal = ev.target.closest('#btnImprimirPdfIframeDc');
-    if (btnImprimirModal) {
-      var frame = document.getElementById('iframePreviewPdfDc');
-      if (frame && frame.contentWindow) {
-        frame.contentWindow.focus();
-        frame.contentWindow.print();
-      }
-    }
-  });
-
-  document.addEventListener('change', function (ev) {
-    if (ev.target && ev.target.id === 'dc_marcar_todas') {
-      var marcar = ev.target.checked;
-      document.querySelectorAll('input[name="sala_check"]').forEach(function (c) {
-        c.checked = marcar;
-        var card = c.closest('.dc-sala-check-card');
-        if (card) card.classList.toggle('is-checked', marcar);
-      });
-      return;
-    }
-
-    if (ev.target && ev.target.name === 'sala_check') {
-      var cardAtual = ev.target.closest('.dc-sala-check-card');
-      if (cardAtual) cardAtual.classList.toggle('is-checked', ev.target.checked);
-
-      var todos = Array.from(document.querySelectorAll('input[name="sala_check"]'));
-      var chkTodas = document.getElementById('dc_marcar_todas');
-      if (chkTodas && todos.length > 0) {
-        chkTodas.checked = todos.every(function (c) { return c.checked; });
-      }
-    }
-  });
-
-  /* Ajuste fino para versos com 35 a 48 dias */
-  function ajustarVersoParaMuitosDias(elemento) {
-    var folha = elemento.querySelector('.pdf-folha-a4-paisagem-verso');
-    if (!folha) return;
-    var totalDias = parseInt(folha.getAttribute('data-total-dias') || '0', 10);
-    if (totalDias <= 34) return;
-
-    elemento.querySelectorAll('.pdf-col-dia-head').forEach(function (el) {
-      el.style.width = '11.5px'; el.style.minWidth = '11.5px'; el.style.fontSize = '5.2pt';
-    });
-    elemento.querySelectorAll('.pdf-checkbox-freq').forEach(function (el) {
-      el.style.width = '11.5px'; el.style.height = '11.5px';
-      el.style.minWidth = '11.5px'; el.style.fontSize = '6.2pt';
-    });
-    elemento.querySelectorAll('.pdf-col-dias-grupo').forEach(function (el) {
-      el.style.gap = '1px';
-    });
-  }
-
-  /* Geração de PDF único (Frente + Verso de cada sala selecionada) */
-  async function gerarDiarioCompletoPdf() {
-    var origem = Array.from(document.querySelectorAll('#moldes-impressao-dc .pagina-diario'));
-    if (!origem.length) {
-      window.alertaPadrao({
-        icon: 'warning',
-        title: 'Nada para imprimir',
-        mensagem: 'Carregue ao menos uma sala antes de gerar o PDF.'
-      });
-      return;
-    }
-
-    if (typeof html2pdf === 'undefined') {
-      window.alertaPadrao({
-        icon: 'error',
-        title: 'Biblioteca indisponível',
-        mensagem: 'A biblioteca de geração de PDF não foi carregada. Verifique sua conexão.'
-      });
-      return;
-    }
-
-    var totalPaginas = origem.length;
-
-    Swal.fire({
-      title: 'Gerando Diário Completo...',
-      text: 'Processando página 1 de ' + totalPaginas,
-      allowOutsideClick: false,
-      allowEscapeKey: false,
-      showConfirmButton: false,
-      customClass: { container: 'swal-fil-container', popup: 'swal-fil-popup', title: 'swal-fil-titulo' },
-      didOpen: function () { Swal.showLoading(); }
-    });
-
-    var opcoes = {
-      margin:      [3, 8, 5, 8],
-      image:       { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, letterRendering: true, scrollY: 0, scrollX: 0 },
-      jsPDF:       { unit: 'mm', format: 'a4', orientation: 'landscape' }
-    };
-
-    var captura = document.createElement('div');
-    captura.style.position   = 'fixed';
-    captura.style.top        = '0';
-    captura.style.left       = '0';
-    captura.style.width      = '281mm';
-    captura.style.background = '#ffffff';
-    captura.style.zIndex     = '-9999';
-    captura.style.opacity    = '1';
-    document.body.appendChild(captura);
-
-    var pdf = null;
-
-    try {
-      for (var i = 0; i < totalPaginas; i++) {
-        Swal.update({ text: 'Processando página ' + (i + 1) + ' de ' + totalPaginas });
-
-        var clone = origem[i].cloneNode(true);
-        clone.removeAttribute('id');
-        ajustarVersoParaMuitosDias(clone);
-
-        captura.innerHTML = '';
-        captura.appendChild(clone);
-
-        if (i === 0) {
-          pdf = await html2pdf().set(opcoes).from(clone).toPdf().get('pdf');
-        } else {
-          var canvas   = await html2pdf().set(opcoes).from(clone).toCanvas().get('canvas');
-          var alturaMm = canvas.height * LARGURA_PAGINA_MM / canvas.width;
-          pdf.addPage('a4', 'landscape');
-          pdf.addImage(canvas.toDataURL('image/jpeg', 0.98), 'JPEG', 8, 3, LARGURA_PAGINA_MM, alturaMm);
-        }
-      }
-
-      var pdfBlob    = pdf.output('blob');
-      var blobUrl    = URL.createObjectURL(pdfBlob);
-      var dataUriStr = pdf.output('datauristring');
-
-      Swal.fire({
-        title: 'Diário Completo — ' + totalPaginas + ' página(s)',
-        html:
-          '<div style="width: 88vw; height: 70vh; background: #525659; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden;">' +
-          '<iframe id="iframePreviewPdfDc" src="' + dataUriStr + '" style="width: 100%; height: 100%; border: none; display: block;"></iframe>' +
-          '</div>' +
-          '<div style="margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">' +
-          '<button type="button" id="btnImprimirPdfIframeDc" class="swal-fil-btn-imprimir" style="display:inline-flex; align-items:center; gap:6px;">Imprimir Agora</button>' +
-          '<a href="' + blobUrl + '" download="diario_completo.pdf" class="swal-fil-btn" style="display:inline-flex; align-items:center; gap:6px;">Baixar diario_completo.pdf</a>' +
-          '</div>',
-        width: '92vw',
-        allowOutsideClick: false,
-        showConfirmButton: true,
-        confirmButtonText: 'Fechar Visualização',
-        buttonsStyling: false,
-        customClass: {
-          container: 'swal-fil-container',
-          popup: 'swal-fil-popup',
-          title: 'swal-fil-titulo',
-          confirmButton: 'swal-fil-btn'
-        },
-        didOpen: function () {
-          window.notificarToast('success', 'PDF gerado com ' + totalPaginas + ' página(s)!');
-        },
-        willClose: function () {
-          if (blobUrl) {
-            URL.revokeObjectURL(blobUrl);
-          }
-        }
-      });
-    } catch (err) {
-      console.error('Erro ao gerar Diário Completo:', err);
-      window.alertaPadrao({
-        icon: 'error',
-        title: 'Erro ao gerar PDF',
-        mensagem: 'Não foi possível gerar o PDF. Verifique o console (F12) para mais detalhes.'
-      });
-    } finally {
-      if (document.body.contains(captura)) {
-        document.body.removeChild(captura);
-      }
-    }
-  }
-
-  atualizarEstadoControles(lerFiltros());
-})();
-</script>
+<script src="<?= e(dcAssetVersionado('scripts/diario_completo.js')) ?>"></script>
