@@ -1,3 +1,4 @@
+
 /* ==========================================================================
    PRISMA - Scripts de Lançamento Manual de Respostas / Notas
    Caminho: /prisma/scripts/notaManual.js

@@ -489,7 +489,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_resposta'])) {
 }
 
 /* ==========================================================================
-   PESQUISA, FILTROS E PAGINAÇÃO
+   PESQUISA, FILTROS E PAGINAÇÃO (4 CARDS POR LINHA, 3 LINHAS = 12 CARDS)
    ========================================================================== */
 $filtro = function (string $nome): string {
     return trim((string) ($_GET[$nome] ?? ''));
@@ -570,7 +570,7 @@ $selectSql = implode(', ', array_map(function ($c) {
     return "`{$c}` AS `{$c}`";
 }, $colunasSelect));
 
-$porPagina = 40;
+$porPagina = 12;
 $stmt = $pdo->prepare("SELECT COUNT(*) FROM `respostas`" . $whereSql);
 $stmt->execute($params);
 $total = (int) $stmt->fetchColumn();
@@ -579,9 +579,14 @@ $paginaAtual  = min(max(1, (int) ($_GET['p'] ?? 1)), $totalPaginas);
 $offset       = ($paginaAtual - 1) * $porPagina;
 
 $stmt = $pdo->prepare(
-    "SELECT {$selectSql} FROM `respostas`{$whereSql} ORDER BY `ID` DESC LIMIT {$porPagina} OFFSET {$offset}"
+    "SELECT {$selectSql} FROM `respostas`{$whereSql} ORDER BY `ID` DESC LIMIT :limit OFFSET :offset"
 );
-$stmt->execute($params);
+foreach ($params as $chave => $valor) {
+    $stmt->bindValue($chave, $valor);
+}
+$stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
 $registros = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 /* Recupera nome do aluno pelo código/RA */
@@ -612,9 +617,22 @@ $listaSeries       = nmSeries($pdo);
 $listaCores        = nmDistintos($pdo, 'respostas', 'COR');
 $listaLinguas      = nmDistintos($pdo, 'respostas', 'LINGUA');
 
+$inicioItem = $total > 0 ? $offset + 1 : 0;
+$fimItem    = min($offset + $porPagina, $total);
+
 $linkPagina = function (int $p): string {
-    return 'blank.php?' . http_build_query(array_merge($_GET, ['pagina' => 'simulados/notaManual', 'p' => $p]));
+    $query = ['pagina' => 'simulados/notaManual', 'p' => $p];
+    foreach (['busca_aluno', 'periodo', 'celula', 'serie', 'prova', 'gabarito', 'lingua'] as $campo) {
+        $val = trim((string) ($_GET[$campo] ?? ''));
+        if ($val !== '') {
+            $query[$campo] = $val;
+        }
+    }
+    return 'blank.php?' . http_build_query($query);
 };
+
+$janelaInicio = max(1, $paginaAtual - 2);
+$janelaFim    = min($totalPaginas, $paginaAtual + 2);
 
 $flash = $_SESSION['flash_respostas'] ?? null;
 unset($_SESSION['flash_respostas']);
@@ -753,7 +771,7 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
     </div>
   </form>
 
-  <!-- Grade de registros -->
+  <!-- Grade de registros (4 cards por linha, máximo 12 por página) -->
   <div class="disc-grid">
     <?php if (empty($registros)): ?>
       <p class="card-note">Nenhum registro encontrado para os filtros selecionados.</p>
@@ -795,11 +813,40 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
 
   <?php if ($total > 0): ?>
     <nav class="paginacao-alunos" aria-label="Paginação de respostas">
-      <span><?= $total ?> registro(s) · Página <strong><?= $paginaAtual ?></strong> de <strong><?= $totalPaginas ?></strong></span>
+      <span>
+        Mostrando <?= $inicioItem ?> a <?= $fimItem ?> de <?= $total ?> registro(s)
+        · Página <strong><?= $paginaAtual ?></strong> de <strong><?= $totalPaginas ?></strong>
+      </span>
+
       <?php if ($totalPaginas > 1): ?>
         <ul>
-          <li class="<?= $paginaAtual <= 1 ? 'disabled' : '' ?>"><a href="<?= e($linkPagina(max(1, $paginaAtual - 1))) ?>">Anterior</a></li>
-          <li class="<?= $paginaAtual >= $totalPaginas ? 'disabled' : '' ?>"><a href="<?= e($linkPagina(min($totalPaginas, $paginaAtual + 1))) ?>">Próxima</a></li>
+          <li class="<?= $paginaAtual <= 1 ? 'disabled' : '' ?>">
+            <a href="<?= e($linkPagina(1)) ?>" title="Primeira página" aria-label="Primeira página">
+              <i class="ti ti-chevrons-left" aria-hidden="true"></i>
+            </a>
+          </li>
+          <li class="<?= $paginaAtual <= 1 ? 'disabled' : '' ?>">
+            <a href="<?= e($linkPagina(max(1, $paginaAtual - 1))) ?>" title="Página anterior">
+              <i class="ti ti-chevron-left" aria-hidden="true"></i>Anterior
+            </a>
+          </li>
+
+          <?php for ($i = $janelaInicio; $i <= $janelaFim; $i++): ?>
+            <li class="<?= $i === $paginaAtual ? 'active' : '' ?>">
+              <a href="<?= e($linkPagina($i)) ?>"><?= $i ?></a>
+            </li>
+          <?php endfor; ?>
+
+          <li class="<?= $paginaAtual >= $totalPaginas ? 'disabled' : '' ?>">
+            <a href="<?= e($linkPagina(min($totalPaginas, $paginaAtual + 1))) ?>" title="Próxima página">
+              Próxima<i class="ti ti-chevron-right" aria-hidden="true"></i>
+            </a>
+          </li>
+          <li class="<?= $paginaAtual >= $totalPaginas ? 'disabled' : '' ?>">
+            <a href="<?= e($linkPagina($totalPaginas)) ?>" title="Última página" aria-label="Última página">
+              <i class="ti ti-chevrons-right" aria-hidden="true"></i>
+            </a>
+          </li>
         </ul>
       <?php endif; ?>
     </nav>
