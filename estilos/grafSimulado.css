@@ -494,60 +494,77 @@
   background: rgba(212, 169, 79, 0.6);
 }
 
-/* Destaque harmônico para 1º, 2º e 3º lugares na paleta azul + dourado */
+/* Destaque para 1º (amarelo muito claro/brilhante), 2º (dourado bem escuro) e 3º (cinza bem clarinho/quase branco) */
 .grafico-linha.podio-1 {
-  background: linear-gradient(90deg, rgba(245, 207, 118, 0.14), rgba(245, 207, 118, 0.03) 75%);
+  background: linear-gradient(90deg, rgba(254, 240, 138, 0.14), rgba(254, 240, 138, 0.03) 75%);
   border-radius: 6px;
 }
 
 .grafico-linha.podio-2 {
-  background: linear-gradient(90deg, rgba(212, 169, 79, 0.10), rgba(212, 169, 79, 0.02) 75%);
+  background: linear-gradient(90deg, rgba(154, 107, 25, 0.18), rgba(154, 107, 25, 0.03) 75%);
   border-radius: 6px;
 }
 
 .grafico-linha.podio-3 {
-  background: linear-gradient(90deg, rgba(184, 137, 58, 0.09), rgba(184, 137, 58, 0.015) 75%);
+  background: linear-gradient(90deg, rgba(248, 250, 252, 0.14), rgba(248, 250, 252, 0.03) 75%);
   border-radius: 6px;
 }
 
 .grafico-linha.podio-1 .grafico-posicao {
-  color: #ffd875;
+  color: #fef08a;
 }
 
 .grafico-linha.podio-2 .grafico-posicao {
-  color: #e5be6b;
+  color: #b88322;
 }
 
 .grafico-linha.podio-3 .grafico-posicao {
-  color: #c79a4c;
+  color: #f8fafc;
 }
 
 .grafico-linha.podio-1 .grafico-barra,
 .grafico-linha.acima.podio-1 .grafico-barra {
-  background: linear-gradient(90deg, #e0b24d, #ffd875);
-  box-shadow: 0 0 10px rgba(255, 216, 117, 0.24);
+  background: linear-gradient(90deg, #fef08a, #fffbeb);
+  box-shadow: 0 0 12px rgba(254, 240, 138, 0.45);
 }
 
 .grafico-linha.podio-2 .grafico-barra,
 .grafico-linha.acima.podio-2 .grafico-barra {
-  background: linear-gradient(90deg, #c4973c, #e5be6b);
+  background: linear-gradient(90deg, #785312, #9a6b19);
+  box-shadow: 0 0 10px rgba(120, 83, 18, 0.35);
 }
 
 .grafico-linha.podio-3 .grafico-barra,
 .grafico-linha.acima.podio-3 .grafico-barra {
-  background: linear-gradient(90deg, #9d732d, #c79a4c);
+  background: linear-gradient(90deg, #e2e8f0, #f8fafc);
+  box-shadow: 0 0 10px rgba(248, 250, 252, 0.25);
+}
+
+.grafico-linha.podio-1:hover .grafico-barra,
+.grafico-linha.acima.podio-1:hover .grafico-barra {
+  background: linear-gradient(90deg, #fffbeb, #ffffff);
+}
+
+.grafico-linha.podio-2:hover .grafico-barra,
+.grafico-linha.acima.podio-2:hover .grafico-barra {
+  background: linear-gradient(90deg, #8c6015, #b47f20);
+}
+
+.grafico-linha.podio-3:hover .grafico-barra,
+.grafico-linha.acima.podio-3:hover .grafico-barra {
+  background: linear-gradient(90deg, #f1f5f9, #ffffff);
 }
 
 .grafico-linha.podio-1 .grafico-valor {
-  color: #ffd875;
+  color: #fef08a;
 }
 
 .grafico-linha.podio-2 .grafico-valor {
-  color: #e5be6b;
+  color: #b88322;
 }
 
 .grafico-linha.podio-3 .grafico-valor {
-  color: #c79a4c;
+  color: #f8fafc;
 }
 
 /* Card lateral de resumo: fica ao lado do gráfico, sem cobrir as barras */
@@ -620,3 +637,4 @@
     flex: none;
   }
 }
+```[cite: 3]

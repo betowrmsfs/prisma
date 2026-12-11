@@ -24,7 +24,8 @@ if (!isset($pdo) || !($pdo instanceof PDO)) {
 }
 
 try {
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);$pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 } catch (Throwable $erro) {
     error_log('grafSimulado: falha ao configurar PDO: ' . $erro->getMessage());
     echo '<div class="card-principal"><p class="card-note">Não foi possível inicializar a conexão com o banco de dados.</p></div>';
@@ -301,10 +302,6 @@ function ptCarregarDivisoesConcurso(PDO $pdo, int $concursoId): array
  * - `respostas.SERIE` -> `series.id` (id, descricao, celula)
  * - `alunos_sala` (id, Aluno, Sala, Ano) -> `alunos.id` e `salas.id` (id, gstp, turno, serie, celula)
  * - `concursos` (id, periodo, celula) e `periodos` (id, descricao)
- *
- * Regras de sala (`sala_id`):
- * - `sala_id` numérico (ex.: `1` = `5401A`): exige vínculo do aluno em `alunos_sala` com `al.Sala = :sala_id`.
- * - `sala_id === '__TODAS__'` ou `''`: traz todas as salas da série/célula selecionada.
  */
 function buscarAlunosRelatorio(
     PDO $pdo,
@@ -433,8 +430,9 @@ function buscarAlunosRelatorio(
 }
 
 /**
- * Calcula acertos por divisão da tabela `divisoes` e soma o total de acertos
- * obtido nas disciplinas para formar `total_geral`.
+ * Calcula acertos e notas por divisão da tabela `divisoes`, agrupando também
+ * a nota total de cada disciplina (`notas_por_disciplina`) e a média simples
+ * entre todas as disciplinas consideradas (`media_disciplinas`).
  */
 function ptCalcularPontuacoesAlunos(array $alunos, array $divisoes): array
 {
@@ -448,9 +446,10 @@ function ptCalcularPontuacoesAlunos(array $alunos, array $divisoes): array
             ? $aluno['nome_sala']
             : (!empty($aluno['nome_serie']) ? $aluno['nome_serie'] : 'Sem Sala Definida');
 
-        $pontucoes  = [];
-        $totalAcertosGeral = 0;
-        $totalNotaGeral = 0.0;
+        $pontucoes          = [];
+        $notasPorDisciplina = [];
+        $totalAcertosGeral  = 0;
+        $totalNotaGeral     = 0.0;
 
         foreach ($divisoes as $div) {
             $acertos = 0;
@@ -465,8 +464,10 @@ function ptCalcularPontuacoesAlunos(array $alunos, array $divisoes): array
             }
 
             $totalQuestoesDiv = ($div['questaoFinal'] - $div['questaoInicial']) + 1;
+            $codDisc = (string) $div['codigo'];
+
             $pontucoes[$div['chave']] = [
-                'codigo'         => $div['codigo'],
+                'codigo'         => $codDisc,
                 'questaoInicial' => $div['questaoInicial'],
                 'questaoFinal'   => $div['questaoFinal'],
                 'valor_questao'  => $div['valor'],
@@ -475,19 +476,31 @@ function ptCalcularPontuacoesAlunos(array $alunos, array $divisoes): array
                 'nota'           => $notaDiv,
             ];
 
+            if (!isset($notasPorDisciplina[$codDisc])) {
+                $notasPorDisciplina[$codDisc] = 0.0;
+            }
+            $notasPorDisciplina[$codDisc] += $notaDiv;
+
             $totalAcertosGeral += $acertos;
             $totalNotaGeral += $notaDiv;
         }
 
+        $qtdDisciplinas = count($notasPorDisciplina);
+        $somaNotasDisciplinas = array_sum($notasPorDisciplina);
+        $mediaDisciplinas = $qtdDisciplinas > 0 ? ($somaNotasDisciplinas / $qtdDisciplinas) : 0.0;
+
         $agrupado[$salaAluno][] = [
-            'codigo'              => $codigoAluno,
-            'ra'                  => $codigoAluno,
-            'nome'                => $nomeAluno,
-            'sala'                => $salaAluno,
-            'pontucoes'           => $pontucoes,
-            'total_geral'         => $totalAcertosGeral,
-            'total_acertos_geral' => $totalAcertosGeral,
-            'total_nota_geral'    => $totalNotaGeral,
+            'codigo'               => $codigoAluno,
+            'ra'                   => $codigoAluno,
+            'nome'                 => $nomeAluno,
+            'sala'                 => $salaAluno,
+            'pontucoes'            => $pontucoes,
+            'notas_por_disciplina' => $notasPorDisciplina,
+            'qtd_disciplinas'      => $qtdDisciplinas,
+            'media_disciplinas'    => $mediaDisciplinas,
+            'total_geral'          => $totalAcertosGeral,
+            'total_acertos_geral'  => $totalAcertosGeral,
+            'total_nota_geral'     => $totalNotaGeral,
         ];
         $totalAlunos++;
     }
@@ -624,15 +637,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($divisoesDisciplina)) {
             throw new RuntimeException('Selecione uma disciplina.');
         }
+
+        $maxPorDisciplina = [];
         foreach ($divisoesDisciplina as $d) {
             $qtd = $d['questaoFinal'] - $d['questaoInicial'] + 1;
             $total_questoes += $qtd;
-            $nota_maxima += $qtd * $d['valor'];
+            $maxDiv = $qtd * (float) $d['valor'];
+            $codDisc = (string) $d['codigo'];
+            if (!isset($maxPorDisciplina[$codDisc])) {
+                $maxPorDisciplina[$codDisc] = 0.0;
+            }
+            $maxPorDisciplina[$codDisc] += $maxDiv;
         }
 
-        // Na Média Geral, divide pela quantidade de disciplinas da prova (cada uma conta uma vez)
-        $divisor = $ehMediaGeral ? count(array_unique(array_column($divisoesDisciplina, 'codigo'))) : 1;
-        $nota_maxima /= $divisor;
+        $qtdDisciplinasTotal = count($maxPorDisciplina);
+        if ($ehMediaGeral) {
+            $nota_maxima = $qtdDisciplinasTotal > 0
+                ? (array_sum($maxPorDisciplina) / $qtdDisciplinasTotal)
+                : 0.0;
+        } else {
+            $nota_maxima = array_sum($maxPorDisciplina);
+        }
 
         $alunos = buscarAlunosRelatorio(
             $pdo,
@@ -649,12 +674,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $porRa = [];
         foreach ($calculo['agrupado'] as $lista) {
             foreach ($lista as $aluno) {
+                $notasDisc = $aluno['notas_por_disciplina'] ?? [];
+                $qtdDiscAluno = count($notasDisc);
+                $somaDiscAluno = array_sum($notasDisc);
+
+                if ($ehMediaGeral) {
+                    // Soma todas as notas das disciplinas do aluno e divide pela quantidade de notas/disciplinas
+                    $notaFinal = $qtdDiscAluno > 0 ? round($somaDiscAluno / $qtdDiscAluno, 2) : 0.0;
+                } else {
+                    $notaFinal = round((float) $aluno['total_nota_geral'], 2);
+                }
+
                 $porRa[$aluno['ra']] = [
-                    'ra'      => (string) $aluno['ra'],
-                    'nome'    => $aluno['nome'],
-                    'sala'    => (string) $aluno['sala'],
-                    'nota'    => round((float) $aluno['total_nota_geral'] / $divisor, 2),
-                    'acertos' => (int) $aluno['total_geral'],
+                    'ra'             => (string) $aluno['ra'],
+                    'nome'           => $aluno['nome'],
+                    'sala'           => (string) $aluno['sala'],
+                    'nota'           => $notaFinal,
+                    'qtdDisciplinas' => $qtdDiscAluno,
+                    'acertos'        => (int) $aluno['total_geral'],
                 ];
             }
         }
@@ -690,7 +727,7 @@ $temCelula = ($celula_selecionada !== '' && (int) $celula_selecionada > 0);
   <div class="disc-toolbar">
     <div>
       <div class="card-title">Gráfico de notas do simulado</div>
-      <div class="card-note">Nota de cada aluno (RA) na disciplina escolhida</div>
+      <div class="card-note">Nota de cada aluno (RA) na disciplina escolhida ou média das disciplinas</div>
     </div>
   </div>
 

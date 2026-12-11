@@ -527,12 +527,14 @@
         String(a.ra).localeCompare(String(b.ra), 'pt-BR', { numeric: true });
     });
 
+    var ehMediaGeral = cfg.disciplinaSelecionada === '__media__';
     var maximo = Number(cfg.notaMaxima) || Math.max.apply(null, dados.map(function (d) { return d.nota; })) || 1;
 
-    // Média = soma das notas da disciplina / número de alunos
+    // Média do gráfico = soma das notas exibidas / número de alunos
     var soma = dados.reduce(function (total, d) { return total + Number(d.nota); }, 0);
     var media = soma / dados.length;
-    var salaFiltrada = cfg.salaSelecionada && cfg.salaSelecionada !== '__TODAS__';
+    var todasAsSalas = cfg.salaSelecionada === '__TODAS__';
+    var salaFiltrada = Boolean(cfg.salaSelecionada && !todasAsSalas);
     var rotuloMedia = salaFiltrada ? 'Média da sala' : 'Média das salas';
     var posicaoMedia = Math.min(100, Math.max(0, media / maximo * 100)) + '%';
 
@@ -567,17 +569,23 @@
       return ponta;
     }
 
-    var posicoes = classificarPorSala(dados);
-    var variasSalas = Object.keys(posicoes).length > 1;
+    // Quando TODAS AS SALAS está selecionado, classifica todos juntos em um ranking único geral;
+    // quando uma sala específica está selecionada, classifica dentro dessa sala.
+    var posicoes = todasAsSalas ? classificarGeral(dados) : classificarPorSala(dados);
+    var mostrarSalaNoRotulo = !todasAsSalas && Object.keys(posicoes).length > 1;
 
     var corpo = criar('grafico-corpo');
 
     dados.forEach(function (d) {
-      var lugar = posicoes[d.sala][Math.round(d.nota * 100)];
+      var notaChave = Math.round(d.nota * 100);
+      var lugar = todasAsSalas ? posicoes[notaChave] : posicoes[d.sala][notaChave];
       var classificacao = lugar + 'º lugar';
       var classePodio = (lugar === 1 || lugar === 2 || lugar === 3) ? (' podio-' + lugar) : '';
-      var descricao = 'RA ' + d.ra + ' · ' + d.nome + ' · ' + classificacao + ' (' + d.sala + ') · Nota ' + formatarValor(d.nota) +
-        ' · ' + d.acertos + '/' + cfg.totalQuestoes + ' acertos';
+      var rotuloNota = ehMediaGeral ? 'Média' : 'Nota';
+      var extraDisciplinas = ehMediaGeral && d.qtdDisciplinas ? (' · ' + d.qtdDisciplinas + ' disc.') : '';
+      var sufixoRank = todasAsSalas ? ' (geral)' : (mostrarSalaNoRotulo ? ' (' + d.sala + ')' : '');
+      var descricao = 'RA ' + d.ra + ' · ' + d.nome + ' · ' + classificacao + sufixoRank + ' · ' +
+        rotuloNota + ' ' + formatarValor(d.nota) + extraDisciplinas + ' · ' + d.acertos + '/' + cfg.totalQuestoes + ' acertos';
 
       var linhaAluno = criar('grafico-linha' + (situacao(d.nota) > 0 ? ' acima' : '') + classePodio);
       linhaAluno.title = descricao;
@@ -588,8 +596,8 @@
       rotulo.appendChild(criar('grafico-ra', d.ra));
       rotulo.appendChild(criar('grafico-nome', String(d.nome || '').trim().split(/\s+/)[0]));
 
-      // Com várias salas na tela, mostra a qual sala a posição se refere
-      rotulo.appendChild(criar('grafico-posicao', classificacao + (variasSalas ? ' · ' + d.sala : '')));
+      // Em "TODAS AS SALAS", exibe a posição geral única entre todos os alunos; em sala única, exibe a posição na sala
+      rotulo.appendChild(criar('grafico-posicao', classificacao + (mostrarSalaNoRotulo ? ' · ' + d.sala : '')));
 
       var trilho = criar('grafico-trilho');
       var barra = criar('grafico-barra');
@@ -621,6 +629,22 @@
     var legenda = criar('grafico-legenda', rotuloMedia + ': ' + formatarValor(media) +
       ' · Barras claras: acima da média · Barras fortes: na média ou abaixo · Destaque: 1º, 2º e 3º lugares');
     alvo.parentNode.insertBefore(legenda, alvo);
+  }
+
+  // Classificação geral única entre todos os alunos (independentemente da sala):
+  // maior nota/média = 1º lugar, segunda maior = 2º lugar, terceira maior = 3º lugar (notas iguais empatam)
+  function classificarGeral(dados) {
+    var notasUnicas = [];
+    dados.forEach(function (d) {
+      var nota = Math.round(d.nota * 100);
+      if (notasUnicas.indexOf(nota) === -1) notasUnicas.push(nota);
+    });
+
+    var ranking = {};
+    notasUnicas
+      .sort(function (a, b) { return b - a; })
+      .forEach(function (nota, i) { ranking[nota] = i + 1; });
+    return ranking;
   }
 
   // Posição dentro de cada sala: notas iguais repetem o lugar e a seguinte é a próxima (1º, 2º, 2º, 3º)
