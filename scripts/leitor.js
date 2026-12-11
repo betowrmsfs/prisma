@@ -11,14 +11,23 @@
   var botaoGo       = document.getElementById('goLeitor');
   var botaoDl       = document.getElementById('dlLeitor');
   var saidaEl       = document.getElementById('outLeitor');
+  var selectCelula  = document.getElementById('celulaLeitor');
+  var selectSerie   = document.getElementById('serieLeitor');
 
-  if (!inputDir || !botaoGo || !saidaEl) return;
+  if (!inputDir || !botaoGo || !saidaEl || !selectCelula || !selectSerie) return;
 
   var files       = [];
   var lastText    = '';
-  var ocr         = null;
   var FUNDO_CLARO = 'rgba(241, 245, 249, 0.72)';
   var TEMPO_TOAST = 2200;
+  var series      = [];
+  var lendo       = false;
+
+  try {
+    series = JSON.parse(selectSerie.getAttribute('data-series') || '[]');
+  } catch (e) {
+    series = [];
+  }
 
   var ALERTA_BASE = {
     width: 'auto',
@@ -166,6 +175,42 @@
       el.setAttribute('aria-disabled', desabilitado ? 'true' : 'false');
     }
   }
+
+  /* ============ CÉLULA / SÉRIE ============ */
+  function obterSerieSelecionada() {
+    var id = selectSerie.value;
+    if (!id) return null;
+    for (var i = 0; i < series.length; i++) {
+      if (String(series[i].id) === id) return series[i];
+    }
+    return null;
+  }
+
+  function atualizarBotaoLeitura() {
+    definirBotaoDesabilitado(botaoGo, lendo || !files.length || !obterSerieSelecionada());
+  }
+
+  function filtrarSeries() {
+    var celula = selectCelula.value;
+    var filtradas = series.filter(function (s) {
+      return celula !== '' && String(s.celula) === celula;
+    });
+    var textoPadrao = !celula
+      ? 'Selecione primeiro a célula'
+      : (filtradas.length ? 'Selecione a série' : 'Nenhuma série nesta célula');
+
+    selectSerie.innerHTML = '';
+    selectSerie.add(new Option(textoPadrao, ''));
+    filtradas.forEach(function (s) {
+      selectSerie.add(new Option(s.descricao, s.id));
+    });
+    selectSerie.disabled = !filtradas.length;
+    atualizarBotaoLeitura();
+  }
+
+  selectCelula.addEventListener('change', filtrarSeries);
+  selectSerie.addEventListener('change', atualizarBotaoLeitura);
+  filtrarSeries();
 
   /* ============ CONFIGURAÇÃO / NÚCLEO DE LEITURA ============ */
   // Coordenadas calibradas num espaço normalizado de 2000x3000, ancorado nas 4 marcas redondas dos cantos.
@@ -337,28 +382,7 @@
       }
     });
 
-    return { ra: ra, cor: cor, lingua: lingua, ans: ans, px: r.px };
-  }
-
-  function salaCanvas(px) {
-    var X0 = 770, Y0 = 602, w = 480, h = 60, k = 3, m = 30;
-    var c = document.createElement('canvas');
-    c.width = w * k + 2 * m;
-    c.height = h * k + 2 * m;
-    var ctx = c.getContext('2d');
-    var img = ctx.createImageData(c.width, c.height);
-    img.data.fill(255);
-
-    for (var j = 0; j < h * k; j++) {
-      for (var i = 0; i < w * k; i++) {
-        var v = px(X0 + i / k, Y0 + j / k);
-        var o = ((j + m) * c.width + i + m) * 4;
-        img.data[o] = img.data[o + 1] = img.data[o + 2] = v;
-      }
-    }
-
-    ctx.putImageData(img, 0, 0);
-    return c;
+    return { ra: ra, cor: cor, lingua: lingua, ans: ans };
   }
 
   async function loadGray(file) {
@@ -376,26 +400,6 @@
       g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
     }
     return { g: g, W: c.width, H: c.height };
-  }
-
-  async function readSala(px) {
-    try {
-      if (!window.Tesseract) return '??????????';
-      if (!ocr) {
-        ocr = await window.Tesseract.createWorker('eng');
-        await ocr.setParameters({
-          tessedit_char_whitelist: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-',
-          tessedit_pageseg_mode: '7'
-        });
-      }
-      var res = await ocr.recognize(salaCanvas(px));
-      var texto = res && res.data && res.data.text ? res.data.text : '';
-      return texto.toUpperCase().replace(/[^0-9A-Z-]/g, '') || '??????????';
-    } catch (e) {
-      if (window.console && console.error) console.error('Falha no OCR da Sala:', e);
-      ocr = null;
-      return '??????????';
-    }
   }
 
   function download(text, nomeArquivo) {
@@ -425,7 +429,7 @@
         ? files.length + ' imagem(ns) encontrada(s).'
         : 'Nenhuma imagem encontrada na pasta.';
     }
-    definirBotaoDesabilitado(botaoGo, !files.length);
+    atualizarBotaoLeitura();
   });
 
   if (botaoDl) {
@@ -438,10 +442,13 @@
   }
 
   botaoGo.addEventListener('click', async function () {
-    if (!files.length) return;
+    var serieEscolhida = obterSerieSelecionada();
+    if (!files.length || !serieEscolhida) return;
 
     var sep = selectSep && selectSep.value === '\\t' ? '\t' : (selectSep ? selectSep.value : ';');
     var nomeArquivo = obterNomeArquivo();
+    // Coluna SERIE do TXT: value do dropdown (id da série)
+    var serie = selectSerie.value;
     var n = files.length;
     var cabecalho = ['COR', 'LINGUA'];
     for (var k = 0; k < 100; k++) cabecalho.push('Q' + (k + 1));
@@ -452,7 +459,10 @@
     var bad = 0;
     var t0 = Date.now();
 
-    definirBotaoDesabilitado(botaoGo, true);
+    lendo = true;
+    atualizarBotaoLeitura();
+    selectCelula.disabled = true;
+    selectSerie.disabled = true;
     definirBotaoDesabilitado(labelDir, true);
     definirBotaoDesabilitado(botaoDl, true);
     if (switchArq) switchArq.disabled = true;
@@ -483,10 +493,8 @@
       try {
         var imgData = await loadGray(files[i]);
         var a = analyze(imgData.g, imgData.W, imgData.H);
-        var sala = await readSala(a.px);
         var q = a.ans.slice();
         while (q.length < 100) q.push('0');
-        var serie = sala.charAt(8) || '?';
         lines.push([a.cor, a.lingua].concat(q, [serie, a.ra]).join(sep));
         ok++;
       } catch (e) {
@@ -504,11 +512,6 @@
       saidaEl.value = lines.join('\n');
     }
 
-    if (ocr) {
-      try { await ocr.terminate(); } catch (e) {}
-      ocr = null;
-    }
-
     if (window.Swal && Swal.isVisible()) {
       Swal.close();
     }
@@ -517,7 +520,10 @@
     download(lastText, nomeArquivo);
 
     definirBotaoDesabilitado(botaoDl, false);
-    definirBotaoDesabilitado(botaoGo, false);
+    lendo = false;
+    selectCelula.disabled = false;
+    selectSerie.disabled = false;
+    atualizarBotaoLeitura();
     definirBotaoDesabilitado(labelDir, false);
     if (switchArq) switchArq.disabled = false;
 

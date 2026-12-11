@@ -24,8 +24,11 @@
   var initialPeriodoId = configEl ? (configEl.dataset.periodo || '') : '';
   var initialCelulaId  = configEl ? (configEl.dataset.celula  || '') : '';
   var initialProvaId   = configEl ? (configEl.dataset.prova   || '') : '';
+  var initialSerieId   = configEl ? (configEl.dataset.serie   || '') : '';
   var pediuEscolhaTipo = configEl ? (configEl.dataset.pedirEscolha === '1') : false;
   var promessaSwal     = null;
+  var estadoSerie      = 'sem-celula';
+  var pedidoSerie      = 0;
 
   var SWAL_BASE = {
     buttonsStyling: false,
@@ -182,9 +185,6 @@
     if (selectSerie) {
       if (ehRespostas) {
         selectSerie.required = true;
-        if (selectSerie.options.length > 0 && selectSerie.options[0].value === '') {
-          selectSerie.options[0].textContent = 'Selecione a série...';
-        }
         if (labelSerie) {
           labelSerie.innerHTML = '<i class="ti ti-school" aria-hidden="true"></i> Série *';
         }
@@ -193,9 +193,6 @@
         }
       } else {
         selectSerie.required = false;
-        if (selectSerie.options.length > 0 && selectSerie.options[0].value === '') {
-          selectSerie.options[0].textContent = 'Usar do arquivo TXT';
-        }
         if (labelSerie) {
           labelSerie.innerHTML = '<i class="ti ti-school" aria-hidden="true"></i> Série (Opcional)';
         }
@@ -204,6 +201,8 @@
         }
       }
     }
+
+    atualizarTextoSerie();
 
     if (btnSubmitImportar) {
       btnSubmitImportar.innerHTML = ehRespostas
@@ -344,8 +343,75 @@
     });
   }
 
+  /* Texto da primeira opção do dropdown de séries, conforme o modo e o estado */
+  function atualizarTextoSerie() {
+    if (!selectSerie || !selectSerie.options.length || selectSerie.options[0].value !== '') return;
+
+    var textos = {
+      'carregando': 'Carregando séries...',
+      'erro': 'Erro ao carregar séries',
+      'vazio': 'Nenhuma série encontrada',
+      'sem-celula': 'Selecione primeiro a célula...',
+      'pronto': 'Selecione a série...'
+    };
+    var texto = textos[estadoSerie];
+
+    if (campoTipoImport.value !== 'respostas' && (estadoSerie === 'sem-celula' || estadoSerie === 'pronto')) {
+      texto = 'Usar do arquivo TXT';
+    }
+    selectSerie.options[0].textContent = texto;
+  }
+
+  function redefinirSeries(estado) {
+    if (!selectSerie) return;
+    estadoSerie = estado;
+    selectSerie.innerHTML = '<option value=""></option>';
+    selectSerie.disabled = true;
+    atualizarTextoSerie();
+  }
+
+  function carregarSeries(celulaId, selectedSerie) {
+    if (!selectSerie) return;
+
+    /* Descarta respostas atrasadas de uma célula escolhida anteriormente */
+    var pedido = ++pedidoSerie;
+
+    if (!celulaId) {
+      redefinirSeries('sem-celula');
+      return;
+    }
+
+    redefinirSeries('carregando');
+
+    buscarJsonSeguro(resolverUrlAjax('ajax_series=1&celula_id=' + encodeURIComponent(celulaId)))
+      .then(function (data) {
+        if (pedido !== pedidoSerie) return;
+
+        if (!Array.isArray(data) || data.length === 0) {
+          redefinirSeries('vazio');
+          return;
+        }
+
+        redefinirSeries('pronto');
+        data.forEach(function (serie) {
+          var selecionada = String(serie.id) === String(selectedSerie);
+          selectSerie.add(new Option(serie.descricao, serie.id, selecionada, selecionada));
+        });
+        selectSerie.disabled = false;
+      })
+      .catch(function (err) {
+        if (pedido !== pedidoSerie) return;
+        console.error('Erro ao buscar séries:', err);
+        redefinirSeries('erro');
+        avisar('error', 'Erro ao carregar séries', err && err.message ? err.message : 'Falha desconhecida.');
+      });
+  }
+
   function carregarCelulas(periodoId, selectedCelula) {
     if (!selectCelulaId || !selectConcursoId) return;
+
+    /* Ao trocar o período, as séries aguardam a escolha da célula */
+    carregarSeries('', '');
 
     if (!periodoId) {
       selectCelulaId.innerHTML = '<option value="">Selecione primeiro o período...</option>';
@@ -376,6 +442,7 @@
 
         if (selectedCelula) {
           carregarConcursos(periodoId, selectedCelula, initialProvaId);
+          carregarSeries(selectedCelula, initialSerieId);
         } else {
           selectConcursoId.innerHTML = '<option value="">Selecione primeiro a célula...</option>';
           selectConcursoId.disabled = true;
@@ -445,6 +512,7 @@
   if (selectCelulaId) {
     selectCelulaId.addEventListener('change', function () {
       carregarConcursos(selectPeriodoId ? selectPeriodoId.value : '', this.value, '');
+      carregarSeries(this.value, '');
     });
   }
 

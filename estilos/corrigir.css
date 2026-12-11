@@ -1,6 +1,3 @@
-/* PRISMA - Corretor de Provas | /prisma/estilos/corrigir.css */
-
-/* Barra de caminho (breadcrumb) idêntica ao padrão PRISMA */
 .prisma-caminho-bar {
   display: flex;
   align-items: center;

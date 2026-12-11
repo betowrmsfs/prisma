@@ -4,7 +4,7 @@
  * Caminho: /prisma/paginas/simulados/nulo.php (blank.php?pagina=simulados/nulo)
  * Estilos: /prisma/estilos/nulo.css
  * Scripts: /prisma/scripts/nulo.js
- * Tabelas: respostas (RA, prova, Q1..Q100), periodos, celulas, concursos
+ * Tabelas: respostas (RA, prova, Q1..Q100), periodos, celulas, series, concursos
  * Incluído pelo template.php: $pdo, e() e asset() já estão disponíveis.
  */
 
@@ -48,6 +48,7 @@ $temVazio = '(' . implode(' OR ', $condicoes) . ')';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_nulo'])) {
     $provaPost = (int) ($_POST['prova_id'] ?? 0);
     $raPost    = trim((string) ($_POST['ra'] ?? ''));
+    $seriePost = max(0, (int) ($_POST['serie_id'] ?? 0));
 
     try {
         if ($provaPost <= 0) {
@@ -60,6 +61,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_nulo'])) {
         $sql = "UPDATE respostas SET " . implode(', ', $atribuicoes)
              . " WHERE prova = :prova AND " . $temVazio;
         $dados = [':prova' => $provaPost];
+        if ($seriePost > 0) {
+            $sql .= " AND serie = :serie";
+            $dados[':serie'] = $seriePost;
+        }
         if ($_POST['acao_nulo'] === 'aluno') {
             $sql .= " AND RA = :ra";
             $dados[':ra'] = $raPost;
@@ -78,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_nulo'])) {
 
     // Mantém filtros e página ao recarregar (Post/Redirect/Get)
     $queryRedirect = ['pagina' => 'simulados/nulo'];
-    foreach (['periodo', 'celula', 'prova', 'busca', 'p'] as $chave) {
+    foreach (['periodo', 'celula', 'serie', 'prova', 'busca', 'p'] as $chave) {
         if (!empty($_GET[$chave])) {
             $queryRedirect[$chave] = (string) $_GET[$chave];
         }
@@ -92,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_nulo'])) {
    ========================================================================== */
 $periodo = max(0, (int) ($_GET['periodo'] ?? 0));
 $celula  = max(0, (int) ($_GET['celula'] ?? 0));
+$serie   = max(0, (int) ($_GET['serie'] ?? 0));
 $prova   = max(0, (int) ($_GET['prova'] ?? 0));
 $busca   = trim((string) ($_GET['busca'] ?? ''));
 $ajax    = (string) ($_GET['ajax'] ?? '');
@@ -107,6 +113,16 @@ $buscarCelulas = function () use ($pdo, $periodo): array {
     return $st->fetchAll(PDO::FETCH_ASSOC);
 };
 
+$buscarSeries = function () use ($pdo, $celula): array {
+    if ($celula <= 0) return [];
+    $st = $pdo->prepare(
+        "SELECT id, descricao FROM series
+          WHERE celula = :celula ORDER BY descricao ASC"
+    );
+    $st->execute([':celula' => $celula]);
+    return $st->fetchAll(PDO::FETCH_ASSOC);
+};
+
 $buscarProvas = function () use ($pdo, $periodo, $celula): array {
     if ($periodo <= 0 || $celula <= 0) return [];
     $st = $pdo->prepare(
@@ -117,10 +133,19 @@ $buscarProvas = function () use ($pdo, $periodo, $celula): array {
     return $st->fetchAll(PDO::FETCH_ASSOC);
 };
 
-if ($ajax === 'celulas' || $ajax === 'provas') {
+if ($ajax === 'celulas' || $ajax === 'series' || $ajax === 'provas') {
     if (ob_get_level() > 0) ob_clean();
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode($ajax === 'celulas' ? $buscarCelulas() : $buscarProvas(), JSON_UNESCAPED_UNICODE);
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    try {
+        $opcoesAjax = $ajax === 'celulas'
+            ? $buscarCelulas()
+            : ($ajax === 'series' ? $buscarSeries() : $buscarProvas());
+        echo json_encode($opcoesAjax, JSON_UNESCAPED_UNICODE);
+    } catch (Throwable $e) {
+        http_response_code(500);
+        echo json_encode(['erro' => 'Erro ao carregar opções.'], JSON_UNESCAPED_UNICODE);
+    }
     return;
 }
 
@@ -136,12 +161,17 @@ $offset          = 0;
 $lista           = [];
 
 if ($prova > 0) {
-    $st = $pdo->prepare("SELECT COUNT(*) FROM respostas WHERE prova = :prova AND " . $temVazio);
-    $st->execute([':prova' => $prova]);
-    $total_prova = (int) $st->fetchColumn();
-
     $where  = " WHERE prova = :prova AND " . $temVazio;
     $params = [':prova' => $prova];
+    if ($serie > 0) {
+        $where .= " AND serie = :serie";
+        $params[':serie'] = $serie;
+    }
+
+    $st = $pdo->prepare("SELECT COUNT(*) FROM respostas" . $where);
+    $st->execute($params);
+    $total_prova = (int) $st->fetchColumn();
+
     if ($busca !== '') {
         $where .= " AND RA LIKE :ra";
         $params[':ra'] = '%' . addcslashes($busca, '%_\\') . '%';
@@ -165,9 +195,9 @@ if ($prova > 0) {
     $lista = $st->fetchAll(PDO::FETCH_ASSOC);
 }
 
-$linkPagina = function (int $p) use ($periodo, $celula, $prova, $busca): string {
+$linkPagina = function (int $p) use ($periodo, $celula, $serie, $prova, $busca): string {
     return 'blank.php?' . http_build_query(array_filter([
-        'pagina' => 'simulados/nulo', 'periodo' => $periodo, 'celula' => $celula,
+        'pagina' => 'simulados/nulo', 'periodo' => $periodo, 'celula' => $celula, 'serie' => $serie,
         'prova' => $prova, 'busca' => $busca, 'p' => $p,
     ], function ($v) { return $v !== '' && $v !== 0; }));
 };
@@ -254,9 +284,15 @@ if ($ajax === '1') {
     if (ob_get_level() > 0) ob_clean();
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, no-cache, must-revalidate');
-    ob_start();
-    $renderizarGrade();
-    echo json_encode(['sucesso' => true, 'html' => (string) ob_get_clean()], JSON_UNESCAPED_UNICODE);
+    try {
+        ob_start();
+        $renderizarGrade();
+        echo json_encode(['sucesso' => true, 'html' => (string) ob_get_clean()], JSON_UNESCAPED_UNICODE);
+    } catch (Throwable $e) {
+        if (ob_get_level() > 0) ob_end_clean();
+        http_response_code(500);
+        echo json_encode(['sucesso' => false, 'erro' => 'Erro ao carregar resultados.'], JSON_UNESCAPED_UNICODE);
+    }
     return;
 }
 
@@ -265,6 +301,7 @@ $listaPeriodos = $pdo->query("SELECT id, descricao FROM periodos ORDER BY descri
 $filtros = [
     ['selectPeriodo', 'periodo', 'ti-calendar', 'Selecione o período', $listaPeriodos, $periodo],
     ['selectCelula', 'celula', 'ti-stack-2', 'Selecione a célula', $buscarCelulas(), $celula],
+    ['selectSerie', 'serie', 'ti-school', 'Todas as séries', $buscarSeries(), $serie],
     ['selectProva', 'prova', 'ti-file-text', 'Selecione a prova', $buscarProvas(), $prova],
 ];
 
@@ -338,6 +375,7 @@ unset($_SESSION['flash_nulo']);
   <input type="hidden" name="acao_nulo" id="campoAcaoNulo" value="">
   <input type="hidden" name="prova_id" id="campoProvaNulo" value="">
   <input type="hidden" name="ra" id="campoRaNulo" value="">
+  <input type="hidden" name="serie_id" id="campoSerieNulo" value="">
 </form>
 
 <div class="aluno-overlay" id="modalNulo" role="dialog" aria-modal="true" aria-labelledby="modalNuloTitulo" hidden>

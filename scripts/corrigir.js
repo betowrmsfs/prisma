@@ -1,4 +1,3 @@
-/* PRISMA - Corretor de Provas | /prisma/scripts/corrigir.js */
 (function () {
   'use strict';
 
@@ -158,6 +157,11 @@
     var periodo = selectPeriodo ? selectPeriodo.value : '';
     var celula = selectCelula ? selectCelula.value : '';
 
+    if (ajax === 'provas' && (!periodo || !celula)) {
+      limparSelect(select);
+      return;
+    }
+
     requisitar(ajax, { periodo: periodo, celula: celula })
       .then(function (itens) {
         if ((selectPeriodo && periodo !== selectPeriodo.value) || (selectCelula && celula !== selectCelula.value)) return;
@@ -183,7 +187,7 @@
       limparSelect(selectProva);
       limparSelect(selectSerie);
       if (selectCelula.value) {
-        carregarOpcoes('provas', selectProva);
+        if (selectPeriodo && selectPeriodo.value) carregarOpcoes('provas', selectProva);
         carregarOpcoes('series', selectSerie);
       }
     });

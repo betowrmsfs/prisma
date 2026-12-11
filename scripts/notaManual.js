@@ -1,4 +1,3 @@
-
 /* ==========================================================================
    PRISMA - Scripts de Lançamento Manual de Respostas / Notas
    Caminho: /prisma/scripts/notaManual.js
@@ -256,16 +255,195 @@
     }
   }
 
-  var modal = document.getElementById('modalResposta');
-  var form = document.getElementById('formResposta');
-
-  if (!modal || !form) return;
-
   function obterEndpointAjax() {
     if (window.__NOTA_MANUAL_CONFIG__ && window.__NOTA_MANUAL_CONFIG__.endpointAjax) {
       return window.__NOTA_MANUAL_CONFIG__.endpointAjax;
     }
     return 'blank.php?pagina=simulados/notaManual';
+  }
+
+  function consultarJsonAjax(params) {
+    var endpointAjax = obterEndpointAjax();
+    var sep = endpointAjax.indexOf('?') === -1 ? '?' : '&';
+    var qs = new URLSearchParams(params);
+    var url = endpointAjax + sep + qs.toString();
+
+    return fetch(url, {
+      method: 'GET',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      cache: 'no-store',
+      credentials: 'same-origin'
+    })
+      .then(function (r) {
+        if (!r.ok) {
+          throw new Error('Falha na consulta (HTTP ' + r.status + ').');
+        }
+        return r.text();
+      })
+      .then(function (texto) {
+        var correspondencia = texto.match(/\{\s*"sucesso"\s*:[\s\S]*\}\s*$/);
+        if (!correspondencia) {
+          throw new Error('Resposta inválida do servidor.');
+        }
+        return JSON.parse(correspondencia[0]);
+      });
+  }
+
+  function preencherSelectSeries(selectEl, itens, placeholder, selecionado) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '';
+    selectEl.add(new Option(placeholder, ''));
+    if (Array.isArray(itens)) {
+      itens.forEach(function (item) {
+        var val = String(item.value != null ? item.value : item.id);
+        var opt = new Option(String(item.label || val), val);
+        if (selecionado !== '' && String(selecionado) === val) {
+          opt.selected = true;
+        }
+        selectEl.add(opt);
+      });
+    }
+  }
+
+  function preencherSelectProvas(selectEl, itens, placeholder, selecionado) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '';
+    selectEl.add(new Option(placeholder, ''));
+    if (Array.isArray(itens)) {
+      itens.forEach(function (item) {
+        var val = String(item.id);
+        var rotulo = String(item.nome || ('Prova #' + val)) + ' (#' + val + ')';
+        var opt = new Option(rotulo, val);
+        if (selecionado !== '' && String(selecionado) === val) {
+          opt.selected = true;
+        }
+        selectEl.add(opt);
+      });
+    }
+  }
+
+  function carregarSeriesCascata(celulaId, selectEl, placeholderVazio, selecionado) {
+    if (!selectEl) return Promise.resolve();
+    var cel = String(celulaId || '').trim();
+    if (!cel) {
+      preencherSelectSeries(selectEl, [], placeholderVazio, '');
+      return Promise.resolve();
+    }
+
+    selectEl.innerHTML = '';
+    selectEl.add(new Option('Carregando séries...', ''));
+
+    return consultarJsonAjax({ acao_ajax: 'series', celula: cel })
+      .then(function (data) {
+        if (!data || !data.sucesso) {
+          preencherSelectSeries(selectEl, [], placeholderVazio, '');
+          return;
+        }
+        preencherSelectSeries(selectEl, data.series || [], placeholderVazio, selecionado || '');
+      })
+      .catch(function () {
+        preencherSelectSeries(selectEl, [], placeholderVazio, '');
+      });
+  }
+
+  function carregarProvasCascata(periodoId, celulaId, selectEl, placeholderVazio, selecionado) {
+    if (!selectEl) return Promise.resolve();
+    var per = String(periodoId || '').trim();
+    var cel = String(celulaId || '').trim();
+    if (!per || !cel) {
+      preencherSelectProvas(selectEl, [], placeholderVazio, '');
+      return Promise.resolve();
+    }
+
+    selectEl.innerHTML = '';
+    selectEl.add(new Option('Carregando provas...', ''));
+
+    return consultarJsonAjax({ acao_ajax: 'provas', periodo: per, celula: cel })
+      .then(function (data) {
+        if (!data || !data.sucesso) {
+          preencherSelectProvas(selectEl, [], placeholderVazio, '');
+          return;
+        }
+        preencherSelectProvas(selectEl, data.provas || [], placeholderVazio, selecionado || '');
+      })
+      .catch(function () {
+        preencherSelectProvas(selectEl, [], placeholderVazio, '');
+      });
+  }
+
+  /* ============ Cascata na barra de pesquisa ============ */
+  var filtroPeriodo = document.getElementById('filtroPeriodo');
+  var filtroCelula  = document.getElementById('filtroCelula');
+  var filtroSerie   = document.getElementById('filtroSerie');
+  var filtroProva   = document.getElementById('filtroProva');
+  var cfgInicial    = window.__NOTA_MANUAL_CONFIG__ || {};
+
+  if (filtroPeriodo) {
+    filtroPeriodo.addEventListener('change', function () {
+      carregarProvasCascata(
+        filtroPeriodo.value,
+        filtroCelula ? filtroCelula.value : '',
+        filtroProva,
+        'Todas as provas',
+        ''
+      );
+    });
+  }
+
+  if (filtroCelula) {
+    filtroCelula.addEventListener('change', function () {
+      carregarSeriesCascata(filtroCelula.value, filtroSerie, 'Todas as séries', '');
+      carregarProvasCascata(
+        filtroPeriodo ? filtroPeriodo.value : '',
+        filtroCelula.value,
+        filtroProva,
+        'Todas as provas',
+        ''
+      );
+    });
+  }
+
+  if (filtroCelula && filtroCelula.value) {
+    carregarSeriesCascata(filtroCelula.value, filtroSerie, 'Todas as séries', cfgInicial.filtroSerieSelecionada || '');
+  }
+  if (filtroPeriodo && filtroCelula && filtroPeriodo.value && filtroCelula.value) {
+    carregarProvasCascata(filtroPeriodo.value, filtroCelula.value, filtroProva, 'Todas as provas', cfgInicial.filtroProvaSelecionada || '');
+  }
+
+  /* ============ Modal CRUD e cascata no modal ============ */
+  var modal = document.getElementById('modalResposta');
+  var form = document.getElementById('formResposta');
+
+  if (!modal || !form) return;
+
+  var campoPeriodo = document.getElementById('campoPeriodo');
+  var campoCelula  = document.getElementById('campoCelula');
+  var campoSerie   = document.getElementById('campoSerie');
+  var campoProva   = document.getElementById('campoProva');
+
+  if (campoPeriodo) {
+    campoPeriodo.addEventListener('change', function () {
+      carregarProvasCascata(
+        campoPeriodo.value,
+        campoCelula ? campoCelula.value : '',
+        campoProva,
+        'Selecione',
+        ''
+      );
+    });
+  }
+
+  if (campoCelula) {
+    campoCelula.addEventListener('change', function () {
+      carregarSeriesCascata(campoCelula.value, campoSerie, 'Selecione', '');
+      carregarProvasCascata(
+        campoPeriodo ? campoPeriodo.value : '',
+        campoCelula.value,
+        campoProva,
+        'Selecione',
+        ''
+      );
+    });
   }
 
   function preencherAluno(nome) {
@@ -279,6 +457,9 @@
 
     var sugestoes = document.getElementById('sugestoesAlunoModal');
     if (sugestoes) sugestoes.innerHTML = '';
+
+    preencherSelectSeries(campoSerie, [], 'Selecione', '');
+    preencherSelectProvas(campoProva, [], 'Selecione', '');
 
     var edit = !!dados;
 
@@ -295,9 +476,21 @@
 
     if (edit) {
       document.getElementById('campoRA').value = dados.RA || '';
-      document.getElementById('campoSerie').value =
-        normalizarNumeroSerie(dados.SERIE);
-      document.getElementById('campoProva').value = dados.prova || '';
+      var serieNorm = normalizarNumeroSerie(dados.SERIE);
+      var provaVal  = dados.prova ? String(dados.prova) : '';
+      var perVal    = dados.periodo_id ? String(dados.periodo_id) : (filtroPeriodo ? filtroPeriodo.value : '');
+      var celVal    = dados.celula_id ? String(dados.celula_id) : (filtroCelula ? filtroCelula.value : '');
+
+      if (campoPeriodo && perVal) campoPeriodo.value = perVal;
+      if (campoCelula && celVal) campoCelula.value = celVal;
+
+      if (celVal) {
+        carregarSeriesCascata(celVal, campoSerie, 'Selecione', serieNorm);
+      }
+      if (perVal && celVal) {
+        carregarProvasCascata(perVal, celVal, campoProva, 'Selecione', provaVal);
+      }
+
       document.getElementById('campoCor').value =
         normalizarSelectValor(dados.COR, MAPA_COR_LEGADO);
       document.getElementById('campoLingua').value =
@@ -311,6 +504,21 @@
           el.value = normalizarBit(dados['Q' + q]);
           aplicarEstadoVisualQuestao(el);
         }
+      }
+    } else {
+      var perPadrao = filtroPeriodo ? filtroPeriodo.value : '';
+      var celPadrao = filtroCelula ? filtroCelula.value : '';
+      var serPadrao = filtroSerie ? filtroSerie.value : '';
+      var prvPadrao = filtroProva ? filtroProva.value : '';
+
+      if (campoPeriodo && perPadrao) campoPeriodo.value = perPadrao;
+      if (campoCelula && celPadrao) campoCelula.value = celPadrao;
+
+      if (celPadrao) {
+        carregarSeriesCascata(celPadrao, campoSerie, 'Selecione', serPadrao);
+      }
+      if (perPadrao && celPadrao) {
+        carregarProvasCascata(perPadrao, celPadrao, campoProva, 'Selecione', prvPadrao);
       }
     }
 
@@ -401,39 +609,10 @@
     }
 
     var requisicaoAtual = ++seqBuscaAluno;
-    var endpointAjax = obterEndpointAjax();
-    var sep = endpointAjax.indexOf('?') === -1 ? '?' : '&';
-    var url =
-      endpointAjax +
-      sep +
-      'acao_ajax=buscar_aluno&q=' +
-      encodeURIComponent(q);
 
-    fetch(url, {
-      method: 'GET',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      cache: 'no-store',
-      credentials: 'same-origin'
-    })
-      .then(function (r) {
-        if (!r.ok) {
-          throw new Error('Falha na consulta (HTTP ' + r.status + ').');
-        }
-        return r.text();
-      })
-      .then(function (texto) {
+    consultarJsonAjax({ acao_ajax: 'buscar_aluno', q: q })
+      .then(function (data) {
         if (requisicaoAtual !== seqBuscaAluno) return;
-
-        var correspondencia = texto.match(/\{\s*"sucesso"\s*:[\s\S]*\}\s*$/);
-
-        if (!correspondencia) {
-          console.error('Resposta AJAX sem JSON válido:', texto);
-          throw new Error(
-            'O servidor não retornou o JSON da busca.'
-          );
-        }
-
-        var data = JSON.parse(correspondencia[0]);
 
         if (!data.sucesso) {
           if (exigirNaoVazio) {

@@ -4,6 +4,7 @@
  * Caminho: /prisma/paginas/simulados/notaManual.php (blank.php?pagina=simulados/notaManual)
  * Estilos: /prisma/estilos/notaManual.css
  * Scripts: /prisma/scripts/notaManual.js
+ * Database: prisma
  */
 
 if (!isset($pdo)) {
@@ -22,9 +23,14 @@ if (!isset($pdo) || !($pdo instanceof PDO)) {
 try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    try {
+        $pdo->exec("USE `prisma`");
+    } catch (Throwable $ignore) {
+        // Caso a conexão já esteja restrita ao database prisma
+    }
 } catch (Throwable $erro) {
     error_log('notaManual: falha ao configurar PDO: ' . $erro->getMessage());
-    echo '<div class="card"><p class="muted">Não foi possível inicializar a conexão com o banco de dados.</p></div>';
+    echo '<div class="card"><p class="muted">Não foi possível inicializar a conexão com o banco de dados prisma.</p></div>';
     return;
 }
 
@@ -55,7 +61,7 @@ function nmTabelaExiste(PDO $pdo, string $tabela): bool
         return false;
     }
     try {
-        $stmt = $pdo->prepare("SHOW TABLES LIKE :t");
+        $stmt = $pdo->prepare("SHOW TABLES FROM `prisma` LIKE :t");
         $stmt->execute([':t' => $tabela]);
         return (bool) $stmt->fetchColumn();
     } catch (Throwable $erro) {
@@ -73,7 +79,7 @@ function nmColunas(PDO $pdo, string $tabela): array
 
     try {
         $mapa = [];
-        foreach ($pdo->query("SHOW COLUMNS FROM `{$tabela}`")->fetchAll(PDO::FETCH_ASSOC) as $c) {
+        foreach ($pdo->query("SHOW COLUMNS FROM `prisma`.`{$tabela}`")->fetchAll(PDO::FETCH_ASSOC) as $c) {
             $mapa[strtolower($c['Field'])] = $c;
         }
         return $mapa;
@@ -99,13 +105,13 @@ function nmDistintos(PDO $pdo, string $tabela, ?string $coluna): array
     }
     $colReal = $cols[strtolower($coluna)]['Field'];
     return $pdo->query(
-        "SELECT DISTINCT `{$colReal}` FROM `{$tabela}`
+        "SELECT DISTINCT `{$colReal}` FROM `prisma`.`{$tabela}`
           WHERE `{$colReal}` IS NOT NULL AND `{$colReal}` <> '' ORDER BY `{$colReal}`"
     )->fetchAll(PDO::FETCH_COLUMN);
 }
 
 /**
- * Carrega períodos da tabela `periodos` (id, descricao), com fallback para `concursos.periodo`.
+ * Carrega períodos da tabela `prisma.periodos` (id, descricao), com fallback para `prisma.concursos.periodo`.
  */
 function nmPeriodos(PDO $pdo): array
 {
@@ -116,8 +122,8 @@ function nmPeriodos(PDO $pdo): array
             $idCol = $cols['id']['Field'];
             $descCol = $cols['descricao']['Field'] ?? null;
             $sql = $descCol
-                ? "SELECT `{$idCol}` AS id, `{$descCol}` AS descricao FROM `periodos` ORDER BY `{$descCol}`, `{$idCol}`"
-                : "SELECT `{$idCol}` AS id, CONCAT('Período #', `{$idCol}`) AS descricao FROM `periodos` ORDER BY `{$idCol}`";
+                ? "SELECT `{$idCol}` AS id, `{$descCol}` AS descricao FROM `prisma`.`periodos` ORDER BY `{$descCol}`, `{$idCol}`"
+                : "SELECT `{$idCol}` AS id, CONCAT('Período #', `{$idCol}`) AS descricao FROM `prisma`.`periodos` ORDER BY `{$idCol}`";
             foreach ($pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $desc = trim((string) ($row['descricao'] ?? ''));
                 $itens[] = [
@@ -138,7 +144,7 @@ function nmPeriodos(PDO $pdo): array
 }
 
 /**
- * Carrega células da tabela `celulas` (se existir) ou de `concursos.celula` / `series.celula`.
+ * Carrega células da tabela `prisma.celulas` (se existir) ou de `prisma.concursos.celula` / `prisma.series.celula`.
  */
 function nmCelulas(PDO $pdo): array
 {
@@ -154,7 +160,7 @@ function nmCelulas(PDO $pdo): array
                     break;
                 }
             }
-            foreach ($pdo->query("SELECT `{$idCol}` AS id, {$labelExpr} AS rotulo FROM `celulas` ORDER BY rotulo, `{$idCol}`")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            foreach ($pdo->query("SELECT `{$idCol}` AS id, {$labelExpr} AS rotulo FROM `prisma`.`celulas` ORDER BY rotulo, `{$idCol}`")->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $rot = trim((string) ($row['rotulo'] ?? ''));
                 $itens[] = [
                     'id'    => (string) $row['id'],
@@ -200,67 +206,110 @@ function nmExtrairNumeroSerie(string $texto): string
 }
 
 /**
- * Carrega séries gravando e filtrando apenas o número (1, 2, 3, 4, 5, 6...).
+ * Busca séries de `prisma.series` filtradas por `celula` (opcionalmente).
+ * Retorna itens com `value` (número da série), `label` (descrição/número) e `id`.
  */
-function nmSeries(PDO $pdo): array
+function nmSeriesPorCelula(PDO $pdo, string $celulaId = ''): array
 {
-    $valores = [];
+    $itens = [];
+    $celulaTrim = trim($celulaId);
 
     if (nmTabelaExiste($pdo, 'series')) {
         $cols = nmColunas($pdo, 'series');
         if (isset($cols['id'], $cols['descricao'])) {
-            $idCol   = $cols['id']['Field'];
-            $descCol = $cols['descricao']['Field'];
-            foreach ($pdo->query("SELECT `{$idCol}` AS id, `{$descCol}` AS descricao FROM `series` ORDER BY `{$idCol}` ASC")->fetchAll(PDO::FETCH_ASSOC) as $row) {
-                $num = nmExtrairNumeroSerie((string) ($row['descricao'] ?? ''));
+            $idCol     = $cols['id']['Field'];
+            $descCol   = $cols['descricao']['Field'];
+            $celulaCol = $cols['celula']['Field'] ?? null;
+
+            $sql = "SELECT `{$idCol}` AS id, `{$descCol}` AS descricao FROM `prisma`.`series`";
+            $params = [];
+
+            if ($celulaTrim !== '' && $celulaCol) {
+                $sql .= " WHERE `{$celulaCol}` = :celula";
+                $params[':celula'] = $celulaTrim;
+            }
+            $sql .= " ORDER BY `{$descCol}` ASC, `{$idCol}` ASC";
+
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $vistos = [];
+            foreach ($rows as $row) {
+                $desc = trim((string) ($row['descricao'] ?? ''));
+                $num  = nmExtrairNumeroSerie($desc);
                 if ($num === '') {
                     $num = nmExtrairNumeroSerie((string) ($row['id'] ?? ''));
                 }
-                if ($num !== '') {
-                    $valores[(int) $num] = $num;
+                $val = $num !== '' ? $num : (string) $row['id'];
+                if ($val === '' || isset($vistos[$val])) {
+                    continue;
                 }
+                $vistos[$val] = true;
+                $itens[] = [
+                    'id'    => (string) $row['id'],
+                    'value' => $val,
+                    'label' => $desc !== '' ? $desc : $val,
+                ];
+            }
+            return $itens;
+        }
+    }
+
+    if ($celulaTrim === '') {
+        foreach (nmDistintos($pdo, 'respostas', 'SERIE') as $s) {
+            $num = nmExtrairNumeroSerie((string) $s);
+            if ($num !== '') {
+                $itens[] = ['id' => $num, 'value' => $num, 'label' => $num];
             }
         }
     }
 
-    foreach (nmDistintos($pdo, 'respostas', 'SERIE') as $s) {
-        $num = nmExtrairNumeroSerie((string) $s);
-        if ($num !== '') {
-            $valores[(int) $num] = $num;
-        }
-    }
-
-    ksort($valores, SORT_NUMERIC);
-
-    $itens = [];
-    foreach ($valores as $num) {
-        $itens[] = [
-            'value' => $num,
-            'label' => $num,
-        ];
-    }
     return $itens;
 }
 
 /**
- * Carrega provas/concursos da tabela `concursos` (id, periodo, celula, descricao, observacao, ano).
+ * Busca provas de `prisma.concursos` filtradas por `periodo` e `celula`.
  */
-function nmProvas(PDO $pdo): array
+function nmProvasPorPeriodoECelula(PDO $pdo, string $periodoId = '', string $celulaId = ''): array
 {
+    $periodoTrim = trim($periodoId);
+    $celulaTrim  = trim($celulaId);
+
+    if ($periodoTrim === '' || $celulaTrim === '') {
+        return [];
+    }
+
     if (nmTabelaExiste($pdo, 'concursos')) {
         $cols = nmColunas($pdo, 'concursos');
         if (isset($cols['id'])) {
-            $idCol = $cols['id']['Field'];
-            $descCol = $cols['descricao']['Field'] ?? null;
-            $anoCol  = $cols['ano']['Field'] ?? null;
+            $idCol     = $cols['id']['Field'];
+            $descCol   = $cols['descricao']['Field'] ?? null;
+            $anoCol    = $cols['ano']['Field'] ?? null;
+            $perCol    = $cols['periodo']['Field'] ?? null;
+            $celulaCol = $cols['celula']['Field'] ?? null;
 
             $selectParts = ["`{$idCol}` AS id"];
             $selectParts[] = $descCol ? "`{$descCol}` AS descricao" : "'' AS descricao";
             $selectParts[] = $anoCol ? "`{$anoCol}` AS ano" : "'' AS ano";
 
-            $rows = $pdo->query(
-                "SELECT " . implode(', ', $selectParts) . " FROM `concursos` ORDER BY `{$idCol}` DESC"
-            )->fetchAll(PDO::FETCH_ASSOC);
+            $sql = "SELECT " . implode(', ', $selectParts) . " FROM `prisma`.`concursos` WHERE 1=1";
+            $params = [];
+
+            if ($perCol) {
+                $sql .= " AND `{$perCol}` = :periodo";
+                $params[':periodo'] = $periodoTrim;
+            }
+            if ($celulaCol) {
+                $sql .= " AND `{$celulaCol}` = :celula";
+                $params[':celula'] = $celulaTrim;
+            }
+
+            $sql .= $descCol ? " ORDER BY `{$descCol}` ASC, `{$idCol}` DESC" : " ORDER BY `{$idCol}` DESC";
+
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $lista = [];
             foreach ($rows as $r) {
@@ -279,10 +328,7 @@ function nmProvas(PDO $pdo): array
         }
     }
 
-    return $pdo->query(
-        "SELECT DISTINCT `prova` AS id, CONCAT('Prova #', `prova`) AS nome
-           FROM `respostas` WHERE `prova` IS NOT NULL ORDER BY `prova` DESC"
-    )->fetchAll(PDO::FETCH_ASSOC);
+    return [];
 }
 
 $opcoesGabarito = [
@@ -313,7 +359,7 @@ function nmLabelLingua($valor): string
 
 $colsRespostas = nmColunas($pdo, 'respostas');
 if (!$colsRespostas) {
-    echo '<div class="card"><p class="muted">A tabela <strong>respostas</strong> não foi encontrada ou não está acessível no banco conectado.</p></div>';
+    echo '<div class="card"><p class="muted">A tabela <strong>prisma.respostas</strong> não foi encontrada ou não está acessível no banco conectado.</p></div>';
     return;
 }
 
@@ -329,7 +375,7 @@ $camposAusentes = array_values(array_filter(
 ));
 if ($camposAusentes) {
     error_log('notaManual: colunas ausentes em respostas: ' . implode(', ', $camposAusentes));
-    echo '<div class="card"><p class="muted">A tabela <strong>respostas</strong> não possui todas as colunas esperadas. Colunas ausentes: '
+    echo '<div class="card"><p class="muted">A tabela <strong>prisma.respostas</strong> não possui todas as colunas esperadas. Colunas ausentes: '
         . e(implode(', ', $camposAusentes)) . '.</p></div>';
     return;
 }
@@ -341,9 +387,50 @@ $colNomeAluno    = $colsAlunos['nome']['Field'] ?? null;
 $temAlunos       = !empty($colCodigoAluno) && !empty($colNomeAluno);
 
 /* ==========================================================================
-   AJAX: BUSCAR ALUNO POR CÓDIGO/RA OU PARTE DO NOME
+   AJAX: SÉRIES POR CÉLULA, PROVAS POR PERÍODO + CÉLULA E BUSCAR ALUNO
    ========================================================================== */
-if (isset($_GET['acao_ajax']) && $_GET['acao_ajax'] === 'buscar_aluno') {
+$acaoAjax = (string) ($_GET['acao_ajax'] ?? '');
+
+if ($acaoAjax === 'series') {
+    if (ob_get_level() > 0) {
+        ob_clean();
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+
+    $celulaAjax = trim((string) ($_GET['celula'] ?? ''));
+    try {
+        $series = $celulaAjax !== '' ? nmSeriesPorCelula($pdo, $celulaAjax) : [];
+        echo json_encode(['sucesso' => true, 'series' => $series], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (Throwable $erro) {
+        error_log('notaManual ajax series: ' . $erro->getMessage());
+        echo json_encode(['sucesso' => false, 'mensagem' => 'Falha ao consultar séries.'], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+
+if ($acaoAjax === 'provas') {
+    if (ob_get_level() > 0) {
+        ob_clean();
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+
+    $periodoAjax = trim((string) ($_GET['periodo'] ?? ''));
+    $celulaAjax  = trim((string) ($_GET['celula'] ?? ''));
+    try {
+        $provas = ($periodoAjax !== '' && $celulaAjax !== '')
+            ? nmProvasPorPeriodoECelula($pdo, $periodoAjax, $celulaAjax)
+            : [];
+        echo json_encode(['sucesso' => true, 'provas' => $provas], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (Throwable $erro) {
+        error_log('notaManual ajax provas: ' . $erro->getMessage());
+        echo json_encode(['sucesso' => false, 'mensagem' => 'Falha ao consultar provas.'], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+
+if ($acaoAjax === 'buscar_aluno') {
     if (ob_get_level() > 0) {
         ob_clean();
     }
@@ -353,7 +440,7 @@ if (isset($_GET['acao_ajax']) && $_GET['acao_ajax'] === 'buscar_aluno') {
     $q = trim((string) ($_GET['q'] ?? ''));
     try {
         if (!$temAlunos) {
-            throw new RuntimeException('Tabela alunos (colunas codigo e nome) não encontrada.');
+            throw new RuntimeException('Tabela prisma.alunos (colunas codigo e nome) não encontrada.');
         }
         $alunos = [];
         if ($q !== '') {
@@ -363,7 +450,7 @@ if (isset($_GET['acao_ajax']) && $_GET['acao_ajax'] === 'buscar_aluno') {
                         '' AS serie,
                         '' AS periodo,
                         '' AS celula
-                   FROM `alunos`
+                   FROM `prisma`.`alunos`
                   WHERE `{$colCodigoAluno}` = :exato
                      OR `{$colCodigoAluno}` LIKE :parteCod
                      OR `{$colNomeAluno}` LIKE :parteNome
@@ -395,7 +482,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_resposta'])) {
 
     try {
         if ($acao === 'excluir') {
-            $stmt = $pdo->prepare("DELETE FROM `respostas` WHERE `ID` = :id");
+            $stmt = $pdo->prepare("DELETE FROM `prisma`.`respostas` WHERE `ID` = :id");
             $stmt->execute([':id' => $id]);
             if ($stmt->rowCount() === 0) {
                 throw new RuntimeException('Registro de resposta não encontrado.');
@@ -458,19 +545,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_resposta'])) {
             }
 
             if ($acao === 'alterar') {
-                $check = $pdo->prepare("SELECT COUNT(*) FROM `respostas` WHERE `ID` = :id");
+                $check = $pdo->prepare("SELECT COUNT(*) FROM `prisma`.`respostas` WHERE `ID` = :id");
                 $check->execute([':id' => $id]);
                 if (!$check->fetchColumn()) {
                     throw new RuntimeException('Registro de resposta não encontrado.');
                 }
                 $params[':ID'] = $id;
-                $pdo->prepare("UPDATE `respostas` SET " . implode(', ', $sets) . " WHERE `ID` = :ID")
+                $pdo->prepare("UPDATE `prisma`.`respostas` SET " . implode(', ', $sets) . " WHERE `ID` = :ID")
                     ->execute($params);
                 $tituloMsg = 'Alteração salva';
                 $textoMsg  = 'Respostas do aluno alteradas com sucesso!';
             } else {
                 $pdo->prepare(
-                    "INSERT INTO `respostas` (" . implode(', ', $colunas) . ")
+                    "INSERT INTO `prisma`.`respostas` (" . implode(', ', $colunas) . ")
                      VALUES (" . implode(', ', $marcadores) . ")"
                 )->execute($params);
                 $tituloMsg = 'Cadastro realizado';
@@ -512,7 +599,7 @@ if ($fBuscaAluno !== '') {
 
     if ($temAlunos) {
         $stmt = $pdo->prepare(
-            "SELECT DISTINCT `{$colCodigoAluno}` FROM `alunos` WHERE `{$colNomeAluno}` LIKE :nm"
+            "SELECT DISTINCT `{$colCodigoAluno}` FROM `prisma`.`alunos` WHERE `{$colNomeAluno}` LIKE :nm"
         );
         $stmt->execute([':nm' => nmLike($fBuscaAluno)]);
         $marcadores = [];
@@ -527,21 +614,21 @@ if ($fBuscaAluno !== '') {
     $where[] = '(' . implode(' OR ', $lista) . ')';
 }
 
-/* Filtra período e célula pela tabela `concursos` (via coluna `prova` em `respostas`) */
+/* Filtra período e célula pela tabela `prisma.concursos` (via coluna `prova` em `prisma.respostas`) */
 $temConcursos = nmTabelaExiste($pdo, 'concursos');
 $colsConcursos = $temConcursos ? nmColunas($pdo, 'concursos') : [];
 
 if ($fPeriodo !== '' && $temConcursos && isset($colsConcursos['periodo'], $colsConcursos['id'])) {
     $colP = $colsConcursos['periodo']['Field'];
     $colCId = $colsConcursos['id']['Field'];
-    $where[] = "`prova` IN (SELECT `{$colCId}` FROM `concursos` WHERE `{$colP}` = :f_periodo)";
+    $where[] = "`prova` IN (SELECT `{$colCId}` FROM `prisma`.`concursos` WHERE `{$colP}` = :f_periodo)";
     $params[':f_periodo'] = $fPeriodo;
 }
 
 if ($fCelula !== '' && $temConcursos && isset($colsConcursos['celula'], $colsConcursos['id'])) {
     $colCel = $colsConcursos['celula']['Field'];
     $colCId = $colsConcursos['id']['Field'];
-    $where[] = "`prova` IN (SELECT `{$colCId}` FROM `concursos` WHERE `{$colCel}` = :f_celula)";
+    $where[] = "`prova` IN (SELECT `{$colCId}` FROM `prisma`.`concursos` WHERE `{$colCel}` = :f_celula)";
     $params[':f_celula'] = $fCelula;
 }
 
@@ -571,7 +658,7 @@ $selectSql = implode(', ', array_map(function ($c) {
 }, $colunasSelect));
 
 $porPagina = 12;
-$stmt = $pdo->prepare("SELECT COUNT(*) FROM `respostas`" . $whereSql);
+$stmt = $pdo->prepare("SELECT COUNT(*) FROM `prisma`.`respostas`" . $whereSql);
 $stmt->execute($params);
 $total = (int) $stmt->fetchColumn();
 $totalPaginas = max(1, (int) ceil($total / $porPagina));
@@ -579,7 +666,7 @@ $paginaAtual  = min(max(1, (int) ($_GET['p'] ?? 1)), $totalPaginas);
 $offset       = ($paginaAtual - 1) * $porPagina;
 
 $stmt = $pdo->prepare(
-    "SELECT {$selectSql} FROM `respostas`{$whereSql} ORDER BY `ID` DESC LIMIT :limit OFFSET :offset"
+    "SELECT {$selectSql} FROM `prisma`.`respostas`{$whereSql} ORDER BY `ID` DESC LIMIT :limit OFFSET :offset"
 );
 foreach ($params as $chave => $valor) {
     $stmt->bindValue($chave, $valor);
@@ -594,7 +681,7 @@ $ras = array_values(array_unique(array_filter(array_column($registros, 'RA'), 's
 if ($temAlunos && $ras) {
     $stmt = $pdo->prepare(
         "SELECT `{$colCodigoAluno}` AS codigo, `{$colNomeAluno}` AS nome
-           FROM `alunos`
+           FROM `prisma`.`alunos`
           WHERE `{$colCodigoAluno}` IN (" . implode(',', array_fill(0, count($ras), '?')) . ")"
     );
     $stmt->execute($ras);
@@ -610,12 +697,42 @@ if ($temAlunos && $ras) {
     unset($r);
 }
 
-$provasDisponiveis = nmProvas($pdo);
+/* Períodos e Células carregam junto com a página; Séries e Provas carregam conforme seleção */
 $listaPeriodos     = nmPeriodos($pdo);
 $listaCelulas      = nmCelulas($pdo);
-$listaSeries       = nmSeries($pdo);
+$listaSeriesFiltro = $fCelula !== '' ? nmSeriesPorCelula($pdo, $fCelula) : [];
+$provasFiltro      = ($fPeriodo !== '' && $fCelula !== '') ? nmProvasPorPeriodoECelula($pdo, $fPeriodo, $fCelula) : [];
 $listaCores        = nmDistintos($pdo, 'respostas', 'COR');
 $listaLinguas      = nmDistintos($pdo, 'respostas', 'LINGUA');
+
+/* Mapa de prova => [periodo, celula] para pré-preencher o modal ao editar um registro */
+$mapaConcursosPorId = [];
+if ($temConcursos && isset($colsConcursos['id'])) {
+    $cIdCol  = $colsConcursos['id']['Field'];
+    $cPerCol = $colsConcursos['periodo']['Field'] ?? null;
+    $cCelCol = $colsConcursos['celula']['Field'] ?? null;
+    $selConc = ["`{$cIdCol}` AS id"];
+    $selConc[] = $cPerCol ? "`{$cPerCol}` AS periodo" : "'' AS periodo";
+    $selConc[] = $cCelCol ? "`{$cCelCol}` AS celula" : "'' AS celula";
+    foreach ($pdo->query("SELECT " . implode(', ', $selConc) . " FROM `prisma`.`concursos`")->fetchAll(PDO::FETCH_ASSOC) as $cRow) {
+        $mapaConcursosPorId[(string) $cRow['id']] = [
+            'periodo' => (string) ($cRow['periodo'] ?? ''),
+            'celula'  => (string) ($cRow['celula'] ?? ''),
+        ];
+    }
+}
+
+foreach ($registros as &$regItem) {
+    $idProvaReg = (string) ($regItem['prova'] ?? '');
+    if ($idProvaReg !== '' && isset($mapaConcursosPorId[$idProvaReg])) {
+        $regItem['periodo_id'] = $mapaConcursosPorId[$idProvaReg]['periodo'];
+        $regItem['celula_id']  = $mapaConcursosPorId[$idProvaReg]['celula'];
+    } else {
+        $regItem['periodo_id'] = '';
+        $regItem['celula_id']  = '';
+    }
+}
+unset($regItem);
 
 $inicioItem = $total > 0 ? $offset + 1 : 0;
 $fimItem    = min($offset + $porPagina, $total);
@@ -662,7 +779,7 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
     <div>
       <div class="card-title">Lançamento de Respostas / Notas Individuais</div>
       <div class="card-note">
-        CRUD na tabela <code>respostas</code> (<code>RA</code>, <code>prova</code>, <code>SERIE</code>, <code>COR</code>, <code>LINGUA</code>, <code>Q1..Q100</code>)
+        CRUD na tabela <code>prisma.respostas</code> (<code>RA</code>, <code>prova</code>, <code>SERIE</code>, <code>COR</code>, <code>LINGUA</code>, <code>Q1..Q100</code>)
       </div>
     </div>
     <button type="button" class="btn-primary" id="btnNovaResposta">
@@ -670,7 +787,7 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
     </button>
   </div>
 
-  <!-- Filtros: período, célula, série, prova, gabarito (COR), língua + aluno -->
+  <!-- Filtros de pesquisa: período e célula carregam com a página; série pela célula; prova por período + célula -->
   <form method="get" action="blank.php" class="filtros-grid" id="formFiltrosRespostas">
     <input type="hidden" name="pagina" value="simulados/notaManual">
 
@@ -681,7 +798,7 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
 
     <label class="campo-filtro">
       <i class="ti ti-calendar" aria-hidden="true"></i>
-      <select name="periodo">
+      <select name="periodo" id="filtroPeriodo">
         <option value="">Todos os períodos</option>
         <?php foreach ($listaPeriodos as $per): ?>
           <option value="<?= e($per['id']) ?>" <?= (string) $per['id'] === $fPeriodo ? 'selected' : '' ?>>
@@ -693,7 +810,7 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
 
     <label class="campo-filtro">
       <i class="ti ti-users-group" aria-hidden="true"></i>
-      <select name="celula">
+      <select name="celula" id="filtroCelula">
         <option value="">Todas as células</option>
         <?php foreach ($listaCelulas as $cel): ?>
           <option value="<?= e($cel['id']) ?>" <?= (string) $cel['id'] === $fCelula ? 'selected' : '' ?>>
@@ -705,9 +822,9 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
 
     <label class="campo-filtro">
       <i class="ti ti-school" aria-hidden="true"></i>
-      <select name="serie">
+      <select name="serie" id="filtroSerie">
         <option value="">Todas as séries</option>
-        <?php foreach ($listaSeries as $ser): ?>
+        <?php foreach ($listaSeriesFiltro as $ser): ?>
           <option value="<?= e($ser['value']) ?>" <?= (string) $ser['value'] === $fSerie ? 'selected' : '' ?>>
             <?= e($ser['label']) ?>
           </option>
@@ -717,9 +834,9 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
 
     <label class="campo-filtro">
       <i class="ti ti-file-text" aria-hidden="true"></i>
-      <select name="prova">
+      <select name="prova" id="filtroProva">
         <option value="">Todas as provas</option>
-        <?php foreach ($provasDisponiveis as $p): ?>
+        <?php foreach ($provasFiltro as $p): ?>
           <option value="<?= e($p['id']) ?>" <?= (string) $p['id'] === $fProva ? 'selected' : '' ?>>
             <?= e($p['nome']) ?> (#<?= e($p['id']) ?>)
           </option>
@@ -767,7 +884,7 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
 
     <div class="filtros-acoes">
       <button type="submit" class="btn-primary"><i class="ti ti-filter" aria-hidden="true"></i> Filtrar</button>
-      <a href="<?= e($endpointAjaxPhp) ?>" class="btn-ghost">Limpar</a>
+      <a href="<?= e($endpointAjaxPhp) ?>" class="btn-ghost" id="btnLimparFiltrosPesquisa">Limpar</a>
     </div>
   </form>
 
@@ -885,7 +1002,7 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
         <div class="lista-sugestoes" id="sugestoesAlunoModal"></div>
       </div>
 
-      <!-- Passo 2: Dados principais e filtros contextuais -->
+      <!-- Passo 2: Dados principais e filtros contextuais no modal -->
       <div class="campos-meta-form">
         <div class="campo-item">
           <label for="campoRA">Código / RA *</label>
@@ -896,21 +1013,33 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
           <input type="text" id="campoAlunoNome" readonly placeholder="Preenchido pela busca">
         </div>
         <div class="campo-item">
+          <label for="campoPeriodo">Período *</label>
+          <select id="campoPeriodo">
+            <option value="">Selecione</option>
+            <?php foreach ($listaPeriodos as $per): ?>
+              <option value="<?= e($per['id']) ?>"><?= e($per['label']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="campo-item">
+          <label for="campoCelula">Célula *</label>
+          <select id="campoCelula">
+            <option value="">Selecione</option>
+            <?php foreach ($listaCelulas as $cel): ?>
+              <option value="<?= e($cel['id']) ?>"><?= e($cel['label']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="campo-item">
           <label for="campoSerie">Série</label>
           <select name="SERIE" id="campoSerie">
             <option value="">Selecione</option>
-            <?php foreach ($listaSeries as $ser): ?>
-              <option value="<?= e($ser['value']) ?>"><?= e($ser['label']) ?></option>
-            <?php endforeach; ?>
           </select>
         </div>
         <div class="campo-item">
           <label for="campoProva">Prova *</label>
           <select name="prova" id="campoProva" required>
             <option value="">Selecione</option>
-            <?php foreach ($provasDisponiveis as $p): ?>
-              <option value="<?= e($p['id']) ?>"><?= e($p['nome']) ?> (#<?= e($p['id']) ?>)</option>
-            <?php endforeach; ?>
           </select>
         </div>
         <div class="campo-item">
@@ -952,7 +1081,9 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/notaManual';
 
 <script>
 window.__NOTA_MANUAL_CONFIG__ = {
-  endpointAjax: <?= json_encode($endpointAjaxPhp, JSON_UNESCAPED_UNICODE) ?>
+  endpointAjax: <?= json_encode($endpointAjaxPhp, JSON_UNESCAPED_UNICODE) ?>,
+  filtroSerieSelecionada: <?= json_encode($fSerie, JSON_UNESCAPED_UNICODE) ?>,
+  filtroProvaSelecionada: <?= json_encode($fProva, JSON_UNESCAPED_UNICODE) ?>
 };
 </script>
 <script src="<?= e(assetNotaManual('scripts/notaManual.js')) ?>"></script>

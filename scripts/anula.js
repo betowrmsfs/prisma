@@ -7,11 +7,12 @@
   var form          = el('formAnula');
   var selectPeriodo = el('selectPeriodo');
   var selectCelula  = el('selectCelula');
+  var selectSerie   = el('selectSerie');
   var selectProva   = el('selectProva');
   var campoQuestao  = el('campoQuestao');
   var botaoAnular   = el('btnAnular');
 
-  if (!form) return;
+  if (!form || !selectPeriodo || !selectCelula || !selectSerie || !selectProva) return;
 
   var FUNDO_CLARO  = 'rgba(11, 29, 54, 0.78)';
   var TEMPO_TOAST  = 3500;
@@ -140,42 +141,66 @@
   }
 
   /* ============ Filtros em cascata ============ */
-  function limparSelect(select) {
+  function limparSelect(select, desabilitar) {
     select.length = 1;
     select.value = '';
-    select.disabled = true;
+    select.disabled = !!desabilitar;
   }
 
-  function carregarOpcoes(ajax, select) {
-    var periodo = selectPeriodo.value;
+  function carregarSeries() {
     var celula = selectCelula.value;
+    limparSelect(selectSerie, true);
+    if (!celula) return;
 
-    requisitar(ajax, { periodo: periodo, celula: celula })
+    requisitar('series', { celula: celula })
+      .then(function (itens) {
+        if (celula !== selectCelula.value) return;
+        limparSelect(selectSerie, false);
+        itens.forEach(function (item) {
+          selectSerie.add(new Option(item.descricao, item.id));
+        });
+        selectSerie.disabled = itens.length === 0;
+        if (!itens.length) avisar('warning', 'Atenção!', 'Nenhuma série encontrada para esta célula.');
+      })
+      .catch(function () {
+        avisar('error', 'Erro!', 'Não foi possível carregar as séries.');
+      });
+  }
+
+  function carregarProvas() {
+    var periodo = selectPeriodo.value;
+    var celula  = selectCelula.value;
+    limparSelect(selectProva, true);
+    if (!periodo || !celula) return;
+
+    requisitar('provas', { periodo: periodo, celula: celula })
       .then(function (itens) {
         if (periodo !== selectPeriodo.value || celula !== selectCelula.value) return;
-        limparSelect(select);
-        itens.forEach(function (item) { select.add(new Option(item.descricao, item.id)); });
-        select.disabled = itens.length === 0;
-        if (!itens.length) avisar('warning', 'Atenção!', 'Nenhum resultado para este filtro.');
+        limparSelect(selectProva, false);
+        itens.forEach(function (item) {
+          selectProva.add(new Option(item.descricao, item.id));
+        });
+        selectProva.disabled = itens.length === 0;
+        if (!itens.length) avisar('warning', 'Atenção!', 'Nenhuma prova encontrada para o período e célula selecionados.');
       })
-      .catch(function () { avisar('error', 'Erro!', 'Não foi possível carregar as opções.'); });
+      .catch(function () {
+        avisar('error', 'Erro!', 'Não foi possível carregar as provas.');
+      });
   }
 
   selectPeriodo.addEventListener('change', function () {
-    limparSelect(selectCelula);
-    limparSelect(selectProva);
-    if (selectPeriodo.value) carregarOpcoes('celulas', selectCelula);
+    carregarProvas();
   });
 
   selectCelula.addEventListener('change', function () {
-    limparSelect(selectProva);
-    if (selectCelula.value) carregarOpcoes('provas', selectProva);
+    carregarSeries();
+    carregarProvas();
   });
 
   el('btnLimpar').addEventListener('click', function () {
     form.reset();
-    limparSelect(selectCelula);
-    limparSelect(selectProva);
+    limparSelect(selectSerie, true);
+    limparSelect(selectProva, true);
   });
 
   /* ============ Anulação / ajuste ============ */
@@ -208,8 +233,8 @@
     ev.preventDefault();
     var questao = Number(campoQuestao.value);
 
-    if (!selectProva.value || !marcado('cor') || !marcado('lingua') || !marcado('pontuacao')) {
-      avisar('warning', 'Atenção!', 'Preencha todos os campos antes de aplicar o ajuste.');
+    if (!selectPeriodo.value || !selectCelula.value || !selectSerie.value || !selectProva.value || !marcado('cor') || !marcado('lingua') || !marcado('pontuacao')) {
+      avisar('warning', 'Atenção!', 'Preencha período, célula, série, prova, gabarito, língua e pontuação antes de aplicar o ajuste.');
       return;
     }
     if (!Number.isInteger(questao) || questao < 1 || questao > 100) {
@@ -217,10 +242,14 @@
       return;
     }
 
-    var texto = 'A questão Q' + questao + ' da prova "' + selectProva.options[selectProva.selectedIndex].text +
-      '" (' + marcado('cor').parentNode.textContent.trim() + ', ' + marcado('lingua').parentNode.textContent.trim() +
+    var textoSerie = selectSerie.options[selectSerie.selectedIndex] ? selectSerie.options[selectSerie.selectedIndex].text : selectSerie.value;
+    var textoProva = selectProva.options[selectProva.selectedIndex] ? selectProva.options[selectProva.selectedIndex].text : selectProva.value;
+
+    var texto = 'A questão Q' + questao + ' da prova "' + textoProva +
+      '" · Série "' + textoSerie + '" (' + marcado('cor').parentNode.textContent.trim() +
+      ', ' + marcado('lingua').parentNode.textContent.trim() +
       ') receberá ' + marcado('pontuacao').parentNode.textContent.trim() +
-      ' em todas as séries. Isso não pode ser desfeito.';
+      ' na tabela respostas. Isso não pode ser desfeito.';
 
     if (!window.Swal) {
       if (window.confirm('Aplicar ajuste? ' + texto)) enviar().then(mostrarResultado);

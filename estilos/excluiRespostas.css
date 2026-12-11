@@ -3,7 +3,6 @@
    Caminho: /prisma/estilos/excluiRespostas.css
    ========================================================================== */
 
-/* Barra de caminho (breadcrumb) idêntica ao padrão PRISMA */
 .prisma-caminho-bar {
   display: flex;
   align-items: center;
@@ -43,7 +42,6 @@
   font-weight: 600;
 }
 
-/* Cabeçalho interno do módulo */
 .excl-resp-header {
   display: flex;
   align-items: center;
@@ -68,8 +66,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #33445f;
-  border: 1px solid #222d32;
+  background: var(--bg-700, #132c4e);
+  border: 1px solid rgba(212, 169, 79, 0.35);
   color: var(--gold, #d4a94f);
   font-size: 18px;
   flex-shrink: 0;
@@ -91,19 +89,18 @@
   color: var(--gold, #d4a94f);
 }
 
-/* Linhas de filtros em 2 blocos (linha 1: 2 colunas; linha 2: 2 colunas iguais) */
+/* Estrutura em 2 linhas: Linha 1 com os 4 dropdowns; Linha 2 com os 2 botões */
 .excl-resp-linhas {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-bottom: 22px;
+  gap: 20px;
 }
 
-.excl-resp-grid-topo,
-.excl-resp-grid-base {
+/* Linha 1: todos os 4 dropdownlists na horizontal */
+.excl-resp-grid-filtros {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
   width: 100%;
 }
 
@@ -136,16 +133,12 @@
   border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.16));
   background: var(--bg-800, #0f172a);
   color: var(--text-500, #94a3b8);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .excl-resp-select-wrap:focus-within {
   border-color: var(--gold, #d4a94f);
   box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
-}
-
-.excl-resp-select-wrap.is-disabled {
-  opacity: 0.6;
 }
 
 .excl-resp-select-wrap select {
@@ -162,11 +155,6 @@
   cursor: pointer;
 }
 
-.excl-resp-select-wrap select:disabled {
-  cursor: not-allowed;
-  color: var(--text-500, #94a3b8);
-}
-
 .excl-resp-select-wrap select option {
   background: var(--bg-700, #132c4e);
   color: var(--text-100, #f1f5f9);
@@ -178,44 +166,48 @@
   line-height: 1.3;
 }
 
-/* Barra de ações */
-.excl-resp-acoes {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
+/* Linha 2: dois botões ocupando toda a largura com o mesmo tamanho */
+.excl-resp-grid-botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
   padding-top: 16px;
   border-top: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.12));
 }
 
-.btn-excluir-respostas {
-  height: 38px;
+.btn-azul-acao {
+  width: 100%;
+  height: 42px;
   padding: 0 18px;
-  border: none;
   border-radius: 8px;
-  background: #dc2626;
-  color: #ffffff;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: linear-gradient(180deg, #1b4275 0%, #132c4e 100%);
+  color: #f8fafc;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
+  letter-spacing: 0.02em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+  box-shadow: 0 6px 16px rgba(3, 25, 34, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease, opacity 0.15s ease;
 }
 
-.btn-excluir-respostas:hover:not(:disabled) {
-  background: #b91c1c;
+.btn-azul-acao:hover:not(:disabled) {
+  background: linear-gradient(180deg, #255696 0%, #193b68 100%);
+  border-color: var(--gold, #d4a94f);
+  box-shadow: 0 8px 20px rgba(3, 25, 34, 0.5), 0 0 0 3px rgba(212, 169, 79, 0.16);
 }
 
-.btn-excluir-respostas:active:not(:disabled) {
+.btn-azul-acao:active:not(:disabled) {
   transform: scale(0.99);
 }
 
-.btn-excluir-respostas:disabled {
+.btn-azul-acao:disabled {
   opacity: 0.65;
   cursor: not-allowed;
 }
@@ -359,16 +351,16 @@
   }
 }
 
-/* Responsividade */
-@media (max-width: 640px) {
-  .excl-resp-grid-topo,
-  .excl-resp-grid-base {
-    grid-template-columns: 1fr;
+@media (max-width: 1024px) {
+  .excl-resp-grid-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .excl-resp-acoes .btn-excluir-respostas,
-  .excl-resp-acoes .btn-ghost {
-    width: 100%;
-    justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .excl-resp-grid-filtros,
+  .excl-resp-grid-botoes {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -484,44 +476,35 @@
   font-weight: 600;
   cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: #33445f;
+  background: #1b4275;
   color: #f1f5f9;
   transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
 .swal-fil-btn:hover {
-  background: #3b4d6a;
-  border-color: rgba(212, 169, 79, 0.45);
+  background: #255696;
+  border-color: #d4a94f;
 }
 
 .swal2-popup.swal-fil-popup .swal2-confirm.swal-fil-btn {
-  background: #d4a94f;
-  border-color: #d4a94f;
-  color: #0f172a;
-}
-
-.swal2-popup.swal-fil-popup .swal2-confirm.swal-fil-btn:hover {
-  background: #dfb863;
-}
-
-.swal2-popup.swal-fil-popup.swal-fil-perigo .swal2-confirm.swal-fil-btn {
-  background: #dc2626;
-  border-color: #dc2626;
+  background: #1e4b86;
+  border-color: rgba(56, 189, 248, 0.45);
   color: #ffffff;
 }
 
-.swal2-popup.swal-fil-popup.swal-fil-perigo .swal2-confirm.swal-fil-btn:hover {
-  background: #b91c1c;
+.swal2-popup.swal-fil-popup .swal2-confirm.swal-fil-btn:hover {
+  background: #2860a8;
+  border-color: #d4a94f;
 }
 
 .swal2-popup.swal-fil-popup .swal2-cancel.swal-fil-btn {
-  background: rgba(15, 23, 42, 0.75);
+  background: rgba(15, 23, 42, 0.8);
   border-color: rgba(255, 255, 255, 0.16);
   color: #cbd5e1;
 }
 
 .swal2-popup.swal-fil-popup .swal2-cancel.swal-fil-btn:hover {
-  background: rgba(51, 68, 95, 0.75);
+  background: rgba(27, 66, 117, 0.75);
   color: #ffffff;
 }
 

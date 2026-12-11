@@ -184,6 +184,59 @@
   color: var(--text-100, #f1f5f9);
 }
 
+/* Primeira linha: pasta, separador e tipo de arquivo */
+.leitor-grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.leitor-linha-filtros .leitor-info {
+  flex: 1 1 auto;
+}
+
+/* Segunda linha: célula e série com a mesma largura */
+.leitor-linha-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.leitor-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.leitor-campo .leitor-select-campo {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.leitor-select-campo select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.leitor-erro {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: #f87171;
+}
+
+@media (max-width: 600px) {
+  .leitor-linha-selects {
+    grid-template-columns: 1fr;
+  }
+
+  .leitor-grupo {
+    flex-wrap: wrap;
+  }
+}
+
 /* Chave (Switch) elegante para respostas.txt / gabaritos.txt */
 .leitor-switch-wrap {
   display: inline-flex;

@@ -60,11 +60,16 @@ if ($ajax === 'celulas') {
 }
 
 if ($ajax === 'provas') {
+    $periodoFiltro = (int) ($_GET['periodo'] ?? 0);
+    $celulaFiltro  = (int) ($_GET['celula'] ?? 0);
+    if ($periodoFiltro <= 0 || $celulaFiltro <= 0) {
+        responderCorrigir([]);
+    }
     $st = $pdo->prepare(
         "SELECT id, descricao FROM concursos
           WHERE periodo = :periodo AND celula = :celula ORDER BY descricao ASC"
     );
-    $st->execute([':periodo' => (int) ($_GET['periodo'] ?? 0), ':celula' => (int) ($_GET['celula'] ?? 0)]);
+    $st->execute([':periodo' => $periodoFiltro, ':celula' => $celulaFiltro]);
     responderCorrigir($st->fetchAll(PDO::FETCH_ASSOC));
 }
 

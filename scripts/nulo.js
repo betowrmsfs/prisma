@@ -1,4 +1,3 @@
-/* PRISMA - Preencher Campos Vazios | /prisma/scripts/nulo.js */
 (function () {
   'use strict';
 
@@ -8,6 +7,7 @@
   var formFiltro     = el('formFiltroNulo');
   var selectPeriodo  = el('selectPeriodo');
   var selectCelula   = el('selectCelula');
+  var selectSerie    = el('selectSerie');
   var selectProva    = el('selectProva');
   var campoBusca     = el('campoBuscaNulo');
   var areaResultados = el('areaResultadosNulo');
@@ -20,6 +20,7 @@
   var FUNDO_CLARO   = 'rgba(241, 245, 249, 0.72)';
   var TEMPO_TOAST   = 2200;
   var reqAtual      = null;
+  var reqOpcoes     = {};
   var debounceBusca = null;
   var focoAnterior  = null;
   var raModal       = '';
@@ -166,6 +167,7 @@
     var params = new URLSearchParams({ pagina: 'simulados/nulo' });
     if (selectPeriodo.value) params.set('periodo', selectPeriodo.value);
     if (selectCelula.value) params.set('celula', selectCelula.value);
+    if (selectSerie.value) params.set('serie', selectSerie.value);
     if (selectProva.value) params.set('prova', selectProva.value);
     if (campoBusca.value.trim()) params.set('busca', campoBusca.value.trim());
     if (pagina > 1) params.set('p', String(pagina));
@@ -200,12 +202,14 @@
         return resp.json();
       })
       .then(function (data) {
+        if (controller.signal.aborted) return;
         areaResultados.innerHTML = data.html;
         areaResultados.classList.remove('is-atualizando');
         atualizarBotaoTodos();
       })
       .catch(function (err) {
-        if (err.name !== 'AbortError') window.location.href = urlVisivel;
+        if (err && err.name === 'AbortError') return;
+        window.location.href = urlVisivel;
       });
   }
 
@@ -215,39 +219,91 @@
     select.disabled = true;
   }
 
-  function carregarOpcoes(tipo, select) {
-    var periodo = selectPeriodo.value;
-    var celula = selectCelula.value;
-    var params = montarParams(1);
-    params.set('ajax', tipo);
+  function cancelarOpcao(tipo) {
+    if (reqOpcoes[tipo]) {
+      reqOpcoes[tipo].abort();
+      delete reqOpcoes[tipo];
+    }
+  }
 
-    fetch('blank.php?' + params.toString())
-      .then(function (resp) { return resp.json(); })
+  function carregarOpcoes(tipo, select) {
+    cancelarOpcao(tipo);
+
+    var periodo = selectPeriodo.value;
+    var celula  = selectCelula.value;
+
+    if (tipo === 'celulas' && !periodo) {
+      limparSelect(select);
+      return;
+    }
+    if ((tipo === 'series' || tipo === 'provas') && (!periodo || !celula)) {
+      limparSelect(select);
+      return;
+    }
+
+    var params = new URLSearchParams({ pagina: 'simulados/nulo', ajax: tipo });
+    if (periodo) params.set('periodo', periodo);
+    if (celula && (tipo === 'series' || tipo === 'provas')) params.set('celula', celula);
+
+    var controller = new AbortController();
+    reqOpcoes[tipo] = controller;
+
+    fetch('blank.php?' + params.toString(), {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      signal: controller.signal
+    })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('Falha ao carregar ' + tipo);
+        return resp.json();
+      })
       .then(function (lista) {
-        /* ignora resposta de um filtro que já mudou */
-        if (periodo !== selectPeriodo.value || celula !== selectCelula.value) return;
+        if (controller.signal.aborted) return;
+        if (periodo !== selectPeriodo.value) return;
+        if ((tipo === 'series' || tipo === 'provas') && celula !== selectCelula.value) return;
+
         limparSelect(select);
-        lista.forEach(function (item) { select.add(new Option(item.descricao, item.id)); });
+        if (!Array.isArray(lista)) return;
+        lista.forEach(function (item) {
+          select.add(new Option(item.descricao, item.id));
+        });
         select.disabled = lista.length === 0;
         if (!lista.length) select.options[0].text = 'Nenhum resultado';
       })
-      .catch(function () {
+      .catch(function (err) {
+        if (err && err.name === 'AbortError') return;
         avisar('error', 'Erro!', 'Não foi possível carregar as opções.');
       });
   }
 
+  /* 1. Ao selecionar o período: carrega APENAS as células; zera série e prova */
   selectPeriodo.addEventListener('change', function () {
+    cancelarOpcao('series');
+    cancelarOpcao('provas');
     limparSelect(selectCelula);
+    limparSelect(selectSerie);
     limparSelect(selectProva);
-    if (selectPeriodo.value) carregarOpcoes('celulas', selectCelula);
+
+    if (selectPeriodo.value) {
+      carregarOpcoes('celulas', selectCelula);
+    }
     carregarResultados(1);
   });
 
+  /* 2. Ao selecionar a célula: carrega séries e provas (com período + célula) */
   selectCelula.addEventListener('change', function () {
+    cancelarOpcao('series');
+    cancelarOpcao('provas');
+    limparSelect(selectSerie);
     limparSelect(selectProva);
-    if (selectCelula.value) carregarOpcoes('provas', selectProva);
+
+    if (selectPeriodo.value && selectCelula.value) {
+      carregarOpcoes('series', selectSerie);
+      carregarOpcoes('provas', selectProva);
+    }
     carregarResultados(1);
   });
+
+  selectSerie.addEventListener('change', function () { carregarResultados(1); });
 
   selectProva.addEventListener('change', function () { carregarResultados(1); });
 
@@ -264,9 +320,13 @@
   formFiltro.addEventListener('click', function (ev) {
     if (!ev.target.closest('.alunos-limpar')) return;
     ev.preventDefault();
+    cancelarOpcao('celulas');
+    cancelarOpcao('series');
+    cancelarOpcao('provas');
     selectPeriodo.value = '';
     campoBusca.value = '';
     limparSelect(selectCelula);
+    limparSelect(selectSerie);
     limparSelect(selectProva);
     carregarResultados(1);
   });
@@ -276,6 +336,7 @@
     el('campoAcaoNulo').value = acao;
     el('campoProvaNulo').value = selectProva.value;
     el('campoRaNulo').value = ra || '';
+    el('campoSerieNulo').value = selectSerie.value;
     botaoTodos.disabled = true;
     botaoAluno.disabled = true;
 
@@ -294,7 +355,8 @@
   botaoTodos.addEventListener('click', function () {
     var total = el('nuloResumo').dataset.total;
     var prova = selectProva.options[selectProva.selectedIndex].text;
-    confirmar('Tem certeza?', 'Os campos vazios de ' + total + ' registro(s) da prova "' + prova + '" serão preenchidos com 0.')
+    var serie = selectSerie.value ? ', série "' + selectSerie.options[selectSerie.selectedIndex].text + '",' : '';
+    confirmar('Tem certeza?', 'Os campos vazios de ' + total + ' registro(s) da prova "' + prova + '"' + serie + ' serão preenchidos com 0.')
       .then(function (ok) { if (ok) enviar('prova'); });
   });
 

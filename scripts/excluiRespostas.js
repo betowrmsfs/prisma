@@ -4,24 +4,25 @@
   var form           = document.getElementById('formExcluirRespostas');
   var selectPeriodo  = document.getElementById('selectPeriodoId');
   var selectCelula   = document.getElementById('selectCelulaId');
-  var selectConcurso = document.getElementById('selectConcursoId');
   var selectSerie    = document.getElementById('selectSerieId');
+  var selectConcurso = document.getElementById('selectConcursoId');
   var campoDestino   = document.getElementById('campoDestinoExclusao');
   var botaoLimpar    = document.getElementById('btnLimparRespostas');
   var botaoExcluir   = document.getElementById('btnExcluirRespostas');
 
-  if (!form || !selectPeriodo || !selectCelula || !selectConcurso || !selectSerie || !campoDestino) return;
+  if (!form || !selectPeriodo || !selectCelula || !selectSerie || !selectConcurso || !campoDestino) return;
 
   var configEl         = document.getElementById('configExcluiRespostas');
-  var endpointBase     = (configEl && configEl.dataset.endpoint) ? configEl.dataset.endpoint : 'excluiRespostas.php';
+  var endpointBase     = (configEl && configEl.dataset.endpoint) ? configEl.dataset.endpoint : '/prisma/paginas/simulados/excluiRespostas.php';
   var initialPeriodoId = (configEl && configEl.dataset.periodo) ? configEl.dataset.periodo : '';
   var initialCelulaId  = (configEl && configEl.dataset.celula) ? configEl.dataset.celula : '';
+  var initialSerieId   = (configEl && configEl.dataset.serie) ? configEl.dataset.serie : '';
   var initialProvaId   = (configEl && configEl.dataset.prova) ? configEl.dataset.prova : '';
 
   var FUNDO_AZUL    = 'rgba(3, 25, 34, 0.72)';
   var TEMPO_TOAST    = 2400;
-  var reqCelulas     = null;
   var reqConcursos   = null;
+  var reqSeries      = null;
 
   var ALERTA_BASE = {
     width: 'auto',
@@ -146,20 +147,20 @@
           confirmButtonText: 'Continuar',
           cancelButtonText: 'Cancelar',
           html:
-            '<p class="swal-fil-intro">Escolha se os registros correspondentes aos filtros devem ser removidos de <strong>Gabaritos</strong> (tabela <strong>gabaritos</strong>) ou de <strong>Respostas</strong> (tabela <strong>respostas</strong>):</p>' +
+            '<p class="swal-fil-intro">Escolha se os registros correspondentes aos filtros devem ser removidos de <strong>Gabaritos</strong> (tabela <strong>prisma.gabaritos</strong>) ou de <strong>Respostas</strong> (tabela <strong>prisma.respostas</strong>):</p>' +
             '<div class="swal-escolha-tabela" id="swalOpcoesTabela">' +
               '<label class="swal-opcao-tabela">' +
                 '<input type="radio" name="swal_alvo_tabela" value="gabaritos"' + (selecionado === 'gabaritos' ? ' checked' : '') + '>' +
                 '<span class="swal-opcao-texto">' +
                   '<span class="swal-opcao-titulo">Gabaritos</span>' +
-                  '<span class="swal-opcao-desc">Apaga os registros da tabela <strong>gabaritos</strong></span>' +
+                  '<span class="swal-opcao-desc">Apaga os registros da tabela <strong>prisma.gabaritos</strong></span>' +
                 '</span>' +
               '</label>' +
               '<label class="swal-opcao-tabela">' +
                 '<input type="radio" name="swal_alvo_tabela" value="respostas"' + (selecionado === 'respostas' ? ' checked' : '') + '>' +
                 '<span class="swal-opcao-texto">' +
                   '<span class="swal-opcao-titulo">Respostas</span>' +
-                  '<span class="swal-opcao-desc">Apaga os registros da tabela <strong>respostas</strong></span>' +
+                  '<span class="swal-opcao-desc">Apaga os registros da tabela <strong>prisma.respostas</strong></span>' +
                 '</span>' +
               '</label>' +
             '</div>',
@@ -183,7 +184,7 @@
     return new Promise(function (resolve) {
       var ehGabarito = alvo === 'gabaritos';
       var nomeAlvo = ehGabarito ? 'Gabaritos' : 'Respostas';
-      var nomeTabela = ehGabarito ? 'gabaritos' : 'respostas';
+      var nomeTabela = ehGabarito ? 'prisma.gabaritos' : 'prisma.respostas';
 
       if (window.Swal) {
         var config = Object.assign({}, ALERTA_BASE, {
@@ -199,10 +200,7 @@
           reverseButtons: true,
           focusCancel: true,
           confirmButtonText: 'Sim, excluir',
-          cancelButtonText: 'Cancelar',
-          customClass: Object.assign({}, ALERTA_BASE.customClass, {
-            popup: 'swal-fil-popup swal-fil-perigo'
-          })
+          cancelButtonText: 'Cancelar'
         });
         Swal.fire(config).then(function (res) { resolve(!!res.isConfirmed); });
       } else {
@@ -213,7 +211,7 @@
 
   function mostrarProcessando(alvo) {
     if (!window.Swal) return;
-    var nomeTabela = alvo === 'gabaritos' ? 'gabaritos' : 'respostas';
+    var nomeTabela = alvo === 'gabaritos' ? 'prisma.gabaritos' : 'prisma.respostas';
     Swal.fire(Object.assign({}, ALERTA_BASE, {
       title: 'Excluindo registros...',
       html: '<p class="swal-fil-intro swal-fil-intro-unica">Aguarde enquanto os registros são removidos da tabela <strong>' + escaparHtml(nomeTabela) + '</strong>.</p>',
@@ -221,14 +219,6 @@
       allowOutsideClick: false,
       allowEscapeKey: false
     }));
-  }
-
-  function atualizarEstadoSelect(selectEl, desabilitado) {
-    selectEl.disabled = !!desabilitado;
-    var wrap = selectEl.closest('.excl-resp-select-wrap');
-    if (wrap) {
-      wrap.classList.toggle('is-disabled', !!desabilitado);
-    }
   }
 
   function montarUrlAjax(paramsObj) {
@@ -263,6 +253,7 @@
   function consultarJson(url, signal) {
     return fetch(url, {
       method: 'GET',
+      credentials: 'same-origin',
       headers: {
         'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json'
@@ -285,69 +276,63 @@
     });
   }
 
-  function resetarConcursos(mensagem) {
-    selectConcurso.innerHTML = '<option value="">' + escaparHtml(mensagem || 'Selecione primeiro a célula...') + '</option>';
+  function limparSeries(mensagem) {
+    if (reqSeries && typeof reqSeries.abort === 'function') {
+      reqSeries.abort();
+      reqSeries = null;
+    }
+    selectSerie.innerHTML = '<option value="">' + escaparHtml(mensagem || 'Selecione a série...') + '</option>';
+    selectSerie.value = '';
+  }
+
+  function limparConcursos(mensagem) {
+    if (reqConcursos && typeof reqConcursos.abort === 'function') {
+      reqConcursos.abort();
+      reqConcursos = null;
+    }
+    selectConcurso.innerHTML = '<option value="">' + escaparHtml(mensagem || 'Selecione a prova...') + '</option>';
     selectConcurso.value = '';
-    atualizarEstadoSelect(selectConcurso, true);
   }
 
-  function resetarCelulas(mensagem) {
-    selectCelula.innerHTML = '<option value="">' + escaparHtml(mensagem || 'Selecione primeiro o período...') + '</option>';
-    selectCelula.value = '';
-    atualizarEstadoSelect(selectCelula, true);
-    resetarConcursos('Selecione primeiro a célula...');
-  }
-
-  function carregarCelulas(periodoId, selectedCelula, selectedProva) {
-    if (reqCelulas && typeof reqCelulas.abort === 'function') {
-      reqCelulas.abort();
+  function carregarSeries(celulaId, selectedSerie) {
+    if (reqSeries && typeof reqSeries.abort === 'function') {
+      reqSeries.abort();
     }
 
-    if (!periodoId) {
-      resetarCelulas('Selecione primeiro o período...');
+    if (!celulaId) {
+      limparSeries('Selecione a série...');
       return;
     }
 
-    selectCelula.innerHTML = '<option value="">Carregando células...</option>';
-    atualizarEstadoSelect(selectCelula, true);
-    resetarConcursos('Aguardando seleção da célula...');
+    selectSerie.innerHTML = '<option value="">Carregando séries...</option>';
 
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    reqCelulas = controller;
+    reqSeries = controller;
 
     consultarJson(
-      montarUrlAjax({ ajax_celulas: '1', periodo_id: periodoId }),
+      montarUrlAjax({ ajax_series: '1', celula_id: celulaId }),
       controller ? controller.signal : undefined
     )
       .then(function (data) {
-        var html = '<option value="">Selecione a célula...</option>';
+        var html = '<option value="">Selecione a série...</option>';
         if (Array.isArray(data) && data.length > 0) {
-          data.forEach(function (celula) {
-            var isSel = String(celula.id) === String(selectedCelula) ? ' selected' : '';
-            html += '<option value="' + escaparHtml(celula.id) + '"' + isSel + '>' + escaparHtml(celula.descricao) + '</option>';
+          data.forEach(function (serie) {
+            var isSel = String(serie.id) === String(selectedSerie) ? ' selected' : '';
+            html += '<option value="' + escaparHtml(serie.id) + '"' + isSel + '>' + escaparHtml(serie.descricao) + '</option>';
           });
-          selectCelula.innerHTML = html;
-          atualizarEstadoSelect(selectCelula, false);
-
-          if (selectedCelula) {
-            carregarConcursos(periodoId, selectedCelula, selectedProva || '');
-          }
+          selectSerie.innerHTML = html;
         } else {
-          selectCelula.innerHTML = '<option value="">Nenhuma célula encontrada para o período</option>';
-          atualizarEstadoSelect(selectCelula, true);
-          resetarConcursos('Nenhuma prova disponível');
+          selectSerie.innerHTML = '<option value="">Nenhuma série encontrada</option>';
         }
       })
       .catch(function (err) {
         if (err && err.name === 'AbortError') return;
-        console.error('Erro ao carregar células:', err);
-        selectCelula.innerHTML = '<option value="">Erro ao carregar células</option>';
-        atualizarEstadoSelect(selectCelula, true);
-        resetarConcursos('Selecione primeiro a célula...');
-        avisar('error', 'Erro ao buscar células', err && err.message ? err.message : 'Não foi possível montar a lista de células.');
+        console.error('Erro ao carregar séries:', err);
+        selectSerie.innerHTML = '<option value="">Erro ao carregar séries</option>';
+        avisar('error', 'Erro ao buscar séries', err && err.message ? err.message : 'Não foi possível montar a lista de séries.');
       })
       .finally(function () {
-        if (reqCelulas === controller) reqCelulas = null;
+        if (reqSeries === controller) reqSeries = null;
       });
   }
 
@@ -357,12 +342,11 @@
     }
 
     if (!periodoId || !celulaId) {
-      resetarConcursos('Selecione primeiro a célula...');
+      limparConcursos('Selecione a prova...');
       return;
     }
 
     selectConcurso.innerHTML = '<option value="">Carregando provas...</option>';
-    atualizarEstadoSelect(selectConcurso, true);
 
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     reqConcursos = controller;
@@ -379,17 +363,14 @@
             html += '<option value="' + escaparHtml(concurso.id) + '"' + isSel + '>' + escaparHtml(concurso.descricao) + '</option>';
           });
           selectConcurso.innerHTML = html;
-          atualizarEstadoSelect(selectConcurso, false);
         } else {
           selectConcurso.innerHTML = '<option value="">Nenhuma prova encontrada</option>';
-          atualizarEstadoSelect(selectConcurso, true);
         }
       })
       .catch(function (err) {
         if (err && err.name === 'AbortError') return;
         console.error('Erro ao carregar provas:', err);
         selectConcurso.innerHTML = '<option value="">Erro ao carregar provas</option>';
-        atualizarEstadoSelect(selectConcurso, true);
         avisar('error', 'Erro ao buscar provas', err && err.message ? err.message : 'Não foi possível montar a lista de provas.');
       })
       .finally(function () {
@@ -413,12 +394,13 @@
     }
   }
 
-  /* ============ Eventos da cascata ============ */
+  /* ============ Eventos de mudança ============ */
   selectPeriodo.addEventListener('change', function () {
-    carregarCelulas(this.value, '', '');
+    carregarConcursos(this.value, selectCelula.value, '');
   });
 
   selectCelula.addEventListener('change', function () {
+    carregarSeries(this.value, '');
     carregarConcursos(selectPeriodo.value, this.value, '');
   });
 
@@ -426,7 +408,8 @@
     botaoLimpar.addEventListener('click', function () {
       form.reset();
       campoDestino.value = 'respostas';
-      resetarCelulas('Selecione primeiro o período...');
+      limparSeries('Selecione a série...');
+      limparConcursos('Selecione a prova...');
       selectPeriodo.focus();
     });
   }
@@ -442,16 +425,9 @@
       return;
     }
 
-    if (!selectCelula.value || selectCelula.disabled) {
+    if (!selectCelula.value) {
       avisar('warning', 'Atenção!', 'Selecione a célula antes de continuar.').then(function () {
         selectCelula.focus();
-      });
-      return;
-    }
-
-    if (!selectConcurso.value || selectConcurso.disabled) {
-      avisar('warning', 'Atenção!', 'Selecione a prova (concurso) antes de continuar.').then(function () {
-        selectConcurso.focus();
       });
       return;
     }
@@ -463,12 +439,19 @@
       return;
     }
 
+    if (!selectConcurso.value) {
+      avisar('warning', 'Atenção!', 'Selecione a prova (concurso) antes de continuar.').then(function () {
+        selectConcurso.focus();
+      });
+      return;
+    }
+
     var textoPeriodo = selectPeriodo.options[selectPeriodo.selectedIndex] ? selectPeriodo.options[selectPeriodo.selectedIndex].text : selectPeriodo.value;
     var textoCelula  = selectCelula.options[selectCelula.selectedIndex] ? selectCelula.options[selectCelula.selectedIndex].text : selectCelula.value;
-    var textoProva   = selectConcurso.options[selectConcurso.selectedIndex] ? selectConcurso.options[selectConcurso.selectedIndex].text : selectConcurso.value;
     var textoSerie   = selectSerie.options[selectSerie.selectedIndex] ? selectSerie.options[selectSerie.selectedIndex].text : selectSerie.value;
+    var textoProva   = selectConcurso.options[selectConcurso.selectedIndex] ? selectConcurso.options[selectConcurso.selectedIndex].text : selectConcurso.value;
 
-    var resumo = 'Período: ' + textoPeriodo + ' · Célula: ' + textoCelula + ' · Prova: ' + textoProva + ' · Série: ' + textoSerie;
+    var resumo = 'Período: ' + textoPeriodo + ' · Célula: ' + textoCelula + ' · Série: ' + textoSerie + ' · Prova: ' + textoProva;
 
     escolherAlvoExclusao(campoDestino.value || 'respostas').then(function (alvoEscolhido) {
       if (!alvoEscolhido) return;
@@ -486,10 +469,11 @@
     });
   });
 
-  /* ============ Reidratação inicial ============ */
-  if (initialPeriodoId) {
-    carregarCelulas(initialPeriodoId, initialCelulaId, initialProvaId);
-  } else {
-    resetarCelulas('Selecione primeiro o período...');
+  /* ============ Reidratação inicial conforme filtros selecionados ============ */
+  if (initialCelulaId) {
+    carregarSeries(initialCelulaId, initialSerieId);
+  }
+  if (initialPeriodoId && initialCelulaId) {
+    carregarConcursos(initialPeriodoId, initialCelulaId, initialProvaId);
   }
 })();

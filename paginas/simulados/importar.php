@@ -100,7 +100,7 @@ if (!function_exists('detectarColunaImportar')) {
     }
 }
 
-/* Endpoints AJAX internos para carregar células e concursos em cascata */
+/* Endpoints AJAX internos para carregar células, concursos e séries em cascata */
 if (isset($_GET['ajax_celulas']) && (string) $_GET['ajax_celulas'] === '1') {
     $periodo_req = (int) ($_GET['periodo_id'] ?? 0);
     $celulas_retorno = [];
@@ -185,6 +185,42 @@ if (isset($_GET['ajax_concursos']) && (string) $_GET['ajax_concursos'] === '1') 
         responderJsonImportar([
             'erro' => true,
             'mensagem' => 'Erro ao consultar concursos: ' . $ex->getMessage()
+        ], 500);
+    }
+}
+
+if (isset($_GET['ajax_series']) && (string) $_GET['ajax_series'] === '1') {
+    $celula_req = (int) ($_GET['celula_id'] ?? 0);
+    $series_retorno = [];
+
+    try {
+        if (!isset($pdo)) {
+            throw new RuntimeException('Conexão PDO não encontrada. Verifique o config.php.');
+        }
+
+        if ($celula_req > 0) {
+            $colCelula = detectarColunaImportar($pdo, 'series', ['celula', 'celula_id', 'id_celula', 'celulas']);
+
+            if ($colCelula === null) {
+                throw new RuntimeException('Não foi possível localizar a coluna de célula na tabela series.');
+            }
+
+            $stmtAjax = $pdo->prepare(
+                "SELECT id, descricao
+                   FROM `series`
+                  WHERE `{$colCelula}` = :celula_id
+                  ORDER BY descricao ASC, id ASC"
+            );
+            $stmtAjax->bindValue(':celula_id', $celula_req, PDO::PARAM_INT);
+            $stmtAjax->execute();
+            $series_retorno = $stmtAjax->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        responderJsonImportar($series_retorno);
+    } catch (Throwable $ex) {
+        responderJsonImportar([
+            'erro' => true,
+            'mensagem' => 'Erro ao consultar séries: ' . $ex->getMessage()
         ], 500);
     }
 }
@@ -354,7 +390,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['arquivo_txt'])) {
     }
 }
 
-$seriesOpcoes = ['1', '2', '3', '6', '7', '8', '9'];
 $urlBaseAjax  = 'blank.php?pagina=simulados/importar';
 ?>
 
@@ -366,6 +401,7 @@ $urlBaseAjax  = 'blank.php?pagina=simulados/importar';
      data-periodo="<?= e($periodo_selecionado) ?>"
      data-celula="<?= e($celula_selecionada) ?>"
      data-prova="<?= e($prova_selecionada) ?>"
+     data-serie="<?= e($serie_selecionada) ?>"
      data-pedir-escolha="<?= $pediu_escolha_tipo ? '1' : '0' ?>"></div>
 
 <?php if ($flash_retorno): ?>
@@ -458,13 +494,8 @@ $urlBaseAjax  = 'blank.php?pagina=simulados/importar';
             <i class="ti ti-school" aria-hidden="true"></i>
             <?= $tipo_importacao === 'respostas' ? 'Série *' : 'Série (Opcional)' ?>
           </label>
-          <select name="serie_id" id="selectSerieId" class="imp-select" <?= $tipo_importacao === 'respostas' ? 'required' : '' ?>>
-            <option value=""><?= $tipo_importacao === 'respostas' ? 'Selecione a série...' : 'Usar do arquivo TXT' ?></option>
-            <?php foreach ($seriesOpcoes as $serieOp): ?>
-              <option value="<?= e($serieOp) ?>" <?= ((string) $serie_selecionada === $serieOp) ? 'selected' : '' ?>>
-                <?= e($serieOp) ?>
-              </option>
-            <?php endforeach; ?>
+          <select name="serie_id" id="selectSerieId" class="imp-select" <?= $tipo_importacao === 'respostas' ? 'required' : '' ?> disabled>
+            <option value=""><?= $tipo_importacao === 'respostas' ? 'Selecione primeiro a célula...' : 'Usar do arquivo TXT' ?></option>
           </select>
           <span class="imp-ajuda" id="ajudaSerieImportacao">
             <?= $tipo_importacao === 'respostas'
