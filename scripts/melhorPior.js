@@ -125,6 +125,11 @@
 
   var cfg = window.__PONTUACAO_CONFIG__ || {};
   var endpointAjax = cfg.endpointAjax || 'blank.php?pagina=simulados/melhorPior';
+  var disciplinaAtiva = selectDisciplina.value || cfg.disciplinaSelecionada || '';
+
+  selectDisciplina.addEventListener('change', function () {
+    disciplinaAtiva = this.value || '';
+  });
 
   function montarUrlAjax(paramsObj) {
     var sep = endpointAjax.indexOf('?') === -1 ? '?' : '&';
@@ -163,7 +168,7 @@
   function resetarConcurso() {
     selectConcurso.innerHTML = '<option value="">Selecione primeiro a célula...</option>';
     selectConcurso.disabled = true;
-    renderizarDivisoes([]);
+    renderizarDivisoes([], '');
   }
 
   function resetarSeries() {
@@ -176,33 +181,59 @@
     selectSala.disabled = true;
   }
 
-  function formatarValor(num) {
-    return Number(num || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-  }
+  // Preenche o dropdown de disciplinas com as divisões do concurso sem perder a seleção
+  function renderizarDivisoes(divisoes, disciplinaPrevia) {
+    var alvo = (typeof disciplinaPrevia === 'string' && disciplinaPrevia !== '')
+      ? disciplinaPrevia
+      : (selectDisciplina.value || disciplinaAtiva || '');
 
-  // Preenche o dropdown de disciplinas com as divisões do concurso
-  function renderizarDivisoes(divisoes) {
     var codigos = [];
     (divisoes || []).forEach(function (d) {
-      if (codigos.indexOf(d.codigo) === -1) codigos.push(d.codigo);
+      if (d && d.codigo && codigos.indexOf(d.codigo) === -1) {
+        codigos.push(d.codigo);
+      }
     });
+
+    if (codigos.length === 0 && selectDisciplina.options.length > 1) {
+      for (var i = 0; i < selectDisciplina.options.length; i++) {
+        var valOpt = selectDisciplina.options[i].value;
+        if (valOpt && valOpt !== '__media__' && codigos.indexOf(valOpt) === -1) {
+          codigos.push(valOpt);
+        }
+      }
+    }
 
     selectDisciplina.innerHTML = '';
     var vazio = new Option(codigos.length ? 'Selecione a disciplina...' : 'Selecione primeiro o concurso...', '');
     selectDisciplina.add(vazio);
+
     if (codigos.length) {
-      selectDisciplina.add(new Option('Média Geral', '__media__'));
+      var optMedia = new Option('Média Geral', '__media__');
+      if (alvo === '__media__') {
+        optMedia.selected = true;
+      }
+      selectDisciplina.add(optMedia);
     }
+
     codigos.forEach(function (c) {
-      selectDisciplina.add(new Option(c, c));
+      var opt = new Option(c, c);
+      if (alvo === c) {
+        opt.selected = true;
+      }
+      selectDisciplina.add(opt);
     });
+
     selectDisciplina.disabled = codigos.length === 0;
+    if (alvo !== '') {
+      selectDisciplina.value = alvo;
+      disciplinaAtiva = selectDisciplina.value || alvo;
+    }
   }
 
-  function carregarDivisoes(concursoId) {
+  function carregarDivisoes(concursoId, disciplinaPrevia) {
     var idNum = parseInt(concursoId || '0', 10);
     if (!idNum) {
-      renderizarDivisoes([]);
+      renderizarDivisoes([], disciplinaPrevia);
       return;
     }
 
@@ -213,18 +244,18 @@
     consultarAjax({ acao_ajax: 'divisoes', concurso_id: idNum })
       .then(function (data) {
         if (!data.sucesso) {
-          renderizarDivisoes([]);
+          renderizarDivisoes([], disciplinaPrevia);
           return;
         }
-        renderizarDivisoes(data.divisoes || []);
+        renderizarDivisoes(data.divisoes || [], disciplinaPrevia);
       })
       .catch(function (err) {
         console.error('melhorPior - divisoes:', err);
-        renderizarDivisoes([]);
+        renderizarDivisoes([], disciplinaPrevia);
       });
   }
 
-  function carregarConcursos(periodoId, celulaId, concursoPrevio) {
+  function carregarConcursos(periodoId, celulaId, concursoPrevio, disciplinaPrevia) {
     var pId = parseInt(periodoId || '0', 10);
     var cId = parseInt(celulaId || '0', 10);
     if (!pId || !cId) {
@@ -243,7 +274,7 @@
         if (!data.sucesso || !Array.isArray(data.concursos) || data.concursos.length === 0) {
           optVazio.textContent = 'Nenhum concurso encontrado';
           selectConcurso.appendChild(optVazio);
-          renderizarDivisoes([]);
+          renderizarDivisoes([], '');
           return;
         }
 
@@ -264,15 +295,15 @@
 
         selectConcurso.disabled = false;
         if (selecionadoId !== '') {
-          carregarDivisoes(selecionadoId);
+          carregarDivisoes(selecionadoId, disciplinaPrevia);
         } else {
-          renderizarDivisoes([]);
+          renderizarDivisoes([], disciplinaPrevia);
         }
       })
       .catch(function (err) {
         console.error('melhorPior - concursos:', err);
         selectConcurso.innerHTML = '<option value="">Erro ao carregar concursos</option>';
-        renderizarDivisoes([]);
+        renderizarDivisoes([], disciplinaPrevia);
       });
   }
 
@@ -330,15 +361,23 @@
 
         var optPadrao = document.createElement('option');
         optPadrao.value = '';
-        optPadrao.textContent = 'Todas as salas...';
+        optPadrao.textContent = 'Selecione a sala...';
         selectSala.appendChild(optPadrao);
+
+        var optTodas = document.createElement('option');
+        optTodas.value = '__TODAS__';
+        optTodas.textContent = 'TODAS AS SALAS';
+        if (salaPrevia === '__TODAS__') {
+          optTodas.selected = true;
+        }
+        selectSala.appendChild(optTodas);
 
         var salas = (data && data.sucesso && Array.isArray(data.salas)) ? data.salas : [];
         salas.forEach(function (sala) {
           var opt = document.createElement('option');
           opt.value = String(sala.id);
           opt.textContent = sala.gstp;
-          if (salaPrevia && String(sala.id) === String(salaPrevia)) {
+          if (salaPrevia && salaPrevia !== '__TODAS__' && String(sala.id) === String(salaPrevia)) {
             opt.selected = true;
           }
           selectSala.appendChild(opt);
@@ -352,7 +391,7 @@
       });
   }
 
-  function carregarCelulas(periodoId, celulaPrevia, concursoPrevia, seriePrevia, salaPrevia) {
+  function carregarCelulas(periodoId, celulaPrevia, concursoPrevia, seriePrevia, salaPrevia, disciplinaPrevia) {
     var pId = parseInt(periodoId || '0', 10);
     if (!pId) {
       selectCelula.innerHTML = '<option value="">Selecione primeiro o período...</option>';
@@ -398,7 +437,7 @@
 
         selectCelula.disabled = false;
         if (celulaAtiva !== '') {
-          carregarConcursos(pId, celulaAtiva, concursoPrevia);
+          carregarConcursos(pId, celulaAtiva, concursoPrevia, disciplinaPrevia);
           carregarSeries(celulaAtiva, seriePrevia);
           carregarSalas(celulaAtiva, salaPrevia);
         } else {
@@ -417,30 +456,45 @@
   }
 
   selectPeriodo.addEventListener('change', function () {
+    disciplinaAtiva = '';
     resetarConcurso();
     resetarSeries();
     resetarSalas();
-    carregarCelulas(this.value, '', '', '', '');
+    carregarCelulas(this.value, '', '', '', '', '');
   });
 
   selectCelula.addEventListener('change', function () {
-    carregarConcursos(selectPeriodo.value, this.value, '');
+    disciplinaAtiva = '';
+    carregarConcursos(selectPeriodo.value, this.value, '', '');
     carregarSeries(this.value, '');
     carregarSalas(this.value, '');
   });
 
   selectConcurso.addEventListener('change', function () {
-    carregarDivisoes(this.value);
+    carregarDivisoes(this.value, selectDisciplina.value || disciplinaAtiva);
   });
 
-  if (selectPeriodo.value && selectCelula.options.length <= 1) {
-    carregarCelulas(
-      selectPeriodo.value,
-      cfg.celulaSelecionada || '',
-      cfg.concursoSelecionado || '',
-      cfg.serieSelecionada || '',
-      cfg.salaSelecionada || ''
-    );
+  if (selectPeriodo.value) {
+    if (selectCelula.options.length <= 1) {
+      carregarCelulas(
+        selectPeriodo.value,
+        cfg.celulaSelecionada || '',
+        cfg.concursoSelecionado || '',
+        cfg.serieSelecionada || '',
+        cfg.salaSelecionada || '',
+        disciplinaAtiva
+      );
+    } else if (selectCelula.value) {
+      carregarConcursos(selectPeriodo.value, selectCelula.value, cfg.concursoSelecionado || '', disciplinaAtiva);
+      if (selectSerie.options.length <= 1) {
+        carregarSeries(selectCelula.value, cfg.serieSelecionada || '');
+      }
+      if (selectSala.options.length <= 2) {
+        carregarSalas(selectCelula.value, cfg.salaSelecionada || '');
+      }
+    }
+  } else if (selectConcurso.value && selectDisciplina.options.length > 1) {
+    renderizarDivisoes([], disciplinaAtiva);
   }
 
   function baixarArquivo(base64, nome, mime) {

@@ -159,20 +159,30 @@
       .then(extrairJson);
   }
 
+  function setPlaceholderSelect(selectEl, texto, desabilitar) {
+    selectEl.innerHTML = '';
+    var opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = texto;
+    selectEl.appendChild(opt);
+    selectEl.disabled = !!desabilitar;
+  }
+
+  function resetarCelula() {
+    setPlaceholderSelect(selectCelula, 'Aguardando período...', true);
+  }
+
   function resetarConcurso() {
-    selectConcurso.innerHTML = '<option value="">Selecione primeiro a célula...</option>';
-    selectConcurso.disabled = true;
+    setPlaceholderSelect(selectConcurso, 'Aguardando período e célula...', true);
     renderizarDivisoes([]);
   }
 
   function resetarSeries() {
-    selectSerie.innerHTML = '<option value="">Selecione primeiro a célula...</option>';
-    selectSerie.disabled = true;
+    setPlaceholderSelect(selectSerie, 'Aguardando célula...', true);
   }
 
   function resetarSalas() {
-    selectSala.innerHTML = '<option value="">Selecione primeiro a célula...</option>';
-    selectSala.disabled = true;
+    setPlaceholderSelect(selectSala, 'Aguardando célula...', true);
   }
 
   function formatarValor(num) {
@@ -190,7 +200,7 @@
     if (!Array.isArray(divisoes) || divisoes.length === 0) {
       var p = document.createElement('p');
       p.className = 'card-note';
-      p.textContent = 'Nenhuma divisão encontrada na tabela divisoes para este concurso.';
+      p.textContent = 'Nenhuma divisão encontrada na tabela divisoes para esta prova.';
       gradeDivisoes.appendChild(p);
       return;
     }
@@ -242,6 +252,9 @@
       });
   }
 
+  /**
+   * Carrega as provas (concursos) filtradas por `periodo_id` e `celula_id`.
+   */
   function carregarConcursos(periodoId, celulaId, concursoPrevio) {
     var pId = parseInt(periodoId || '0', 10);
     var cId = parseInt(celulaId || '0', 10);
@@ -250,8 +263,7 @@
       return;
     }
 
-    selectConcurso.innerHTML = '<option value="">Carregando concursos...</option>';
-    selectConcurso.disabled = true;
+    setPlaceholderSelect(selectConcurso, 'Carregando provas...', true);
 
     consultarAjax({ acao_ajax: 'concursos', periodo_id: pId, celula_id: cId })
       .then(function (data) {
@@ -259,20 +271,21 @@
         var optVazio = document.createElement('option');
         optVazio.value = '';
         if (!data.sucesso || !Array.isArray(data.concursos) || data.concursos.length === 0) {
-          optVazio.textContent = 'Nenhum concurso encontrado';
+          optVazio.textContent = 'Nenhuma prova encontrada';
           selectConcurso.appendChild(optVazio);
+          selectConcurso.disabled = true;
           renderizarDivisoes([]);
           return;
         }
 
-        optVazio.textContent = 'Selecione o concurso...';
+        optVazio.textContent = 'Selecione a prova...';
         selectConcurso.appendChild(optVazio);
 
         var selecionadoId = '';
         data.concursos.forEach(function (co) {
           var opt = document.createElement('option');
           opt.value = String(co.id);
-          opt.textContent = (co.rotulo || co.descricao || ('Concurso #' + co.id)) + ' (#' + co.id + ')';
+          opt.textContent = (co.rotulo || co.descricao || ('Prova #' + co.id)) + ' (#' + co.id + ')';
           if (concursoPrevio && String(co.id) === String(concursoPrevio)) {
             opt.selected = true;
             selecionadoId = String(co.id);
@@ -289,7 +302,7 @@
       })
       .catch(function (err) {
         console.error('pontuacao - concursos:', err);
-        selectConcurso.innerHTML = '<option value="">Erro ao carregar concursos</option>';
+        setPlaceholderSelect(selectConcurso, 'Erro ao carregar provas', true);
         renderizarDivisoes([]);
       });
   }
@@ -301,8 +314,7 @@
       return;
     }
 
-    selectSerie.innerHTML = '<option value="">Carregando séries...</option>';
-    selectSerie.disabled = true;
+    setPlaceholderSelect(selectSerie, 'Carregando séries...', true);
 
     consultarAjax({ acao_ajax: 'series', celula_id: cId })
       .then(function (data) {
@@ -310,7 +322,7 @@
 
         var optPadrao = document.createElement('option');
         optPadrao.value = '';
-        optPadrao.textContent = 'Todas as séries da célula...';
+        optPadrao.textContent = 'Todas as séries...';
         selectSerie.appendChild(optPadrao);
 
         var seriesLista = (data && data.sucesso && Array.isArray(data.series)) ? data.series : [];
@@ -328,7 +340,7 @@
       })
       .catch(function (err) {
         console.error('pontuacao - series:', err);
-        selectSerie.innerHTML = '<option value="">Erro ao carregar séries</option>';
+        setPlaceholderSelect(selectSerie, 'Erro ao carregar séries', true);
       });
   }
 
@@ -339,8 +351,7 @@
       return;
     }
 
-    selectSala.innerHTML = '<option value="">Carregando salas...</option>';
-    selectSala.disabled = true;
+    setPlaceholderSelect(selectSala, 'Carregando turmas...', true);
 
     consultarAjax({ acao_ajax: 'salas', celula_id: cId })
       .then(function (data) {
@@ -348,15 +359,23 @@
 
         var optPadrao = document.createElement('option');
         optPadrao.value = '';
-        optPadrao.textContent = 'Todas as salas...';
+        optPadrao.textContent = 'Selecione a turma...';
         selectSala.appendChild(optPadrao);
+
+        var optTodas = document.createElement('option');
+        optTodas.value = '__TODAS__';
+        optTodas.textContent = 'TRAZER TODAS AS TURMAS';
+        if (salaPrevia === '__TODAS__') {
+          optTodas.selected = true;
+        }
+        selectSala.appendChild(optTodas);
 
         var salas = (data && data.sucesso && Array.isArray(data.salas)) ? data.salas : [];
         salas.forEach(function (sala) {
           var opt = document.createElement('option');
           opt.value = String(sala.id);
           opt.textContent = sala.gstp;
-          if (salaPrevia && String(sala.id) === String(salaPrevia)) {
+          if (salaPrevia && salaPrevia !== '__TODAS__' && String(sala.id) === String(salaPrevia)) {
             opt.selected = true;
           }
           selectSala.appendChild(opt);
@@ -366,23 +385,21 @@
       })
       .catch(function (err) {
         console.error('pontuacao - salas:', err);
-        selectSala.innerHTML = '<option value="">Erro ao carregar salas</option>';
+        setPlaceholderSelect(selectSala, 'Erro ao carregar turmas', true);
       });
   }
 
   function carregarCelulas(periodoId, celulaPrevia, concursoPrevia, seriePrevia, salaPrevia) {
     var pId = parseInt(periodoId || '0', 10);
     if (!pId) {
-      selectCelula.innerHTML = '<option value="">Selecione primeiro o período...</option>';
-      selectCelula.disabled = true;
+      resetarCelula();
       resetarConcurso();
       resetarSeries();
       resetarSalas();
       return;
     }
 
-    selectCelula.innerHTML = '<option value="">Carregando células...</option>';
-    selectCelula.disabled = true;
+    setPlaceholderSelect(selectCelula, 'Carregando células...', true);
 
     consultarAjax({ acao_ajax: 'celulas', periodo_id: pId })
       .then(function (data) {
@@ -391,8 +408,9 @@
         optVazio.value = '';
 
         if (!data.sucesso || !Array.isArray(data.celulas) || data.celulas.length === 0) {
-          optVazio.textContent = 'Nenhuma célula encontrada para este período';
+          optVazio.textContent = 'Nenhuma célula para este período';
           selectCelula.appendChild(optVazio);
+          selectCelula.disabled = true;
           resetarConcurso();
           resetarSeries();
           resetarSalas();
@@ -427,7 +445,7 @@
       })
       .catch(function (err) {
         console.error('pontuacao - celulas:', err);
-        selectCelula.innerHTML = '<option value="">Erro ao carregar células</option>';
+        setPlaceholderSelect(selectCelula, 'Erro ao carregar células', true);
         resetarConcurso();
         resetarSeries();
         resetarSalas();
@@ -442,6 +460,12 @@
   });
 
   selectCelula.addEventListener('change', function () {
+    if (!this.value) {
+      resetarConcurso();
+      resetarSeries();
+      resetarSalas();
+      return;
+    }
     carregarConcursos(selectPeriodo.value, this.value, '');
     carregarSeries(this.value, '');
     carregarSalas(this.value, '');
@@ -451,14 +475,24 @@
     carregarDivisoes(this.value);
   });
 
-  if (selectPeriodo.value && selectCelula.options.length <= 1) {
-    carregarCelulas(
-      selectPeriodo.value,
-      cfg.celulaSelecionada || '',
-      cfg.concursoSelecionado || '',
-      cfg.serieSelecionada || '',
-      cfg.salaSelecionada || ''
-    );
+  if (selectPeriodo.value) {
+    if (selectCelula.options.length <= 1) {
+      carregarCelulas(
+        selectPeriodo.value,
+        cfg.celulaSelecionada || '',
+        cfg.concursoSelecionado || '',
+        cfg.serieSelecionada || '',
+        cfg.salaSelecionada || ''
+      );
+    } else if (selectCelula.value) {
+      carregarConcursos(selectPeriodo.value, selectCelula.value, cfg.concursoSelecionado || '');
+      if (selectSerie.options.length <= 1) {
+        carregarSeries(selectCelula.value, cfg.serieSelecionada || '');
+      }
+      if (selectSala.options.length <= 2) {
+        carregarSalas(selectCelula.value, cfg.salaSelecionada || '');
+      }
+    }
   }
 
   function baixarArquivo(base64, nome, mime) {
@@ -519,7 +553,6 @@
         return;
       }
       if (ev.key !== 'Tab') return;
-      // Mantém o foco do teclado dentro do modal
       var botoes = modal.querySelectorAll('button');
       var primeiro = botoes[0];
       var ultimo = botoes[botoes.length - 1];

@@ -309,6 +309,11 @@ function ptCarregarDivisoesConcurso(PDO $pdo, int $concursoId): array
  * - `respostas` (RA, SERIE, prova) -> `alunos` (id, codigo, nome) via `a.codigo = r.RA`
  * - `respostas.SERIE` -> `series.id` (id, descricao, celula)
  * - `alunos_sala` (id, Aluno, Sala, Ano) -> `alunos.id` e `salas.id` (id, gstp, turno, serie, celula)
+ *
+ * Regras de sala (`sala_id`):
+ * - `sala_id` numérico (ex.: `1` = `5401A`): filtra SOMENTE pela sala selecionada (`al.Sala = :sala_id`).
+ * - `sala_id === '__TODAS__'` ("TODAS AS SALAS"): traz todas as salas da série/célula sem restringir a uma sala específica.
+ * - `sala_id === ''` (vazio): filtra pela série selecionada (se houver) ou pela célula/prova.
  */
 function buscarAlunosRelatorio(
     PDO $pdo,
@@ -319,7 +324,6 @@ function buscarAlunosRelatorio(
     string $concurso_selecionado,
     string &$nome_sala_selecionada
 ): array {
-    $colsConcurso   = ptColunas($pdo, 'concursos');
     $colsAlunos     = ptColunas($pdo, 'alunos');
     $colsAlunosSala = ptColunas($pdo, 'alunos_sala');
     $colsSalas      = ptColunas($pdo, 'salas');
@@ -335,20 +339,23 @@ function buscarAlunosRelatorio(
 
     $colAlunoFk     = $colsAlunosSala['aluno']['Field'] ?? 'Aluno';
     $colSalaFk      = $colsAlunosSala['sala']['Field'] ?? 'Sala';
-    $colAnoFk       = $colsAlunosSala['ano']['Field'] ?? null;
     $colGstp        = $colsSalas['gstp']['Field'] ?? 'gstp';
+    $colSalaSerie   = $colsSalas['serie']['Field'] ?? 'serie';
+    $colSalaCelula  = $colsSalas['celula']['Field'] ?? 'celula';
 
-    $filtroAnoJoinSql = '';
-    $bindAno = false;
-    $anoConcurso = '';
-    if (isset($colsConcurso['ano']) && $colAnoFk) {
-        $stmtAno = $pdo->prepare("SELECT ano FROM `concursos` WHERE id = :concurso_id LIMIT 1");
-        $stmtAno->execute([':concurso_id' => (int) $concurso_selecionado]);
-        $anoConcurso = trim((string) ($stmtAno->fetchColumn() ?? ''));
-        if ($anoConcurso !== '') {
-            $filtroAnoJoinSql = " AND (al.`{$colAnoFk}` = :ano_concurso OR al.`{$colAnoFk}` IS NULL OR al.`{$colAnoFk}` = '')";
-            $bindAno = true;
-        }
+    $todasAsSalas = ($sala_selecionada === '__TODAS__');
+    $salaIdNum = (!$todasAsSalas && $sala_selecionada !== '' && (int) $sala_selecionada > 0)
+        ? (int) $sala_selecionada
+        : 0;
+    $serieIdNum = ($serie_selecionada !== '' && (int) $serie_selecionada > 0)
+        ? (int) $serie_selecionada
+        : 0;
+
+    $gstpSala = '';
+    if ($salaIdNum > 0 && ptTabelaExiste($pdo, 'salas')) {
+        $stmtSalaNome = $pdo->prepare("SELECT `{$colGstp}` AS gstp FROM `salas` WHERE id = :sid LIMIT 1");
+        $stmtSalaNome->execute([':sid' => $salaIdNum]);
+        $gstpSala = trim((string) ($stmtSalaNome->fetchColumn() ?? ''));
     }
 
     $whereExtras = [];
@@ -360,28 +367,33 @@ function buscarAlunosRelatorio(
 
     $partesRotulo = [];
 
-    if ($serie_selecionada !== '') {
-        $whereExtras[] = "r.`{$colRespSerie}` = :serie_id";
-        $params[':serie_id'] = (int) $serie_selecionada;
-
-        if (ptTabelaExiste($pdo, 'series')) {
-            $stmtSerie = $pdo->prepare("SELECT descricao FROM `series` WHERE id = :sid LIMIT 1");
-            $stmtSerie->execute([':sid' => (int) $serie_selecionada]);
-            $descSerie = trim((string) ($stmtSerie->fetchColumn() ?? ''));
-            $partesRotulo[] = $descSerie !== '' ? $descSerie : ('Série #' . $serie_selecionada);
-        } else {
-            $partesRotulo[] = 'Série #' . $serie_selecionada;
-        }
+    if ($serieIdNum > 0 && ptTabelaExiste($pdo, 'series')) {
+        $stmtSerie = $pdo->prepare("SELECT descricao FROM `series` WHERE id = :sid LIMIT 1");
+        $stmtSerie->execute([':sid' => $serieIdNum]);
+        $descSerie = trim((string) ($stmtSerie->fetchColumn() ?? ''));
+        $partesRotulo[] = $descSerie !== '' ? $descSerie : ('Série #' . $serieIdNum);
     }
 
-    if ($sala_selecionada !== '') {
+    if ($salaIdNum > 0) {
+        $partesRotulo[] = $gstpSala !== '' ? $gstpSala : ('Sala #' . $salaIdNum);
+        $params[':sala_id'] = $salaIdNum;
         $whereExtras[] = "al.`{$colSalaFk}` = :sala_id";
-        $params[':sala_id'] = (int) $sala_selecionada;
-
-        $stmtSalaNome = $pdo->prepare("SELECT `{$colGstp}` AS gstp FROM `salas` WHERE id = :sid LIMIT 1");
-        $stmtSalaNome->execute([':sid' => (int) $sala_selecionada]);
-        $gstpSala = trim((string) ($stmtSalaNome->fetchColumn() ?? ''));
-        $partesRotulo[] = $gstpSala !== '' ? $gstpSala : ('Sala #' . $sala_selecionada);
+        if ($serieIdNum > 0) {
+            $params[':serie_id'] = $serieIdNum;
+            $whereExtras[] = "CAST(r.`{$colRespSerie}` AS UNSIGNED) = :serie_id";
+        }
+    } elseif ($todasAsSalas) {
+        $partesRotulo[] = 'Todas as Salas';
+        if ($serieIdNum > 0) {
+            $params[':serie_id'] = $serieIdNum;
+            $whereExtras[] = "CAST(r.`{$colRespSerie}` AS UNSIGNED) = :serie_id";
+        } elseif (isset($colsSalas[strtolower($colSalaCelula)]) && isset($colsSalas[strtolower($colSalaSerie)])) {
+            $whereExtras[] = "CAST(r.`{$colRespSerie}` AS UNSIGNED) IN (SELECT DISTINCT `{$colSalaSerie}` FROM `salas` WHERE `{$colSalaCelula}` = :celula_serie AND `{$colSalaSerie}` IS NOT NULL)";
+            $params[':celula_serie'] = (int) $celula_selecionada;
+        }
+    } elseif ($serieIdNum > 0) {
+        $params[':serie_id'] = $serieIdNum;
+        $whereExtras[] = "CAST(r.`{$colRespSerie}` AS UNSIGNED) = :serie_id";
     }
 
     $nome_sala_selecionada = empty($partesRotulo)
@@ -404,7 +416,7 @@ function buscarAlunosRelatorio(
     $sql = "SELECT DISTINCT r.*,
                        a.`{$colAlunoCodigo}` AS codigo_aluno,
                        a.`{$colAlunoNome}` AS nome_aluno,
-                       s.`{$colGstp}` AS nome_sala
+                       COALESCE(s.`{$colGstp}`, sr.descricao, 'Sem Sala Definida') AS nome_sala
                        {$selectSerieDesc}
                   FROM `respostas` r
                   INNER JOIN `concursos` c ON c.id = r.`{$colRespProva}`
@@ -412,7 +424,6 @@ function buscarAlunosRelatorio(
                     ON CONVERT(TRIM(CAST(a.`{$colAlunoCodigo}` AS CHAR)) USING utf8mb4) COLLATE utf8mb4_general_ci = CONVERT(TRIM(CAST(r.`{$colRespRa}` AS CHAR)) USING utf8mb4) COLLATE utf8mb4_general_ci
                   LEFT JOIN `alunos_sala` al
                     ON al.`{$colAlunoFk}` = a.`{$colAlunoId}`
-                   {$filtroAnoJoinSql}
                   LEFT JOIN `salas` s
                     ON s.id = al.`{$colSalaFk}`
                   {$joinSeriesSql}
@@ -420,7 +431,7 @@ function buscarAlunosRelatorio(
                    AND c.celula = :celula_id
                    AND r.`{$colRespProva}` = :concurso_id
                    {$whereExtraSql}
-                 ORDER BY s.`{$colGstp}` ASC, a.`{$colAlunoNome}` ASC";
+                 ORDER BY nome_sala ASC, a.`{$colAlunoNome}` ASC";
 
     $stmtAlunos = $pdo->prepare($sql);
     foreach ($params as $k => $v) {
@@ -429,9 +440,6 @@ function buscarAlunosRelatorio(
         } else {
             $stmtAlunos->bindValue($k, $v, PDO::PARAM_STR);
         }
-    }
-    if ($bindAno) {
-        $stmtAlunos->bindValue(':ano_concurso', $anoConcurso, PDO::PARAM_STR);
     }
 
     $stmtAlunos->execute();
@@ -571,13 +579,13 @@ $relatorio_geral = null;
 $divisoes_ativas = [];
 $total_alunos_relatorio = 0;
 
-$periodo_selecionado   = trim((string) ($_POST['periodo_id'] ?? $_GET['periodo_id'] ?? ''));
-$celula_selecionada    = trim((string) ($_POST['celula_id'] ?? $_GET['celula_id'] ?? ''));
-$concurso_selecionado  = trim((string) ($_POST['concurso_id'] ?? $_GET['concurso_id'] ?? ''));
-$serie_selecionada     = trim((string) ($_POST['serie_id'] ?? $_GET['serie_id'] ?? ''));
-$sala_selecionada      = trim((string) ($_POST['sala_id'] ?? $_GET['sala_id'] ?? ''));
+$periodo_selecionado    = trim((string) ($_POST['periodo_id'] ?? $_GET['periodo_id'] ?? ''));
+$celula_selecionada     = trim((string) ($_POST['celula_id'] ?? $_GET['celula_id'] ?? ''));
+$concurso_selecionado   = trim((string) ($_POST['concurso_id'] ?? $_GET['concurso_id'] ?? ''));
+$serie_selecionada      = trim((string) ($_POST['serie_id'] ?? $_GET['serie_id'] ?? ''));
+$sala_selecionada       = trim((string) ($_POST['sala_id'] ?? $_GET['sala_id'] ?? ''));
 $disciplina_selecionada = trim((string) ($_POST['disciplina'] ?? ''));
-$nome_sala_selecionada = '';
+$nome_sala_selecionada  = '';
 
 $lista_periodos  = [];
 $lista_celulas   = [];
@@ -717,17 +725,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $html .= '</tbody></table></body></html>';
 
-            foreach (['vendor/autoload.php', '../vendor/autoload.php', dirname(__DIR__, 2) . '/vendor/autoload.php'] as $autoload) {
+            $candidatosAutoload = [
+                'vendor/autoload.php',
+                '../vendor/autoload.php',
+                '../../vendor/autoload.php',
+                dirname(__DIR__, 2) . '/vendor/autoload.php',
+                dirname(__DIR__, 3) . '/vendor/autoload.php',
+                dirname(__DIR__, 4) . '/vendor/autoload.php',
+                dirname(__DIR__, 2) . '/libs/dompdf/autoload.inc.php',
+            ];
+            foreach ($candidatosAutoload as $autoload) {
                 if (is_file($autoload)) {
                     require_once $autoload;
-                    break;
+                    if (class_exists('Dompdf\\Dompdf')) {
+                        break;
+                    }
                 }
             }
             if (!class_exists('Dompdf\\Dompdf')) {
                 throw new RuntimeException('A biblioteca Dompdf não foi encontrada no servidor.');
             }
-            $dompdf = new Dompdf\Dompdf();
-            $dompdf->loadHtml($html);
+            $dompdf = new Dompdf\Dompdf(['isRemoteEnabled' => true]);
+            $dompdf->loadHtml($html, 'UTF-8');
             $dompdf->setPaper('A4', 'portrait');
             $dompdf->render();
             ptEnviarArquivo(
@@ -748,6 +767,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $disciplinas = array_values(array_unique(array_column($divisoes_ativas, 'codigo')));
 $endpointAjaxPhp = 'blank.php?pagina=simulados/melhorPior';
+$temCelula = ($celula_selecionada !== '' && (int) $celula_selecionada > 0);
 ?>
 <link rel="stylesheet" href="<?= e(assetPontuacao('estilos/alunos.css')) ?>">
 <link rel="stylesheet" href="<?= e(assetPontuacao('estilos/melhorPior.css')) ?>">
@@ -813,8 +833,8 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/melhorPior';
 
       <label class="campo-filtro">
         <i class="ti ti-stack-2" aria-hidden="true"></i>
-        <select name="serie_id" id="selectSerieId" <?= ($celula_selecionada === '') ? 'disabled' : '' ?>>
-          <option value=""><?= ($celula_selecionada === '') ? 'Selecione primeiro a célula...' : 'Todas as séries da célula...' ?></option>
+        <select name="serie_id" id="selectSerieId" <?= !$temCelula ? 'disabled' : '' ?>>
+          <option value=""><?= !$temCelula ? 'Selecione primeiro a célula...' : 'Todas as séries da célula...' ?></option>
           <?php foreach ($lista_series as $sr): ?>
             <option value="<?= e($sr['id']) ?>" <?= (string) $sr['id'] === $serie_selecionada ? 'selected' : '' ?>>
               <?= e($sr['descricao']) ?>
@@ -825,8 +845,11 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/melhorPior';
 
       <label class="campo-filtro">
         <i class="ti ti-school" aria-hidden="true"></i>
-        <select name="sala_id" id="selectSalaId" <?= ($celula_selecionada === '') ? 'disabled' : '' ?>>
-          <option value=""><?= ($celula_selecionada === '') ? 'Selecione primeiro a célula...' : 'Todas as salas...' ?></option>
+        <select name="sala_id" id="selectSalaId" <?= !$temCelula ? 'disabled' : '' ?>>
+          <option value=""><?= !$temCelula ? 'Selecione primeiro a célula...' : 'Selecione a sala...' ?></option>
+          <?php if ($temCelula): ?>
+            <option value="__TODAS__" <?= '__TODAS__' === $sala_selecionada ? 'selected' : '' ?>>TODAS AS SALAS</option>
+          <?php endif; ?>
           <?php foreach ($lista_salas as $s): ?>
             <option value="<?= e($s['id']) ?>" <?= (string) $s['id'] === $sala_selecionada ? 'selected' : '' ?>>
               <?= e((string) ($s['gstp'] ?? '')) ?>
@@ -905,13 +928,14 @@ $endpointAjaxPhp = 'blank.php?pagina=simulados/melhorPior';
 
 <script>
 window.__PONTUACAO_CONFIG__ = <?= json_encode([
-    'endpointAjax'        => $endpointAjaxPhp,
-    'celulaSelecionada'   => $celula_selecionada,
-    'concursoSelecionado' => $concurso_selecionado,
-    'serieSelecionada'    => $serie_selecionada,
-    'salaSelecionada'     => $sala_selecionada,
+    'endpointAjax'          => $endpointAjaxPhp,
+    'celulaSelecionada'     => $celula_selecionada,
+    'concursoSelecionado'   => $concurso_selecionado,
+    'serieSelecionada'      => $serie_selecionada,
+    'salaSelecionada'       => $sala_selecionada,
+    'disciplinaSelecionada' => $disciplina_selecionada,
     // filtros da listagem exibida: o PDF sai igual ao que está na tela
-    'filtrosPdf'          => [
+    'filtrosPdf'            => [
         'periodo_id'  => $periodo_selecionado,
         'celula_id'   => $celula_selecionada,
         'concurso_id' => $concurso_selecionado,
