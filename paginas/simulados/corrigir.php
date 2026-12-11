@@ -4,7 +4,7 @@
  * Caminho: /prisma/paginas/simulados/corrigir.php (blank.php?pagina=simulados/corrigir)
  * Estilos: /prisma/estilos/corrigir.css
  * Scripts: /prisma/scripts/corrigir.js
- * Tabelas: respostas, gabaritos, periodos, celulas, concursos
+ * Tabelas: respostas, gabaritos, periodos, celulas, concursos, series
  * Incluído pelo template.php: $pdo, e() e asset() já estão disponíveis.
  */
 
@@ -29,8 +29,7 @@ if (!function_exists('assetCorrigir')) {
 }
 
 $letras  = ['A', 'B', 'C', 'D', 'E'];
-$series  = ['1' => '1ª Série', '2' => '2ª Série', '3' => '3ª Série', '6' => '6º Ano', '7' => '7º Ano', '8' => '8º Ano', '9' => '9º Ano'];
-$cores   = ['1' => 'Gabarito 01', '2' => 'Gabarito 02', '3' => 'Gabarito 03'];
+$cores   = ['1' => 'Caderno 1', '2' => 'Caderno 2', '3' => 'Caderno 3'];
 $linguas = ['1' => 'Inglês', '2' => 'Espanhol', '3' => 'Sem língua'];
 
 /* Resposta AJAX: encerra o script para o template não acrescentar HTML */
@@ -69,17 +68,28 @@ if ($ajax === 'provas') {
     responderCorrigir($st->fetchAll(PDO::FETCH_ASSOC));
 }
 
+if ($ajax === 'series') {
+    $st = $pdo->prepare(
+        "SELECT id, descricao FROM series
+          WHERE celula = :celula ORDER BY descricao ASC"
+    );
+    $st->execute([':celula' => (int) ($_GET['celula'] ?? 0)]);
+    responderCorrigir($st->fetchAll(PDO::FETCH_ASSOC));
+}
+
 /* ==========================================================================
    CORREÇÃO (POST via AJAX, sem recarregar a página)
    ========================================================================== */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ajax === 'corrigir') {
-    $prova  = (int) ($_POST['prova'] ?? 0);
-    $serie  = (string) ($_POST['serie'] ?? '');
-    $cor    = (string) ($_POST['cor'] ?? '');
-    $lingua = (string) ($_POST['lingua'] ?? '');
-    $tipo   = ($_POST['tipo'] ?? '') === 'multiplas' ? 'multiplas' : 'unica';
+    $periodo = (int) ($_POST['periodo'] ?? 0);
+    $celula  = (int) ($_POST['celula'] ?? 0);
+    $prova   = (int) ($_POST['prova'] ?? 0);
+    $serie   = trim((string) ($_POST['serie'] ?? ''));
+    $cor     = trim((string) ($_POST['cor'] ?? ''));
+    $lingua  = trim((string) ($_POST['lingua'] ?? ''));
+    $tipo    = ($_POST['tipo'] ?? '') === 'multiplas' ? 'multiplas' : 'unica';
 
-    $completo   = $prova > 0 && isset($series[$serie], $cores[$cor], $linguas[$lingua]);
+    $completo   = $periodo > 0 && $celula > 0 && $prova > 0 && $serie !== '' && isset($cores[$cor], $linguas[$lingua]);
     $filtroBase = " WHERE SERIE = :serie AND COR = :cor AND LINGUA = :lingua AND prova = :prova";
     $paramsBase = [':serie' => $serie, ':cor' => $cor, ':lingua' => $lingua, ':prova' => $prova];
 
@@ -97,11 +107,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ajax === 'corrigir') {
 
     try {
         if (!$completo) {
-            throw new RuntimeException('Selecione a prova, a série, o gabarito e a língua.');
+            throw new RuntimeException('Selecione período, célula, prova, série, cor (caderno) e língua.');
         }
         if ($tipo === 'multiplas' && !$multiplas) {
             throw new RuntimeException('Adicione pelo menos uma questão com várias respostas válidas.');
         }
+
+        $stProva = $pdo->prepare(
+            "SELECT id FROM concursos WHERE id = :prova AND periodo = :periodo AND celula = :celula LIMIT 1"
+        );
+        $stProva->execute([
+            ':prova'   => $prova,
+            ':periodo' => $periodo,
+            ':celula'  => $celula,
+        ]);
+        if (!$stProva->fetchColumn()) {
+            throw new RuntimeException('A prova selecionada não corresponde ao período e à célula informados.');
+        }
+
+        $stSerie = $pdo->prepare(
+            "SELECT id, descricao FROM series WHERE id = :serie AND celula = :celula LIMIT 1"
+        );
+        $stSerie->execute([
+            ':serie'  => $serie,
+            ':celula' => $celula,
+        ]);
+        $serieRow = $stSerie->fetch(PDO::FETCH_ASSOC);
+        if (!$serieRow) {
+            throw new RuntimeException('A série selecionada não pertence à célula informada.');
+        }
+        $nomeSerie = (string) $serieRow['descricao'];
 
         $pdo->beginTransaction();
 
@@ -109,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ajax === 'corrigir') {
         $st->execute($paramsBase);
         $gabarito = $st->fetch(PDO::FETCH_ASSOC);
         if (!$gabarito) {
-            throw new RuntimeException("Nenhum gabarito encontrado para {$series[$serie]}, {$cores[$cor]}, {$linguas[$lingua]} nesta prova.");
+            throw new RuntimeException("Nenhum gabarito encontrado para {$nomeSerie}, {$cores[$cor]}, {$linguas[$lingua]} nesta prova.");
         }
 
         $st = $pdo->prepare("SELECT * FROM respostas" . $filtroBase);
@@ -143,11 +178,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ajax === 'corrigir') {
         $pdo->commit();
 
         if ($totalRegistros > 0) {
-            $retorno = ['sucesso', 'Correção concluída!', "{$totalRegistros} registro(s) e {$totalQuestoes} questão(ões) corrigidas."];
+            $retorno = [
+                'sucesso',
+                'Correção concluída!',
+                "{$totalRegistros} registro(s) e {$totalQuestoes} questão(ões) corrigidas ({$nomeSerie} • {$cores[$cor]} • {$linguas[$lingua]})."
+            ];
         } else {
-            $retorno = ['aviso', 'Atenção!', $alunos
-                ? 'Nenhuma questão pendente com letra (A-E). Todas já estavam pontuadas.'
-                : 'Nenhum registro de respostas para os filtros selecionados.'];
+            $retorno = [
+                'aviso',
+                'Atenção!',
+                $alunos
+                    ? 'Nenhuma questão pendente com letra (A-E). Todas já estavam pontuadas.'
+                    : "Nenhum registro de respostas encontrado para {$nomeSerie}, {$cores[$cor]} e {$linguas[$lingua]}."
+            ];
         }
     } catch (Throwable $erro) {
         if ($pdo->inTransaction()) {
@@ -166,7 +209,7 @@ $filtros = [
     ['selectPeriodo', 'periodo', 'Período', array_column($listaPeriodos, 'descricao', 'id')],
     ['selectCelula', 'celula', 'Célula', []],
     ['selectProva', 'prova', 'Prova', []],
-    ['selectSerie', 'serie', 'Série', $series],
+    ['selectSerie', 'serie', 'Série', []],
 ];
 ?>
 

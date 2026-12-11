@@ -8,9 +8,11 @@
   var selectPeriodo   = el('selectPeriodo');
   var selectCelula    = el('selectCelula');
   var selectProva     = el('selectProva');
+  var selectSerie     = el('selectSerie');
   var switchTipo      = el('switchTipo');
   var botaoCorrigir   = el('btnCorrigir');
   var botaoConfigurar = el('btnConfigurar');
+  var botaoLimpar     = el('btnLimpar');
   var modal           = el('modalMultiplas');
   var lista           = el('listaMultiplas');
 
@@ -146,18 +148,19 @@
 
   /* ============ Filtros em cascata ============ */
   function limparSelect(select) {
+    if (!select) return;
     select.length = 1;
     select.value = '';
     select.disabled = true;
   }
 
   function carregarOpcoes(ajax, select) {
-    var periodo = selectPeriodo.value;
-    var celula = selectCelula.value;
+    var periodo = selectPeriodo ? selectPeriodo.value : '';
+    var celula = selectCelula ? selectCelula.value : '';
 
     requisitar(ajax, { periodo: periodo, celula: celula })
       .then(function (itens) {
-        if (periodo !== selectPeriodo.value || celula !== selectCelula.value) return;
+        if ((selectPeriodo && periodo !== selectPeriodo.value) || (selectCelula && celula !== selectCelula.value)) return;
         limparSelect(select);
         itens.forEach(function (item) { select.add(new Option(item.descricao, item.id)); });
         select.disabled = itens.length === 0;
@@ -166,34 +169,49 @@
       .catch(function () { avisar('error', 'Erro!', 'Não foi possível carregar as opções.'); });
   }
 
-  selectPeriodo.addEventListener('change', function () {
-    limparSelect(selectCelula);
-    limparSelect(selectProva);
-    if (selectPeriodo.value) carregarOpcoes('celulas', selectCelula);
-  });
-
-  selectCelula.addEventListener('change', function () {
-    limparSelect(selectProva);
-    if (selectCelula.value) carregarOpcoes('provas', selectProva);
-  });
-
-  switchTipo.addEventListener('change', function () {
-    botaoConfigurar.hidden = !switchTipo.checked;
-    if (switchTipo.checked) abrirModal();
-  });
-
-  function contarMultiplas() {
-    el('qtdMultiplas').textContent = Object.keys(multiplas).length;
+  if (selectPeriodo) {
+    selectPeriodo.addEventListener('change', function () {
+      limparSelect(selectCelula);
+      limparSelect(selectProva);
+      limparSelect(selectSerie);
+      if (selectPeriodo.value) carregarOpcoes('celulas', selectCelula);
+    });
   }
 
-  el('btnLimpar').addEventListener('click', function () {
-    form.reset();
-    limparSelect(selectCelula);
-    limparSelect(selectProva);
-    botaoConfigurar.hidden = true;
-    multiplas = {};
-    contarMultiplas();
-  });
+  if (selectCelula) {
+    selectCelula.addEventListener('change', function () {
+      limparSelect(selectProva);
+      limparSelect(selectSerie);
+      if (selectCelula.value) {
+        carregarOpcoes('provas', selectProva);
+        carregarOpcoes('series', selectSerie);
+      }
+    });
+  }
+
+  if (switchTipo) {
+    switchTipo.addEventListener('change', function () {
+      if (botaoConfigurar) botaoConfigurar.hidden = !switchTipo.checked;
+      if (switchTipo.checked) abrirModal();
+    });
+  }
+
+  function contarMultiplas() {
+    var qtd = el('qtdMultiplas');
+    if (qtd) qtd.textContent = Object.keys(multiplas).length;
+  }
+
+  if (botaoLimpar) {
+    botaoLimpar.addEventListener('click', function () {
+      form.reset();
+      limparSelect(selectCelula);
+      limparSelect(selectProva);
+      limparSelect(selectSerie);
+      if (botaoConfigurar) botaoConfigurar.hidden = true;
+      multiplas = {};
+      contarMultiplas();
+    });
+  }
 
   /* ============ Modal: várias respostas por questão ============ */
   function adicionarLinha(numero, marcadas) {
@@ -253,8 +271,8 @@
     if (focoAnterior) focoAnterior.focus();
   }
 
-  botaoConfigurar.addEventListener('click', abrirModal);
-  el('btnAddQuestao').addEventListener('click', function () { adicionarLinha().focus(); });
+  if (botaoConfigurar) botaoConfigurar.addEventListener('click', abrirModal);
+  if (el('btnAddQuestao')) el('btnAddQuestao').addEventListener('click', function () { adicionarLinha().focus(); });
 
   modal.addEventListener('click', function (ev) {
     if (ev.target === modal || ev.target.closest('[data-fechar]')) fecharModal();
@@ -264,50 +282,139 @@
     if (ev.key === 'Escape' && !document.querySelector('.swal2-container')) fecharModal();
   });
 
-  el('btnSalvarMultiplas').addEventListener('click', function () {
-    var novas = {};
-    var erro = '';
+  if (el('btnSalvarMultiplas')) {
+    el('btnSalvarMultiplas').addEventListener('click', function () {
+      var novas = {};
+      var erro = '';
 
-    Array.prototype.forEach.call(lista.children, function (linha) {
-      var texto = linha.querySelector('input').value;
-      var numero = Number(texto);
-      var letras = Array.prototype.map.call(
-        linha.querySelectorAll('[aria-pressed="true"]'),
-        function (b) { return b.textContent; }
-      );
-      if (!texto && !letras.length) return; // linha em branco é ignorada
+      Array.prototype.forEach.call(lista.children, function (linha) {
+        var texto = linha.querySelector('input').value;
+        var numero = Number(texto);
+        var letras = Array.prototype.map.call(
+          linha.querySelectorAll('[aria-pressed="true"]'),
+          function (b) { return b.textContent; }
+        );
+        if (!texto && !letras.length) return; // linha em branco é ignorada
 
-      if (!Number.isInteger(numero) || numero < 1 || numero > 100) {
-        erro = 'Informe o número da questão, de 1 a 100.';
-      } else if (!letras.length) {
-        erro = 'Marque as respostas corretas da questão ' + numero + '.';
-      } else {
-        /* a mesma questão em duas linhas: as respostas são somadas */
-        novas[numero] = Array.from(new Set((novas[numero] || []).concat(letras))).sort();
+        if (!Number.isInteger(numero) || numero < 1 || numero > 100) {
+          erro = 'Informe o número da questão, de 1 a 100.';
+        } else if (!letras.length) {
+          erro = 'Marque as respostas corretas da questão ' + numero + '.';
+        } else {
+          /* a mesma questão em duas linhas: as respostas são somadas */
+          novas[numero] = Array.from(new Set((novas[numero] || []).concat(letras))).sort();
+        }
+      });
+
+      if (erro) {
+        avisar('warning', 'Atenção!', erro);
+        return;
       }
+      multiplas = novas;
+      contarMultiplas();
+      fecharModal();
+      if (Object.keys(novas).length) mostrarToast('Pronto!', 'Respostas aplicadas.');
     });
-
-    if (erro) {
-      avisar('warning', 'Atenção!', erro);
-      return;
-    }
-    multiplas = novas;
-    contarMultiplas();
-    fecharModal();
-    if (Object.keys(novas).length) mostrarToast('Pronto!', 'Respostas aplicadas.');
-  });
+  }
 
   /* ============ Correção ============ */
+  function textoSelect(select) {
+    if (!select || !select.value) return '';
+    var opt = select.options[select.selectedIndex];
+    return opt ? opt.textContent.trim() : select.value;
+  }
+
+  function textoRadio(radio) {
+    if (!radio || !radio.parentElement) return radio ? radio.value : '';
+    return radio.parentElement.textContent.trim();
+  }
+
+  function obterParametrosSelecionados() {
+    var corMarcada = form.querySelector('[name="cor"]:checked');
+    var linguaMarcada = form.querySelector('[name="lingua"]:checked');
+    return {
+      periodo: selectPeriodo ? selectPeriodo.value : '',
+      periodoTexto: textoSelect(selectPeriodo),
+      celula: selectCelula ? selectCelula.value : '',
+      celulaTexto: textoSelect(selectCelula),
+      prova: selectProva ? selectProva.value : '',
+      provaTexto: textoSelect(selectProva),
+      serie: selectSerie ? selectSerie.value : '',
+      serieTexto: textoSelect(selectSerie),
+      cor: corMarcada ? corMarcada.value : '',
+      corTexto: textoRadio(corMarcada),
+      lingua: linguaMarcada ? linguaMarcada.value : '',
+      linguaTexto: textoRadio(linguaMarcada)
+    };
+  }
+
+  function montarResumoHtml(params, numerosMultiplas) {
+    var itens = [
+      ['Período', params.periodoTexto + ' (' + params.periodo + ')'],
+      ['Célula', params.celulaTexto + ' (' + params.celula + ')'],
+      ['Prova', params.provaTexto + ' (' + params.prova + ')'],
+      ['Série', params.serieTexto + ' (' + params.serie + ')'],
+      ['Cor / Caderno', params.corTexto + ' (' + params.cor + ')'],
+      ['Língua', params.linguaTexto + ' (' + params.lingua + ')']
+    ];
+
+    var linhas = itens.map(function (par) {
+      return '<li><strong>' + escaparHtml(par[0]) + ':</strong> ' + escaparHtml(par[1]) + '</li>';
+    }).join('');
+
+    var extraMultiplas = '';
+    if (numerosMultiplas && numerosMultiplas.length) {
+      var descMultiplas = numerosMultiplas.map(function (n) {
+        return 'Q' + n + ' (' + multiplas[n].join(', ') + ')';
+      }).join('; ');
+      extraMultiplas = '<p class="swal-fil-intro"><strong>Várias respostas:</strong> ' + escaparHtml(descMultiplas) + '</p>';
+    }
+
+    return (
+      '<div class="swal-fil-intro">' +
+      '<p>Confira os parâmetros selecionados antes de confirmar:</p>' +
+      '<ul style="text-align:left;margin:8px 0 10px 18px;padding:0;list-style:disc;">' + linhas + '</ul>' +
+      extraMultiplas +
+      '<p>As letras serão substituídas por 0 ou 1 e isso não pode ser desfeito.</p>' +
+      '</div>'
+    );
+  }
+
+  function montarResumoTexto(params, numerosMultiplas) {
+    var partes = [
+      'Período: ' + params.periodoTexto + ' (' + params.periodo + ')',
+      'Célula: ' + params.celulaTexto + ' (' + params.celula + ')',
+      'Prova: ' + params.provaTexto + ' (' + params.prova + ')',
+      'Série: ' + params.serieTexto + ' (' + params.serie + ')',
+      'Cor / Caderno: ' + params.corTexto + ' (' + params.cor + ')',
+      'Língua: ' + params.linguaTexto + ' (' + params.lingua + ')'
+    ];
+    if (numerosMultiplas && numerosMultiplas.length) {
+      partes.push('Várias respostas: ' + numerosMultiplas.map(function (n) {
+        return 'Q' + n + ' (' + multiplas[n].join(', ') + ')';
+      }).join('; '));
+    }
+    partes.push('As letras serão substituídas por 0 ou 1 e isso não pode ser desfeito.');
+    return partes.join('\n');
+  }
+
   function enviar() {
+    var params = obterParametrosSelecionados();
     var dados = new FormData(form);
+    dados.set('periodo', params.periodo);
+    dados.set('celula', params.celula);
+    dados.set('prova', params.prova);
+    dados.set('serie', params.serie);
+    dados.set('cor', params.cor);
+    dados.set('lingua', params.lingua);
     dados.set('multiplas', JSON.stringify(multiplas));
-    botaoCorrigir.disabled = true;
+    if (botaoCorrigir) botaoCorrigir.disabled = true;
     return requisitar('corrigir', {}, { method: 'POST', body: dados })
       .catch(function () {
         return { tipo: 'erro', titulo: 'Erro!', texto: 'Não foi possível confirmar a correção. Confira os dados antes de repetir.' };
       })
       .then(function (r) {
-        botaoCorrigir.disabled = false;
+        if (botaoCorrigir) botaoCorrigir.disabled = false;
         return r;
       });
   }
@@ -323,26 +430,27 @@
 
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var faltando = Array.prototype.some.call(form.querySelectorAll('select'), function (s) { return !s.value; });
-    if (faltando || !form.querySelector('[name="cor"]:checked') || !form.querySelector('[name="lingua"]:checked')) {
-      avisar('warning', 'Atenção!', 'Preencha todos os campos antes de corrigir.');
+    var params = obterParametrosSelecionados();
+    var faltando = !params.periodo || !params.celula || !params.prova || !params.serie || !params.cor || !params.lingua;
+    if (faltando) {
+      avisar('warning', 'Atenção!', 'Selecione período, célula, prova, série, cor e língua antes de corrigir.');
       return;
     }
 
-    var texto = 'As letras serão substituídas por 0 ou 1 e isso não pode ser desfeito.';
-    if (switchTipo.checked) {
-      var numeros = Object.keys(multiplas);
-      if (!numeros.length) {
+    var numerosMultiplas = [];
+    if (switchTipo && switchTipo.checked) {
+      numerosMultiplas = Object.keys(multiplas);
+      if (!numerosMultiplas.length) {
         abrirModal();
         return;
       }
-      texto = 'Várias respostas: ' + numeros.map(function (n) {
-        return 'Q' + n + ' (' + multiplas[n].join(', ') + ')';
-      }).join('; ') + '. ' + texto;
     }
 
+    var htmlResumo = montarResumoHtml(params, numerosMultiplas);
+    var textoResumo = montarResumoTexto(params, numerosMultiplas);
+
     if (!window.Swal) {
-      if (window.confirm('Corrigir provas? ' + texto)) enviar().then(mostrarResultado);
+      if (window.confirm('Corrigir provas?\n\n' + textoResumo)) enviar().then(mostrarResultado);
       return;
     }
 
@@ -350,7 +458,7 @@
     Swal.fire(Object.assign({}, ALERTA_BASE, {
       icon: 'warning',
       title: 'Corrigir provas?',
-      text: texto,
+      html: htmlResumo,
       showCancelButton: true,
       reverseButtons: true,
       focusCancel: true,
