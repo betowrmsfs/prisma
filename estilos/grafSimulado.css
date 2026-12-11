@@ -84,8 +84,8 @@
 }
 
 .filtros-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 10px;
   margin-bottom: 16px;
   padding: 14px;
@@ -94,16 +94,33 @@
   border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
 }
 
+.filtros-linha {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.filtros-linha--topo {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.filtros-linha--base {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .campo-filtro {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
   height: 38px;
   padding: 0 12px;
   border-radius: 8px;
   border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
   background: var(--bg-800, #0d213d);
   color: var(--text-500, #94a3b8);
+  box-sizing: border-box;
 }
 
 .campo-filtro:focus-within {
@@ -138,14 +155,19 @@
 
 .filtros-acoes {
   display: flex;
+  flex-wrap: nowrap;
   gap: 8px;
-  align-items: center;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
 }
 
 .btn-primary,
 .btn-ghost {
-  height: 36px;
-  padding: 0 14px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
   border-radius: 8px;
   font-family: inherit;
   font-size: 13px;
@@ -157,6 +179,8 @@
   cursor: pointer;
   text-decoration: none;
   border: none;
+  white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .btn-primary {
@@ -301,39 +325,16 @@
   margin: 0 4px;
 }
 
-/* Filtros em duas linhas
-   Linha 1: Período | Célula | Concurso
-   Linha 2: Série  | Sala   | Disciplina | Botões */
-.card-principal .filtros-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) max-content;
-}
-
-.card-principal .filtros-grid .campo-filtro:nth-child(4) {
-  grid-column: 1;
-}
-
-.card-principal .filtros-grid .filtros-acoes {
-  flex-wrap: nowrap;
-}
-
-.card-principal .filtros-acoes .btn-primary,
-.card-principal .filtros-acoes .btn-ghost {
-  height: 38px;
-  white-space: nowrap;
-}
-
-@media (max-width: 1100px) {
-  .card-principal .filtros-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .card-principal .filtros-grid .filtros-acoes {
-    grid-column: 1 / -1;
+@media (max-width: 900px) {
+  .card-principal .filtros-linha--topo,
+  .card-principal .filtros-linha--base {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 700px) {
-  .card-principal .filtros-grid {
+@media (max-width: 600px) {
+  .card-principal .filtros-linha--topo,
+  .card-principal .filtros-linha--base {
     grid-template-columns: minmax(0, 1fr);
   }
 }
