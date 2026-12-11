@@ -388,6 +388,9 @@
         });
 
         selectSala.disabled = false;
+        if (salaPrevia && salaPrevia !== '__TODAS__') {
+          selectSala.value = String(salaPrevia);
+        }
       })
       .catch(function (err) {
         console.error('grafSimulado - salas:', err);
@@ -570,11 +573,13 @@
     var corpo = criar('grafico-corpo');
 
     dados.forEach(function (d) {
-      var classificacao = posicoes[d.sala][Math.round(d.nota * 100)] + 'º lugar';
+      var lugar = posicoes[d.sala][Math.round(d.nota * 100)];
+      var classificacao = lugar + 'º lugar';
+      var classePodio = (lugar === 1 || lugar === 2 || lugar === 3) ? (' podio-' + lugar) : '';
       var descricao = 'RA ' + d.ra + ' · ' + d.nome + ' · ' + classificacao + ' (' + d.sala + ') · Nota ' + formatarValor(d.nota) +
         ' · ' + d.acertos + '/' + cfg.totalQuestoes + ' acertos';
 
-      var linhaAluno = criar('grafico-linha' + (situacao(d.nota) > 0 ? ' acima' : ''));
+      var linhaAluno = criar('grafico-linha' + (situacao(d.nota) > 0 ? ' acima' : '') + classePodio);
       linhaAluno.title = descricao;
       linhaAluno.setAttribute('role', 'img');
       linhaAluno.setAttribute('aria-label', descricao);
@@ -614,7 +619,7 @@
     alvo.appendChild(montarResumo(dados, situacao, rotuloMedia, media));
 
     var legenda = criar('grafico-legenda', rotuloMedia + ': ' + formatarValor(media) +
-      ' · Barras claras: acima da média · Barras fortes: na média ou abaixo');
+      ' · Barras claras: acima da média · Barras fortes: na média ou abaixo · Destaque: 1º, 2º e 3º lugares');
     alvo.parentNode.insertBefore(legenda, alvo);
   }
 

@@ -24,8 +24,7 @@ if (!isset($pdo) || !($pdo instanceof PDO)) {
 }
 
 try {
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);$pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 } catch (Throwable $erro) {
     error_log('grafSimulado: falha ao configurar PDO: ' . $erro->getMessage());
     echo '<div class="card-principal"><p class="card-note">Não foi possível inicializar a conexão com o banco de dados.</p></div>';
@@ -694,7 +693,8 @@ $temCelula = ($celula_selecionada !== '' && (int) $celula_selecionada > 0);
       <div class="card-note">Nota de cada aluno (RA) na disciplina escolhida</div>
     </div>
   </div>
-<form method="post" action="<?= e($endpointAjaxPhp) ?>" id="formPontuacaoGeral">
+
+  <form method="post" action="<?= e($endpointAjaxPhp) ?>" id="formPontuacaoGeral">
     <div class="filtros-grid">
       <div class="filtros-linha filtros-linha--topo">
         <label class="campo-filtro">
