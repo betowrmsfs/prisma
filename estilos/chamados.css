@@ -1,0 +1,730 @@
+/* ==========================================================================
+   PRISMA - Estilos de Chamados (Marketing)
+   Caminho: /prisma/estilos/chamados.css
+   ========================================================================== */
+
+.prisma-caminho-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--bg-700, #132c4e);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.prisma-caminho-bar a {
+  color: var(--gold, #d4a94f);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.prisma-caminho-bar a:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.prisma-caminho-bar .sep {
+  color: var(--text-500, #94a3b8);
+}
+
+.prisma-caminho-bar .item {
+  color: var(--text-200, #e2e8f0);
+}
+
+.prisma-caminho-bar .atual {
+  color: var(--text-100, #f1f5f9);
+  font-weight: 600;
+}
+
+/* Barra superior do formulário / listagem */
+.cham-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-strong, rgba(255, 255, 255, 0.12));
+}
+
+.cham-badge-depto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #33445f;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* Grades do formulário */
+.cham-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Linha 1: 4 campos (Solicitante, Setor, Frente, Profissional) */
+.cham-linha-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Linha 2: 3 campos (Objetivo, Prioridade, Data do Evento / Entrega) */
+.cham-linha-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Linha de relato em largura total */
+.cham-linha-relato {
+  width: 100%;
+}
+
+/* Linha final: Checkboxes de canais + botões Limpar e Abrir chamado alinhados aos chips */
+.cham-linha-rodape-form {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.cham-canais-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 260px;
+}
+
+.cham-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cham-campo label,
+.cham-canais-bloco > label {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-200, #e2e8f0);
+  letter-spacing: 0.01em;
+}
+
+.cham-input,
+.cham-select,
+.cham-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid rgba(51, 68, 95, 0.25);
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cham-input,
+.cham-select {
+  height: 36px;
+  padding: 0 10px;
+}
+
+.cham-input[readonly] {
+  background: #edf0f4;
+  color: #33445f;
+  font-weight: 600;
+  cursor: not-allowed;
+}
+
+.cham-textarea {
+  min-height: 92px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.cham-input:focus,
+.cham-select:focus,
+.cham-textarea:focus {
+  outline: none;
+  border-color: var(--gold, #d4a94f);
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.22);
+}
+
+/* Canais de divulgação na mesma linha horizontal */
+.cham-canais-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cham-canal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: #edf0f4;
+  border: 1px solid rgba(51, 68, 95, 0.25);
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cham-canal-chip input[type="checkbox"] {
+  margin: 0;
+  accent-color: #33445f;
+  cursor: pointer;
+}
+
+.cham-ajuda {
+  font-size: 11.5px;
+  color: var(--text-400, #cbd5e1);
+  line-height: 1.35;
+}
+
+.cham-acoes-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  margin-top: 22px;
+  flex-shrink: 0;
+}
+
+.cham-acoes-form .btn-ghost,
+.cham-acoes-form .btn-primary {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+/* Seção de chamados: 3 cards por linha (até 9 por página) */
+.cham-secao-recentes {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-strong, rgba(255, 255, 255, 0.12));
+}
+
+.cham-secao-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.cham-contador-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #edf0f4;
+  color: #33445f;
+  border: 1px solid rgba(51, 68, 95, 0.18);
+}
+
+.alunos-grid.cham-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cham-card {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid rgba(51, 68, 95, 0.18);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cham-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.11);
+}
+
+/* Barra superior do card (#33445f padrão PRISMA) */
+.cham-card-topo {
+  padding: 10px 14px;
+  background: #33445f;
+  border-bottom: 1px solid #222d32;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cham-protocolo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.cham-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 0.5px solid rgba(255, 255, 255, 0.3);
+  white-space: nowrap;
+}
+
+/* Corpo estruturado em linhas separadas com ícones */
+.cham-corpo {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+
+.cham-objetivo-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(51, 68, 95, 0.16);
+}
+
+.cham-objetivo-box i {
+  font-size: 16px;
+  color: #33445f;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.cham-titulo {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.cham-relato-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid rgba(51, 68, 95, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cham-relato-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #33445f;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Relato limitado a 3 linhas com reticências (...) no final */
+.cham-relato-texto {
+  margin: 0;
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.45;
+  max-height: calc(1.45em * 3);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+}
+
+.cham-linha-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.35;
+}
+
+.cham-linha-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.cham-linha-label i {
+  font-size: 14px;
+  color: #33445f;
+}
+
+.cham-linha-valor {
+  color: #1e293b;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+/* Badges de status e prioridade */
+.cham-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.cham-status-aberto {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.cham-status-aguardando_solicitante {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.cham-status-em_producao {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.cham-status-concluido {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.cham-status-cancelado {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.cham-prio-baixa {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.cham-prio-normal {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.cham-prio-alta {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.cham-prio-urgente {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Canais no rodapé interno do card */
+.cham-canais-card {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(51, 68, 95, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cham-canais-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cham-canal-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: #edf0f4;
+  color: #33445f;
+  border: 1px solid rgba(51, 68, 95, 0.14);
+}
+
+/* Rodapé de ações do card (excluir somente para o solicitante) */
+.cham-card-acoes {
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-top: 1px solid rgba(51, 68, 95, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cham-btn-excluir {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cham-btn-excluir:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+/* Atualização silenciosa sem piscar */
+#areaResultadosChamados.is-atualizando {
+  opacity: 0.68;
+  transition: opacity 0.14s ease;
+  pointer-events: none;
+}
+
+/* Toast elegante padrão PRISMA */
+.aluno-toast-area {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.aluno-toast {
+  position: relative;
+  overflow: hidden;
+  width: 320px;
+  max-width: calc(100vw - 44px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 18px 18px;
+  border-radius: 14px;
+  background: var(--bg-700, #132c4e);
+  color: var(--text-100, #f1f5f9);
+  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.12));
+  border-left: 4px solid var(--gold, #d4a94f);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.32);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: aluno-toast-entrada 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.aluno-toast.is-saindo {
+  animation: aluno-toast-saida 0.35s ease-in both;
+}
+
+.aluno-toast-icone {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #34d399, #059669);
+  color: #ffffff;
+  font-size: 22px;
+}
+
+.aluno-toast-corpo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aluno-toast-titulo {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold, #d4a94f);
+}
+
+.aluno-toast-texto {
+  font-size: 13px;
+  color: var(--text-200, #e2e8f0);
+  line-height: 1.35;
+}
+
+.aluno-toast-barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(212, 169, 79, 0.15);
+}
+
+.aluno-toast-progresso {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--gold, #d4a94f), #f5d98a);
+  animation: aluno-toast-progresso linear both;
+}
+
+@keyframes aluno-toast-entrada {
+  0%   { opacity: 0; transform: translateX(48px) scale(0.94); }
+  60%  { opacity: 1; transform: translateX(-6px) scale(1.01); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes aluno-toast-saida {
+  to { opacity: 0; transform: translateX(48px) scale(0.96); }
+}
+
+@keyframes aluno-toast-progresso {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+@media (max-width: 1200px) {
+  .cham-linha-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .cham-linha-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .alunos-grid.cham-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .cham-linha-4,
+  .cham-linha-3 {
+    grid-template-columns: 1fr;
+  }
+  .cham-acoes-form {
+    width: 100%;
+    margin-top: 0;
+    justify-content: flex-end;
+  }
+  .alunos-grid.cham-grid {
+    grid-template-columns: 1fr;
+  }
+  /* Paginação da listagem de chamados (3 por linha e por página) */
+.paginacao-alunos.cham-paginacao {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(51, 68, 95, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cham-paginacao-info {
+  font-size: 12.5px;
+  color: var(--text-300, #cbd5e1);
+}
+
+.cham-paginacao-lista {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cham-paginacao-lista li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #edf0f4;
+  color: #33445f;
+  border: 1px solid rgba(51, 68, 95, 0.18);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cham-paginacao-lista li a:hover {
+  background: #33445f;
+  border-color: #33445f;
+  color: #ffffff;
+}
+
+.cham-paginacao-lista li.active a {
+  background: var(--gold, #d4a94f);
+  border-color: var(--gold, #d4a94f);
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.cham-paginacao-lista li.disabled a {
+  opacity: 0.45;
+  pointer-events: none;
+}
+}
