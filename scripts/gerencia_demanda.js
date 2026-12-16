@@ -24,6 +24,9 @@
   var corpoTimelineEl = document.getElementById('corpoTimelineModal');
   var btnFecharTimeline = document.getElementById('btnFecharModalTimeline');
   var btnFecharTimelineRodape = document.getElementById('btnFecharTimelineRodape');
+  var btnImprimirTimelinePdf = document.getElementById('btnImprimirTimelinePdf');
+
+  var demandaTimelineAtual = null;
 
   var FUNDO_CLARO = 'rgba(241, 245, 249, 0.72)';
   var TEMPO_TOAST = 2400;
@@ -204,6 +207,8 @@
   function abrirModalTimeline(dados) {
     if (!modalTimeline || !corpoTimelineEl) return;
 
+    demandaTimelineAtual = dados || null;
+
     if (tituloTimelineEl) {
       tituloTimelineEl.innerHTML =
         '<i class="ti ti-timeline" aria-hidden="true"></i>Timeline de Andamentos — ' +
@@ -255,6 +260,75 @@
     modalTimeline.setAttribute('aria-hidden', 'false');
   }
 
+  function exportarTimelinePdf() {
+    if (!demandaTimelineAtual) return;
+
+    var jspdfNs = window.jspdf || {};
+    var JsPDF = jspdfNs.jsPDF;
+    if (!JsPDF) {
+      avisar('error', 'Biblioteca PDF não carregada', 'Inclua o jsPDF e o jsPDF-AutoTable para exportar o PDF.');
+      return;
+    }
+
+    var doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    var protocolo = demandaTimelineAtual.protocolo || ('#' + demandaTimelineAtual.id);
+    var mapa = obterMapaTimelines();
+    var lista = mapa[String(demandaTimelineAtual.id)] || [];
+
+    doc.setFillColor(51, 68, 95);
+    doc.rect(0, 0, 210, 22, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text('PRISMA — Timeline de Andamentos (' + protocolo + ')', 14, 13.5);
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'normal');
+    doc.text(
+      'Frente: ' + (demandaTimelineAtual.frente || '-') +
+      '   |   Setor: ' + (demandaTimelineAtual.setor || '-') +
+      '   |   Solicitante: ' + (demandaTimelineAtual.solicitante || '-'),
+      14,
+      30
+    );
+    doc.text('Objetivo: ' + (demandaTimelineAtual.objetivo || '-'), 14, 36);
+
+    if (!Array.isArray(lista) || lista.length === 0) {
+      doc.text('Nenhum andamento registrado para este chamado.', 14, 46);
+    } else {
+      var linhas = lista.map(function (item) {
+        return [
+          item.data_formatada || item.dtaAndamentto || '-',
+          String(item.situacao || '').toUpperCase(),
+          item.usuario_nome || ('#' + item.usuario),
+          item.descricao || ''
+        ];
+      });
+
+      if (typeof doc.autoTable === 'function') {
+        doc.autoTable({
+          startY: 42,
+          head: [['Data / Hora', 'Situação', 'Responsável', 'Descrição']],
+          body: linhas,
+          styles: { fontSize: 9, cellPadding: 3, overflow: 'linebreak' },
+          headStyles: { fillColor: [51, 68, 95], textColor: [255, 255, 255] },
+          alternateRowStyles: { fillColor: [247, 247, 247] },
+          columnStyles: {
+            0: { cellWidth: 32 },
+            1: { cellWidth: 36 },
+            2: { cellWidth: 38 },
+            3: { cellWidth: 'auto' }
+          }
+        });
+      }
+    }
+
+    var nomeArquivo = 'timeline_' + String(protocolo).replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf';
+    doc.save(nomeArquivo);
+    mostrarToast('PDF gerado!', 'Arquivo ' + nomeArquivo + ' baixado com sucesso.');
+  }
+
   if (btnFecharModal) btnFecharModal.addEventListener('click', fecharModalAndamento);
   if (btnCancelarModal) btnCancelarModal.addEventListener('click', fecharModalAndamento);
   if (modalAndamento) {
@@ -265,6 +339,7 @@
 
   if (btnFecharTimeline) btnFecharTimeline.addEventListener('click', fecharModalTimeline);
   if (btnFecharTimelineRodape) btnFecharTimelineRodape.addEventListener('click', fecharModalTimeline);
+  if (btnImprimirTimelinePdf) btnImprimirTimelinePdf.addEventListener('click', exportarTimelinePdf);
   if (modalTimeline) {
     modalTimeline.addEventListener('click', function (ev) {
       if (ev.target === modalTimeline) fecharModalTimeline();

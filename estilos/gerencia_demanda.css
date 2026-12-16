@@ -292,20 +292,28 @@
   color: #b91c1c;
 }
 
-/* Botões de ação sempre visíveis na linha */
+/* Botões de ação empilhados, alinhados e com o mesmo tamanho */
 .gd-acoes-cell {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: 5px;
+  width: 112px;
+}
+
+.gd-acoes-cell .gd-btn-andamento,
+.gd-acoes-cell .gd-btn-timeline {
+  width: 100%;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
 }
 
 .gd-btn-andamento {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 8px;
   border-radius: 7px;
   border: 1px solid #33445f;
   background: #33445f;
@@ -326,7 +334,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 8px;
   border-radius: 7px;
   border: 1px solid #33445f;
   background: #edf0f4;
@@ -553,6 +560,27 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.gd-btn-pdf {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #33445f;
+  background: #33445f;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.gd-btn-pdf:hover {
+  background: #222d32;
 }
 
 .gd-btn-salvar {

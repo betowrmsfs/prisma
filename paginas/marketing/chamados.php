@@ -1,7 +1,7 @@
 <?php
 /**
- * PRISMA - Abertura de Chamado para o Departamento de Marketing
- * Caminho: /prisma/paginas/marketing/chamados.html
+ * PRISMA - Abertura e Visualização de Chamados para o Departamento de Marketing
+ * Caminho: /prisma/paginas/marketing/chamados.php
  * Estilos: /prisma/estilos/chamados.css
  * Scripts: /prisma/scripts/chamados.js
  * Tabelas: chamados, profissionais, setores, usuarios
@@ -79,11 +79,44 @@ $canaisDisponiveis = [
     'TV_INTERNA'  => 'TV Interna',
 ];
 
+/* Helpers de filtro de listagem (data exata de abertura e frente) */
+$normalizarDataFiltro = static function (string $raw): string {
+    $limpo = trim($raw);
+    if ($limpo === '') {
+        return '';
+    }
+    $dt = DateTime::createFromFormat('Y-m-d', $limpo);
+    return ($dt && $dt->format('Y-m-d') === $limpo) ? $limpo : '';
+};
+
+$normalizarFrenteFiltro = static function (string $raw) use ($frentesValidas): string {
+    $limpo = strtoupper(trim($raw));
+    return array_key_exists($limpo, $frentesValidas) ? $limpo : '';
+};
+
 /* ==========================================================================
    PROCESSAMENTO DA ABERTURA E EXCLUSÃO DE CHAMADO (POST)
    ========================================================================== */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_chamado'])) {
     $acaoChamado = trim((string) $_POST['acao_chamado']);
+
+    $filtroDataPost   = $normalizarDataFiltro((string) ($_POST['filtro_data'] ?? ($_GET['data'] ?? '')));
+    $filtroFrentePost = $normalizarFrenteFiltro((string) ($_POST['filtro_frente'] ?? ($_GET['frente'] ?? '')));
+    $paginaPost       = max(1, (int) ($_POST['p'] ?? ($_GET['p'] ?? 1)));
+
+    $montarQueryRetorno = static function (int $pag = 1) use ($filtroDataPost, $filtroFrentePost): array {
+        $q = ['pagina' => 'marketing/chamados'];
+        if ($filtroDataPost !== '') {
+            $q['data'] = $filtroDataPost;
+        }
+        if ($filtroFrentePost !== '') {
+            $q['frente'] = $filtroFrentePost;
+        }
+        if ($pag > 1) {
+            $q['p'] = $pag;
+        }
+        return $q;
+    };
 
     if ($acaoChamado === 'excluir') {
         try {
@@ -140,11 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_chamado'])) {
             ];
         }
 
-        $queryRedirect = ['pagina' => 'marketing/chamados'];
-        if (!empty($_GET['p']) && (int) $_GET['p'] > 1) {
-            $queryRedirect['p'] = (int) $_GET['p'];
-        }
-        echo '<script>window.location.replace("blank.php?' . http_build_query($queryRedirect) . '");</script>';
+        echo '<script>window.location.replace("blank.php?' . http_build_query($montarQueryRetorno($paginaPost)) . '");</script>';
         return;
     }
 
@@ -289,7 +318,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_chamado'])) {
             ];
         }
 
-        echo '<script>window.location.replace("blank.php?pagina=marketing/chamados");</script>';
+        echo '<script>window.location.replace("blank.php?' . http_build_query($montarQueryRetorno(1)) . '");</script>';
         return;
     }
 }
@@ -312,30 +341,59 @@ $profissionais = $pdo->query(
       ORDER BY u.nome ASC"
 )->fetchAll(PDO::FETCH_ASSOC);
 
+$filtroData   = $normalizarDataFiltro((string) ($_GET['data'] ?? ''));
+$filtroFrente = $normalizarFrenteFiltro((string) ($_GET['frente'] ?? ''));
+
+$whereClauses = [];
+$params = [];
+
+if ($filtroData !== '') {
+    $whereClauses[] = "DATE(c.data_abertura) = :data_abertura";
+    $params[':data_abertura'] = $filtroData;
+}
+
+if ($filtroFrente !== '') {
+    $whereClauses[] = "c.frente = :frente";
+    $params[':frente'] = $filtroFrente;
+}
+
+$sqlWhere = !empty($whereClauses) ? (' WHERE ' . implode(' AND ', $whereClauses)) : '';
+
 $por_pagina   = 3;
 $pagina_atual = max(1, (int) ($_GET['p'] ?? 1));
 
-$stmtTotal = $pdo->prepare("SELECT COUNT(*) FROM chamados WHERE solicitante_id = :solicitante_id");
-$stmtTotal->execute([':solicitante_id' => $usuarioLogadoId]);
+$stmtTotal = $pdo->prepare(
+    "SELECT COUNT(*)
+       FROM chamados c
+       INNER JOIN setores s ON s.id = c.setor_id
+       INNER JOIN usuarios u_sol ON u_sol.id = c.solicitante_id
+      {$sqlWhere}"
+);
+$stmtTotal->execute($params);
 $total_registros = (int) $stmtTotal->fetchColumn();
 
 $total_paginas = max(1, (int) ceil($total_registros / $por_pagina));
 $pagina_atual  = min($pagina_atual, $total_paginas);
 $offset        = ($pagina_atual - 1) * $por_pagina;
 
-$stmtRecentes = $pdo->prepare(
-    "SELECT c.id, c.protocolo, c.solicitante_id, c.frente, c.status, c.prioridade,
-            c.objetivo, c.relato, c.canais, c.prazo_entrega, c.prazo_pausado,
-            c.data_abertura, s.nome AS setor_nome, u_prof.nome AS profissional_nome
-       FROM chamados c
-       INNER JOIN setores s ON s.id = c.setor_id
-       LEFT JOIN profissionais p ON p.id = c.profissional_id
-       LEFT JOIN usuarios u_prof ON u_prof.id = p.usuario_id
-      WHERE c.solicitante_id = :solicitante_id
-      ORDER BY c.id DESC
-      LIMIT :limit OFFSET :offset"
-);
-$stmtRecentes->bindValue(':solicitante_id', $usuarioLogadoId, PDO::PARAM_INT);
+$sqlRecentes = "SELECT c.id, c.protocolo, c.solicitante_id, c.frente, c.status, c.prioridade,
+                       c.objetivo, c.relato, c.canais, c.prazo_entrega, c.prazo_pausado,
+                       c.data_abertura, s.nome AS setor_nome,
+                       u_sol.nome AS solicitante_nome,
+                       u_prof.nome AS profissional_nome
+                  FROM chamados c
+                  INNER JOIN setores s ON s.id = c.setor_id
+                  INNER JOIN usuarios u_sol ON u_sol.id = c.solicitante_id
+                  LEFT JOIN profissionais p ON p.id = c.profissional_id
+                  LEFT JOIN usuarios u_prof ON u_prof.id = p.usuario_id
+                 {$sqlWhere}
+                 ORDER BY c.id DESC
+                 LIMIT :limit OFFSET :offset";
+
+$stmtRecentes = $pdo->prepare($sqlRecentes);
+foreach ($params as $chave => $valor) {
+    $stmtRecentes->bindValue($chave, $valor);
+}
 $stmtRecentes->bindValue(':limit', $por_pagina, PDO::PARAM_INT);
 $stmtRecentes->bindValue(':offset', $offset, PDO::PARAM_INT);
 $stmtRecentes->execute();
@@ -344,8 +402,14 @@ $chamadosRecentes = $stmtRecentes->fetchAll(PDO::FETCH_ASSOC);
 $inicioItem = $total_registros > 0 ? $offset + 1 : 0;
 $fimItem    = min($offset + $por_pagina, $total_registros);
 
-$linkPaginaChamados = function (int $p): string {
+$linkPaginaChamados = function (int $p) use ($filtroData, $filtroFrente): string {
     $query = ['pagina' => 'marketing/chamados'];
+    if ($filtroData !== '') {
+        $query['data'] = $filtroData;
+    }
+    if ($filtroFrente !== '') {
+        $query['frente'] = $filtroFrente;
+    }
     if ($p > 1) {
         $query['p'] = $p;
     }
@@ -368,13 +432,24 @@ $renderizarListaChamados = function () use (
     $total_paginas,
     $linkPaginaChamados,
     $janelaInicio,
-    $janelaFim
+    $janelaFim,
+    $filtroData,
+    $filtroFrente
 ): void {
+    $partesDescricao = ['Todos os chamados'];
+    if ($filtroData !== '') {
+        $dtExib = DateTime::createFromFormat('Y-m-d', $filtroData);
+        $partesDescricao[] = 'data ' . ($dtExib ? $dtExib->format('d/m/Y') : $filtroData);
+    }
+    if ($filtroFrente !== '') {
+        $partesDescricao[] = 'frente ' . $filtroFrente;
+    }
+    $partesDescricao[] = '3 por linha e por página';
     ?>
     <div class="cham-secao-cabecalho">
       <div>
-        <div class="card-title">Meus chamados para o Marketing</div>
-        <div class="card-note">Registros vinculados ao seu usuário · 3 chamados por linha e por página</div>
+        <div class="card-title">Chamados para o Marketing</div>
+        <div class="card-note"><?= e(implode(' · ', $partesDescricao)) ?></div>
       </div>
       <span class="cham-contador-badge">
         <i class="ti ti-list-check" aria-hidden="true"></i>
@@ -383,7 +458,7 @@ $renderizarListaChamados = function () use (
     </div>
 
     <?php if (empty($chamadosRecentes)): ?>
-      <div class="alunos-vazio">Você ainda não abriu chamados para o Marketing.</div>
+      <div class="alunos-vazio">Nenhum chamado encontrado para o filtro selecionado.</div>
     <?php else: ?>
       <div class="alunos-grid cham-grid" id="gridChamados">
         <?php foreach ($chamadosRecentes as $ch):
@@ -433,6 +508,13 @@ $renderizarListaChamados = function () use (
                   <p class="cham-relato-texto" title="<?= e((string) $ch['relato']) ?>"><?= e($relatoPlano) ?></p>
                 </div>
               <?php endif; ?>
+
+              <div class="cham-linha-info">
+                <span class="cham-linha-label">
+                  <i class="ti ti-user" aria-hidden="true"></i>Solicitante
+                </span>
+                <span class="cham-linha-valor"><?= e($ch['solicitante_nome']) ?></span>
+              </div>
 
               <div class="cham-linha-info">
                 <span class="cham-linha-label">
@@ -614,7 +696,7 @@ unset($_SESSION['flash_chamados_mkt']);
   <div class="cham-toolbar">
     <div>
       <div class="card-title">Abrir Chamado — Marketing</div>
-      <div class="card-note">Solicitação de arte, filmagem ou fotografia vinculada ao seu usuário</div>
+      <div class="card-note">Solicitação de arte, filmagem ou fotografia para o Departamento de Marketing</div>
     </div>
     <span class="cham-badge-depto">
       <i class="ti ti-speakerphone" aria-hidden="true"></i>
@@ -624,6 +706,9 @@ unset($_SESSION['flash_chamados_mkt']);
 
   <form method="post" id="formAbrirChamado" novalidate>
     <input type="hidden" name="acao_chamado" value="abrir">
+    <input type="hidden" name="filtro_data" id="postFiltroData" value="<?= e($filtroData) ?>">
+    <input type="hidden" name="filtro_frente" id="postFiltroFrente" value="<?= e($filtroFrente) ?>">
+    <input type="hidden" name="p" id="postPaginaAtual" value="<?= (int) $pagina_atual ?>">
 
     <div class="cham-form-stack">
       <!-- Linha 1: Solicitante, Setor, Frente de Atendimento, Profissional -->
@@ -741,7 +826,39 @@ unset($_SESSION['flash_chamados_mkt']);
   <form method="post" id="formExcluirChamado" hidden>
     <input type="hidden" name="acao_chamado" value="excluir">
     <input type="hidden" name="id" id="campoExcluirChamadoId" value="0">
+    <input type="hidden" name="filtro_data" id="exclFiltroData" value="<?= e($filtroData) ?>">
+    <input type="hidden" name="filtro_frente" id="exclFiltroFrente" value="<?= e($filtroFrente) ?>">
+    <input type="hidden" name="p" id="exclPaginaAtual" value="<?= (int) $pagina_atual ?>">
   </form>
+
+  <!-- Barra de filtros por data exata e por frente -->
+  <div class="cham-filtros-bar" id="barraFiltrosChamados">
+    <div class="cham-filtros-campos">
+      <div class="cham-campo">
+        <label for="filtroDataChamado">Data exata do chamado</label>
+        <input type="date"
+               id="filtroDataChamado"
+               class="cham-input"
+               value="<?= e($filtroData) ?>">
+      </div>
+
+      <div class="cham-campo">
+        <label for="filtroFrenteChamado">Frente</label>
+        <select id="filtroFrenteChamado" class="cham-select">
+          <option value="">Todas as frentes</option>
+          <option value="ARTE" <?= $filtroFrente === 'ARTE' ? 'selected' : '' ?>>ARTE</option>
+          <option value="FILMAGEM" <?= $filtroFrente === 'FILMAGEM' ? 'selected' : '' ?>>FILMAGEM</option>
+          <option value="FOTO" <?= $filtroFrente === 'FOTO' ? 'selected' : '' ?>>FOTO</option>
+        </select>
+      </div>
+
+      <div class="cham-filtros-acoes">
+        <button type="button" class="btn-ghost" id="btnLimparFiltrosChamados">
+          Limpar filtros
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Listagem paginada: 3 chamados por linha e por página -->
   <div class="cham-secao-recentes" id="areaResultadosChamados">

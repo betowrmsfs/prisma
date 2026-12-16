@@ -6,6 +6,18 @@
   var formExcluir = document.getElementById('formExcluirChamado');
   var campoExcluirId = document.getElementById('campoExcluirChamadoId');
 
+  var filtroData = document.getElementById('filtroDataChamado');
+  var filtroFrente = document.getElementById('filtroFrenteChamado');
+  var btnLimparFiltros = document.getElementById('btnLimparFiltrosChamados');
+
+  var postFiltroData = document.getElementById('postFiltroData');
+  var postFiltroFrente = document.getElementById('postFiltroFrente');
+  var postPaginaAtual = document.getElementById('postPaginaAtual');
+
+  var exclFiltroData = document.getElementById('exclFiltroData');
+  var exclFiltroFrente = document.getElementById('exclFiltroFrente');
+  var exclPaginaAtual = document.getElementById('exclPaginaAtual');
+
   var selectSetor        = document.getElementById('campoSetorId');
   var selectFrente       = document.getElementById('campoFrente');
   var selectProfissional = document.getElementById('campoProfissionalId');
@@ -18,6 +30,7 @@
   var FUNDO_CLARO = 'rgba(241, 245, 249, 0.72)';
   var TEMPO_TOAST = 2400;
   var reqAtual    = null;
+  var paginaCorrente = postPaginaAtual ? (parseInt(postPaginaAtual.value || '1', 10) || 1) : 1;
 
   var ALERTA_BASE = {
     width: 'auto',
@@ -173,13 +186,32 @@
     });
   }
 
-  /* Paginação e exclusão via delegação de eventos na listagem */
-  function construirUrlPaginacao(pagina) {
+  function sincronizarCamposOcultos(pagina) {
+    var dta = filtroData ? filtroData.value : '';
+    var frt = filtroFrente ? filtroFrente.value : '';
+    var pagStr = String(pagina);
+
+    if (postFiltroData) postFiltroData.value = dta;
+    if (postFiltroFrente) postFiltroFrente.value = frt;
+    if (postPaginaAtual) postPaginaAtual.value = pagStr;
+
+    if (exclFiltroData) exclFiltroData.value = dta;
+    if (exclFiltroFrente) exclFiltroFrente.value = frt;
+    if (exclPaginaAtual) exclPaginaAtual.value = pagStr;
+  }
+
+  /* Construção de URL com filtros de data exata, frente e paginação */
+  function construirUrlListagem(pagina) {
     var pag = parseInt(pagina || '1', 10);
     if (isNaN(pag) || pag < 1) pag = 1;
 
+    var dta = filtroData ? filtroData.value.trim() : '';
+    var frt = filtroFrente ? filtroFrente.value.trim() : '';
+
     var paramsVisiveis = new URLSearchParams();
     paramsVisiveis.set('pagina', 'marketing/chamados');
+    if (dta) paramsVisiveis.set('data', dta);
+    if (frt) paramsVisiveis.set('frente', frt);
     if (pag > 1) paramsVisiveis.set('p', String(pag));
 
     var paramsAjax = new URLSearchParams(paramsVisiveis.toString());
@@ -187,12 +219,16 @@
 
     return {
       urlVisivel: 'blank.php?' + paramsVisiveis.toString(),
-      urlAjax: 'blank.php?' + paramsAjax.toString()
+      urlAjax: 'blank.php?' + paramsAjax.toString(),
+      pagina: pag
     };
   }
 
-  function carregarPaginaChamados(pagina) {
-    var urls = construirUrlPaginacao(pagina);
+  function carregarListagemChamados(pagina) {
+    var urls = construirUrlListagem(pagina);
+    paginaCorrente = urls.pagina;
+    sincronizarCamposOcultos(paginaCorrente);
+
     if (!areaResultados || typeof window.fetch !== 'function') {
       window.location.href = urls.urlVisivel;
       return;
@@ -224,6 +260,10 @@
           return;
         }
         areaResultados.innerHTML = data.html;
+        if (typeof data.pagina_atual === 'number') {
+          paginaCorrente = data.pagina_atual;
+          sincronizarCamposOcultos(paginaCorrente);
+        }
       })
       .catch(function (err) {
         if (err && err.name === 'AbortError') return;
@@ -237,6 +277,27 @@
       });
   }
 
+  if (filtroData) {
+    filtroData.addEventListener('change', function () {
+      carregarListagemChamados(1);
+    });
+  }
+
+  if (filtroFrente) {
+    filtroFrente.addEventListener('change', function () {
+      carregarListagemChamados(1);
+    });
+  }
+
+  if (btnLimparFiltros) {
+    btnLimparFiltros.addEventListener('click', function () {
+      if (filtroData) filtroData.value = '';
+      if (filtroFrente) filtroFrente.value = '';
+      carregarListagemChamados(1);
+    });
+  }
+
+  /* Paginação e exclusão via delegação de eventos na listagem */
   if (areaResultados) {
     areaResultados.addEventListener('click', function (ev) {
       var btnExcluir = ev.target.closest('button[data-acao="excluir-chamado"]');
@@ -248,6 +309,7 @@
           'Deseja excluir permanentemente o chamado ' + protocolo + '?'
         ).then(function (ok) {
           if (!ok || !formExcluir || !campoExcluirId) return;
+          sincronizarCamposOcultos(paginaCorrente);
           campoExcluirId.value = idChamado;
           formExcluir.submit();
         });
@@ -267,7 +329,7 @@
         var urlObj = new URL(linkPag.href, window.location.origin);
         var pagAlvo = parseInt(urlObj.searchParams.get('p') || '1', 10);
         ev.preventDefault();
-        carregarPaginaChamados(isNaN(pagAlvo) ? 1 : pagAlvo);
+        carregarListagemChamados(isNaN(pagAlvo) ? 1 : pagAlvo);
       } catch (e) {
         /* segue navegação padrão se URL inválida */
       }
@@ -276,6 +338,8 @@
 
   if (form) {
     form.addEventListener('submit', function (ev) {
+      sincronizarCamposOcultos(paginaCorrente);
+
       if (selectSetor && selectSetor.value === '') {
         ev.preventDefault();
         avisar('warning', 'Atenção!', 'Selecione o setor solicitante.');

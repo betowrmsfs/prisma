@@ -226,9 +226,46 @@
   margin: 0;
 }
 
-/* Seção de chamados: 3 cards por linha (até 9 por página) */
+/* Barra de filtros da listagem (data exata e frente) */
+.cham-filtros-bar {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cham-filtros-campos {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.cham-filtros-campos .cham-campo {
+  min-width: 190px;
+  flex: 0 1 220px;
+}
+
+.cham-filtros-acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.cham-filtros-acoes .btn-ghost {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+/* Seção de chamados: 3 cards por linha (3 por página) */
 .cham-secao-recentes {
-  margin-top: 28px;
+  margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid var(--line-strong, rgba(255, 255, 255, 0.12));
 }
@@ -532,6 +569,69 @@
   color: #ffffff;
 }
 
+/* Paginação da listagem de chamados (3 por linha e por página) */
+.paginacao-alunos.cham-paginacao {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(51, 68, 95, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cham-paginacao-info {
+  font-size: 12.5px;
+  color: var(--text-300, #cbd5e1);
+}
+
+.cham-paginacao-lista {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cham-paginacao-lista li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #edf0f4;
+  color: #33445f;
+  border: 1px solid rgba(51, 68, 95, 0.18);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cham-paginacao-lista li a:hover {
+  background: #33445f;
+  border-color: #33445f;
+  color: #ffffff;
+}
+
+.cham-paginacao-lista li.active a {
+  background: var(--gold, #d4a94f);
+  border-color: var(--gold, #d4a94f);
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.cham-paginacao-lista li.disabled a {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 /* Atualização silenciosa sem piscar */
 #areaResultadosChamados.is-atualizando {
   opacity: 0.68;
@@ -657,7 +757,8 @@
   .cham-linha-3 {
     grid-template-columns: 1fr;
   }
-  .cham-acoes-form {
+  .cham-acoes-form,
+  .cham-filtros-acoes {
     width: 100%;
     margin-top: 0;
     justify-content: flex-end;
@@ -665,66 +766,4 @@
   .alunos-grid.cham-grid {
     grid-template-columns: 1fr;
   }
-  /* Paginação da listagem de chamados (3 por linha e por página) */
-.paginacao-alunos.cham-paginacao {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(51, 68, 95, 0.14);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.cham-paginacao-info {
-  font-size: 12.5px;
-  color: var(--text-300, #cbd5e1);
-}
-
-.cham-paginacao-lista {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.cham-paginacao-lista li a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: #edf0f4;
-  color: #33445f;
-  border: 1px solid rgba(51, 68, 95, 0.18);
-  font-size: 12.5px;
-  font-weight: 600;
-  text-decoration: none;
-  justify-content: center;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.cham-paginacao-lista li a:hover {
-  background: #33445f;
-  border-color: #33445f;
-  color: #ffffff;
-}
-
-.cham-paginacao-lista li.active a {
-  background: var(--gold, #d4a94f);
-  border-color: var(--gold, #d4a94f);
-  color: #0f172a;
-  font-weight: 700;
-}
-
-.cham-paginacao-lista li.disabled a {
-  opacity: 0.45;
-  pointer-events: none;
-}
 }

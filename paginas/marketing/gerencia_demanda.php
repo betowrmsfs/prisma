@@ -713,9 +713,14 @@ unset($_SESSION['flash_gerencia_mkt']);
     </div>
 
     <div class="gd-modal-footer">
+      <button type="button" class="gd-btn-pdf" id="btnImprimirTimelinePdf">
+        <i class="ti ti-file-type-pdf" aria-hidden="true"></i>Imprimir PDF
+      </button>
       <button type="button" class="gd-btn-cancelar" id="btnFecharTimelineRodape">Fechar</button>
     </div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
 <script src="<?= e(assetGerencia('scripts/gerencia_demanda.js')) ?>"></script>
