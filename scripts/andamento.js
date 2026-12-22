@@ -63,6 +63,7 @@
             var ENDPOINT_ANDAMENTO = root.dataset.endpoint || '/prisma/paginas/ocorrencias/andamento.php';
             var STATUS_ATUAL_FIXO  = String(root.dataset.statusAtual || 'ACOMPANHAMENTO DA SITUAÇÃO').toUpperCase();
             var USUARIO_IMP        = root.dataset.usuarioImp || 'USUÁRIO JURÍDICO';
+            var USUARIO_ID         = parseInt(root.dataset.usuarioId || '0', 10) || 0;
             var porPagina          = Math.max(1, parseInt(root.dataset.porPagina || '2', 10) || 2);
 
             var estadoScriptEl = root.querySelector('#jurAndamentoEstadoInicial') || document.getElementById('jurAndamentoEstadoInicial');
@@ -120,16 +121,17 @@
             var cardTimeline     = null;
             var relogioDig       = null;
             var eventosImp       = [];
+            var andamentosAtuais = [];
             var statusVigenteImp = '';
 
-            function escaparHtml(valor) {
-                return String(valor == null ? '' : valor)
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#039;');
-            }
+           function escaparHtml(valor) {
+    return String(valor == null ? '' : valor)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
             function classeStatus(status) {
                 var s = String(status || '').trim().toUpperCase();
@@ -360,6 +362,7 @@
 
                 statusVigenteImp = statusVigente;
                 eventosImp = eventos;
+                andamentosAtuais = ands.slice();
 
                 if (modalTimeline) {
                     var tlId = modalTimeline.querySelector('#tl-res-id');
@@ -397,9 +400,10 @@
                     var stAtu  = item.status_atual || '—';
                     var seq    = item.sequencia || (idx + 1);
                     var idxImp = idx + 1;
+                    var idAnd  = parseInt(item.id, 10) || 0;
 
                     return ''
-                        + '<div class="tl-item andamento">'
+                        + '<div class="tl-item andamento" data-andamento-id="' + idAnd + '">'
                         + '  <div class="tl-ponto" title="Andamento #' + seq + '">' + seq + '</div>'
                         + '  <div class="tl-cartao">'
                         + '    <div class="tl-topo">'
@@ -412,10 +416,14 @@
                         + '      <span class="badge-pill ' + classeStatus(stAtu) + '">' + escaparHtml(stAtu) + '</span>'
                         + '    </div>'
                         + '    <div class="tl-comentario">' + escaparHtml(item.comentario || '') + '</div>'
+                        + '    <div class="tl-edit-slot"></div>'
                         + '    <div class="tl-rodape">'
                         + '      <span class="tl-autor"><i class="fa fa-user-circle" aria-hidden="true"></i> DIGITADOR: ' + escaparHtml(item.digitador || 'NÃO INFORMADO') + '</span>'
                         + '      <span class="tl-rodape-dir">'
-                        + '        <span>REGISTRO #' + escaparHtml(item.id || seq) + '</span>'
+                        + '        <span>REGISTRO #' + escaparHtml(idAnd || seq) + '</span>'
+                        + '        <button type="button" class="btn-editar-andamento" data-andamento-id="' + idAnd + '" data-idx="' + idx + '" title="Alterar comentário" aria-label="Alterar comentário do andamento #' + seq + '">'
+                        + '          <i class="fa fa-pencil" aria-hidden="true"></i>'
+                        + '        </button>'
                         + '        <button type="button" class="btn-imprimir-andamento" data-idx="' + idxImp + '" title="Imprimir este andamento (PDF)" aria-label="Imprimir andamento #' + seq + '">'
                         + '          <i class="fa fa-print" aria-hidden="true"></i>'
                         + '        </button>'
@@ -436,6 +444,145 @@
                 if (tlConteudo) tlConteudo.innerHTML = construirTimelineHtml(dados, fallbackCard);
             }
 
+            function abrirEditorComentario(itemEl, andamentoId, idx) {
+                if (!itemEl || !andamentoId) return;
+                var slot = itemEl.querySelector('.tl-edit-slot');
+                if (!slot) return;
+
+                if (slot.querySelector('.tl-edit-box')) {
+                    var taExistente = slot.querySelector('.tl-edit-textarea');
+                    if (taExistente) taExistente.focus();
+                    return;
+                }
+
+                var reg = andamentosAtuais[idx] || {};
+                var textoAtual = reg.comentario || (itemEl.querySelector('.tl-comentario') ? itemEl.querySelector('.tl-comentario').textContent : '');
+
+                slot.innerHTML = ''
+                    + '<div class="tl-edit-box" style="width:100%;">'
+                    + '  <textarea class="tl-edit-textarea" style="width:100%;" maxlength="4000" aria-label="Editar comentário">' + escaparHtml(textoAtual) + '</textarea>'
+                    + '  <div class="tl-edit-acoes">'
+                    + '    <button type="button" class="btn-prisma btn-prisma-light tl-btn-cancelar-ed">Cancelar</button>'
+                    + '    <button type="button" class="btn-prisma btn-prisma-primary tl-btn-salvar-ed"><i class="fa fa-save"></i> Salvar comentário</button>'
+                    + '  </div>'
+                    + '</div>';
+
+                var ta = slot.querySelector('.tl-edit-textarea');
+                if (ta) {
+                    ta.focus();
+                    ta.setSelectionRange(ta.value.length, ta.value.length);
+                }
+            }
+
+            async function salvarComentarioEditado(itemEl, andamentoId, idx) {
+                if (!itemEl || !andamentoId) return;
+                var slot = itemEl.querySelector('.tl-edit-slot');
+                var ta = slot ? slot.querySelector('.tl-edit-textarea') : null;
+                var btnSave = slot ? slot.querySelector('.tl-btn-salvar-ed') : null;
+                if (!ta) return;
+
+                var novoComentario = ta.value.trim();
+                if (!novoComentario) {
+                    popupJuridico({
+                        icon: 'warning',
+                        title: 'Comentário obrigatório',
+                        text: 'Informe o comentário antes de salvar.'
+                    }).then(function () { ta.focus(); });
+                    return;
+                }
+
+                if (btnSave) {
+                    btnSave.disabled = true;
+                    btnSave.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Salvando...';
+                }
+
+                var formData = new FormData();
+                formData.set('acao', 'editar_andamento');
+                formData.set('andamento_id', String(andamentoId));
+                formData.set('comentario', novoComentario);
+
+                try {
+                    var resp = await fetch(ENDPOINT_ANDAMENTO, {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin'
+                    });
+                    var texto = await resp.text();
+                    var dados = null;
+                    try {
+                        dados = JSON.parse(texto);
+                    } catch (eJson) {
+                        throw new Error(texto);
+                    }
+
+                    if (dados && (dados.status === 'success' || dados.sucesso)) {
+                        var comentFinal = dados.comentario || novoComentario.toUpperCase();
+                        var autorFinal  = dados.digitador || USUARIO_IMP;
+                        var ocorrId     = parseInt(dados.ocorrencia_id || (cardTimeline && cardTimeline.dataset.id) || '0', 10);
+
+                        if (andamentosAtuais[idx]) {
+                            andamentosAtuais[idx].comentario = comentFinal;
+                            andamentosAtuais[idx].digitador  = autorFinal;
+                            if (dados.digitador_id) {
+                                andamentosAtuais[idx].digitador_id = parseInt(dados.digitador_id, 10);
+                            }
+                        }
+
+                        var divComent = itemEl.querySelector('.tl-comentario');
+                        if (divComent) divComent.textContent = comentFinal;
+
+                        var spanAutor = itemEl.querySelector('.tl-autor');
+                        if (spanAutor) {
+                            spanAutor.innerHTML = '<i class="fa fa-user-circle" aria-hidden="true"></i> DIGITADOR: ' + escaparHtml(autorFinal);
+                        }
+
+                        if (eventosImp[idx + 1]) {
+                            eventosImp[idx + 1].texto = comentFinal;
+                            eventosImp[idx + 1].autor = autorFinal;
+                        }
+
+                        todosRegistros = todosRegistros.map(function (r) {
+                            if (parseInt(r.id, 10) === ocorrId) {
+                                return Object.assign({}, r, {
+                                    ultima_modificacao_fmt: dados.ultima_modificacao_fmt || r.ultima_modificacao_fmt,
+                                    ultimo_usuario: autorFinal
+                                });
+                            }
+                            return r;
+                        });
+                        renderizarCards(todosRegistros);
+
+                        if (slot) slot.innerHTML = '';
+
+                        popupJuridico({
+                            icon: 'success',
+                            title: 'Comentário atualizado',
+                            text: dados.mensagem || 'Comentário alterado com sucesso.'
+                        });
+                    } else {
+                        if (btnSave) {
+                            btnSave.disabled = false;
+                            btnSave.innerHTML = '<i class="fa fa-save"></i> Salvar comentário';
+                        }
+                        popupJuridico({
+                            icon: 'error',
+                            title: 'Não foi possível alterar',
+                            text: (dados && (dados.mensagem || dados.message)) || 'Verifique os dados e tente novamente.'
+                        });
+                    }
+                } catch (err) {
+                    if (btnSave) {
+                        btnSave.disabled = false;
+                        btnSave.innerHTML = '<i class="fa fa-save"></i> Salvar comentário';
+                    }
+                    popupJuridico({
+                        icon: 'error',
+                        title: 'Erro de comunicação',
+                        text: 'Ocorreu um erro ao salvar o comentário.'
+                    });
+                }
+            }
+
             async function abrirModalTimeline(cardEl) {
                 if (!cardEl || !modalTimeline) return;
                 var meuSeq = ++seqTimeline;
@@ -443,6 +590,7 @@
                 var d = cardEl.dataset || {};
 
                 eventosImp = [];
+                andamentosAtuais = [];
                 statusVigenteImp = '';
 
                 var tlId = modalTimeline.querySelector('#tl-res-id');
@@ -480,14 +628,16 @@
                 }
             }
 
-            function escHtml(s) {
-                return String(s == null ? '' : s)
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#039;');
-            }
+           function escHtml(s) {
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  };
+  return String(s ?? '').replace(/[&<>"']/g, (ch) => map[ch]);
+}
 
             var CSS_IMP = ''
                 + ':root { --navy: #12355f; --navy-2: #1d4b82; --ice: #eaf1fb; --sky: #d1eaf9; --line: #d3deee; --muted: #5d6f8c; --swoosh: #4d77b0; }'
@@ -1031,7 +1181,35 @@
             }
 
             function onTlClick(e) {
-                var btnImp = e.target && e.target.closest ? e.target.closest('.btn-imprimir-andamento') : null;
+                var target = e.target;
+
+                var btnEditar = target && target.closest ? target.closest('.btn-editar-andamento') : null;
+                if (btnEditar) {
+                    var itemEd = btnEditar.closest('.tl-item.andamento');
+                    var idAnd  = parseInt(btnEditar.dataset.andamentoId || '0', 10) || 0;
+                    var idxEd  = parseInt(btnEditar.dataset.idx || '0', 10) || 0;
+                    abrirEditorComentario(itemEd, idAnd, idxEd);
+                    return;
+                }
+
+                var btnCancelarEd = target && target.closest ? target.closest('.tl-btn-cancelar-ed') : null;
+                if (btnCancelarEd) {
+                    var slotCanc = btnCancelarEd.closest('.tl-edit-slot');
+                    if (slotCanc) slotCanc.innerHTML = '';
+                    return;
+                }
+
+                var btnSalvarEd = target && target.closest ? target.closest('.tl-btn-salvar-ed') : null;
+                if (btnSalvarEd) {
+                    var itemSal = btnSalvarEd.closest('.tl-item.andamento');
+                    var idSal   = itemSal ? (parseInt(itemSal.dataset.andamentoId || '0', 10) || 0) : 0;
+                    var btnRef  = itemSal ? itemSal.querySelector('.btn-editar-andamento') : null;
+                    var idxSal  = btnRef ? (parseInt(btnRef.dataset.idx || '0', 10) || 0) : 0;
+                    salvarComentarioEditado(itemSal, idSal, idxSal);
+                    return;
+                }
+
+                var btnImp = target && target.closest ? target.closest('.btn-imprimir-andamento') : null;
                 if (!btnImp) return;
                 var idx = parseInt(btnImp.dataset.idx, 10);
                 var ev = eventosImp[idx];
@@ -1141,7 +1319,7 @@
             };
 
             if (typeof console !== 'undefined' && console.log) {
-                console.log('[PRISMA Andamento] Inicializado com sucesso (v5-blank-safe).');
+                console.log('[PRISMA Andamento] Inicializado com sucesso (v6-timeline-edit-comentario, usuario_id=' + USUARIO_ID + ').');
             }
         } catch (errInit) {
             if (typeof console !== 'undefined' && console.error) {

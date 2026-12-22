@@ -335,6 +335,7 @@ function consultarHistoricoOcorrencia(?PDO $pdo, string $tabAndamentos, int $oco
 
     $colTipoDesc = detectarColunaDescricaoTipo($pdo);
     $colsOcorr   = obterColunasTabela($pdo, 'juridico_ocorrencias');
+    $colsAnd     = obterColunasTabela($pdo, $tabAndamentos);
 
     $campoRelatoSql = "''";
     foreach (['relato', 'descricao', 'observacao', 'observacoes', 'detalhes', 'fato'] as $cand) {
@@ -368,11 +369,13 @@ function consultarHistoricoOcorrencia(?PDO $pdo, string $tabAndamentos, int $oco
     }
 
     $mapaNomes = carregarMapaUsuarios($pdo);
+    $temAltPor = in_array('alterado_por', $colsAnd, true);
 
     $andamentos = [];
-    if (tabelaAndamentosExiste($pdo, $tabAndamentos)) {
+    if (!empty($colsAnd)) {
+        $selectAlt = $temAltPor ? ', alterado_por' : '';
         $stmtAnd = $pdo->prepare(
-            "SELECT id, ocorrencia, status_anterior, status_atual, comentario, digitador, created_at
+            "SELECT id, ocorrencia, status_anterior, status_atual, comentario, digitador, created_at{$selectAlt}
                FROM `{$tabAndamentos}`
               WHERE ocorrencia = :id
               ORDER BY created_at ASC, id ASC"
@@ -382,12 +385,16 @@ function consultarHistoricoOcorrencia(?PDO $pdo, string $tabAndamentos, int $oco
 
         foreach ($rawAnds as $idx => $row) {
             $digRaw = trim((string) ($row['digitador'] ?? ''));
-            if (ctype_digit($digRaw)) {
-                $digId   = (int) $digRaw;
+            $digId  = ctype_digit($digRaw) ? (int) $digRaw : 0;
+            if ($digId > 0) {
                 $digNome = $mapaNomes[$digId] ?? ('USUÁRIO #' . $digId);
             } else {
                 $digNome = $digRaw !== '' ? mb_strtoupper($digRaw, 'UTF-8') : 'NÃO INFORMADO';
             }
+
+            $altRaw = $temAltPor ? trim((string) ($row['alterado_por'] ?? '')) : '';
+            $altId  = ctype_digit($altRaw) ? (int) $altRaw : 0;
+            $altNome = $altId > 0 ? ($mapaNomes[$altId] ?? ('USUÁRIO #' . $altId)) : '';
 
             $andamentos[] = [
                 'id'              => (int) ($row['id'] ?? 0),
@@ -396,7 +403,10 @@ function consultarHistoricoOcorrencia(?PDO $pdo, string $tabAndamentos, int $oco
                 'status_anterior' => mb_strtoupper(trim((string) ($row['status_anterior'] ?? '')), 'UTF-8'),
                 'status_atual'    => mb_strtoupper(trim((string) ($row['status_atual'] ?? '')), 'UTF-8'),
                 'comentario'      => trim((string) ($row['comentario'] ?? '')),
+                'digitador_id'    => $digId,
                 'digitador'       => $digNome,
+                'alterado_por_id' => $altId,
+                'alterado_por'    => $altNome,
                 'created_at'      => (string) ($row['created_at'] ?? ''),
                 'created_at_fmt'  => formatarDataHoraBr($row['created_at'] ?? null),
             ];
@@ -428,7 +438,7 @@ function consultarHistoricoOcorrencia(?PDO $pdo, string $tabAndamentos, int $oco
     ];
 }
 
-/* ---------- Gravação Ajax na tabela juridico_andamentos ---------- */
+/* ---------- Gravação e Alteração Ajax na tabela juridico_andamentos ---------- */
 if ($ehPost) {
     header('Content-Type: application/json; charset=utf-8');
     $flagsJson = JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
@@ -447,6 +457,106 @@ if ($ehPost) {
         $responder(false, 'Não foi possível conectar ao banco de dados.');
     }
 
+    $digitadorId = resolverIdDigitador($pdo, $sessao);
+    if ($digitadorId <= 0) {
+        $responder(false, 'Não foi possível identificar o usuário logado na sessão.');
+    }
+
+    $temAndamentos = tabelaAndamentosExiste($pdo, $TAB_ANDAMENTOS);
+    if (!$temAndamentos) {
+        $responder(false, 'A tabela juridico_andamentos não foi encontrada no banco de dados.');
+    }
+
+    $acao = trim((string) ($_POST['acao'] ?? 'inserir'));
+
+    /* Alteração EXCLUSIVA do comentário + registro do usuário logado */
+    if ($acao === 'editar_andamento') {
+        $andamentoId = (int) ($_POST['andamento_id'] ?? 0);
+        $comentario  = mb_strtoupper(trim((string) ($_POST['comentario'] ?? '')), 'UTF-8');
+
+        if ($andamentoId <= 0) {
+            $responder(false, 'Andamento inválido para alteração.');
+        }
+        if ($comentario === '') {
+            $responder(false, 'Preencha o comentário do andamento.');
+        }
+
+        try {
+            $stmtBusca = $pdo->prepare(
+                "SELECT id, ocorrencia FROM `{$TAB_ANDAMENTOS}` WHERE id = :id LIMIT 1"
+            );
+            $stmtBusca->execute([':id' => $andamentoId]);
+            $atual = $stmtBusca->fetch(PDO::FETCH_ASSOC);
+
+            if (!$atual) {
+                $responder(false, 'Andamento não encontrado.');
+            }
+
+            $ocorrenciaId = (int) $atual['ocorrencia'];
+            $colsAnd      = obterColunasTabela($pdo, $tab_andamentos = $TAB_ANDAMENTOS);
+            $agoraSql     = date('Y-m-d H:i:s');
+
+            $sets   = ['comentario = :comentario', 'digitador = :digitador'];
+            $params = [
+                ':comentario' => $comentario,
+                ':digitador'  => $digitadorId,
+                ':id'         => $andamentoId,
+            ];
+
+            if (in_array('alterado_por', $colsAnd, true)) {
+                $sets[] = 'alterado_por = :alterado_por';
+                $params[':alterado_por'] = $digitadorId;
+            }
+            if (in_array('updated_at', $colsAnd, true)) {
+                $sets[] = 'updated_at = :mod_at';
+                $params[':mod_at'] = $agoraSql;
+            } elseif (in_array('update_at', $colsAnd, true)) {
+                $sets[] = 'update_at = :mod_at';
+                $params[':mod_at'] = $agoraSql;
+            }
+
+            $pdo->beginTransaction();
+
+            $sqlUpdAnd = "UPDATE `{$TAB_ANDAMENTOS}` SET " . implode(', ', $sets) . " WHERE id = :id";
+            $stmtUpdAnd = $pdo->prepare($sqlUpdAnd);
+            $stmtUpdAnd->execute($params);
+
+            $colModOcorr = detectarColunaModificacao($pdo);
+            try {
+                $stmtUpdOc = $pdo->prepare(
+                    "UPDATE juridico_ocorrencias SET `{$colModOcorr}` = :modificado WHERE id = :id"
+                );
+                $stmtUpdOc->execute([
+                    ':modificado' => $agoraSql,
+                    ':id'         => $ocorrenciaId,
+                ]);
+            } catch (Throwable $eOc) {
+            }
+
+            $pdo->commit();
+
+            $mapaNomes = carregarMapaUsuarios($pdo);
+            $nomeUsuarioLogado = $mapaNomes[$digitadorId] ?? mb_strtoupper($sessao['nome'], 'UTF-8');
+
+            $responder(true, 'Comentário do andamento #' . $andamentoId . ' alterado com sucesso!', [
+                'id'                   => $andamentoId,
+                'ocorrencia_id'        => $ocorrenciaId,
+                'comentario'           => $comentario,
+                'digitador_id'         => $digitadorId,
+                'digitador'            => $nomeUsuarioLogado,
+                'alterado_por_id'      => $digitadorId,
+                'alterado_por'         => $nomeUsuarioLogado,
+                'ultima_modificacao_fmt' => formatarDataHoraBr($agoraSql),
+            ]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $responder(false, 'Erro ao alterar o comentário: ' . $e->getMessage());
+        }
+    }
+
+    /* Inserção de novo andamento */
     $ocorrenciaId = (int) ($_POST['ocorrencia'] ?? 0);
     $comentario   = mb_strtoupper(trim((string) ($_POST['comentario'] ?? '')), 'UTF-8');
 
@@ -455,16 +565,6 @@ if ($ehPost) {
     }
     if ($comentario === '') {
         $responder(false, 'Preencha o comentário do andamento.');
-    }
-
-    $digitadorId = resolverIdDigitador($pdo, $sessao);
-    if ($digitadorId <= 0) {
-        $responder(false, 'Não foi possível identificar o usuário digitador na sessão.');
-    }
-
-    $temAndamentos = tabelaAndamentosExiste($pdo, $TAB_ANDAMENTOS);
-    if (!$temAndamentos) {
-        $responder(false, 'A tabela juridico_andamentos não foi encontrada no banco de dados.');
     }
 
     try {
@@ -529,6 +629,7 @@ if ($ehPost) {
             'ocorrencia_id'   => $ocorrenciaId,
             'status_anterior' => $statusAnterior,
             'status_atual'    => $STATUS_ATUAL,
+            'digitador_id'    => $digitadorId,
             'created_at'      => $agoraSql,
             'created_at_fmt'  => formatarDataHoraBr($agoraSql),
         ]);
@@ -661,7 +762,6 @@ if ($filtroStatus !== '' && !in_array(mb_strtoupper($filtroStatus, 'UTF-8'), $ST
     $filtroStatus = '';
 }
 
-/* ---------- Resposta JSON para filtros dinâmicos ou timeline ---------- */
 if ($ehAjax) {
     header('Content-Type: application/json; charset=utf-8');
     $flagsJson = JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
@@ -699,11 +799,11 @@ if ($ehAjax) {
         $registros = consultarOcorrenciasParaAndamento($pdo, $TAB_ANDAMENTOS, $filtroAluno, $filtroStatus);
         $totalAndamentosGeral = array_sum(array_map(static fn($r) => (int) ($r['qtd_andamentos'] ?? 0), $registros));
         echo json_encode([
-            'status'               => 'success',
-            'sucesso'              => true,
-            'total'                => count($registros),
-            'total_andamentos'     => $totalAndamentosGeral,
-            'registros'            => $registros,
+            'status'           => 'success',
+            'sucesso'          => true,
+            'total'            => count($registros),
+            'total_andamentos' => $totalAndamentosGeral,
+            'registros'        => $registros,
         ], $flagsJson);
     } catch (Throwable $e) {
         http_response_code(500);
@@ -744,6 +844,7 @@ $urlCssComVersao       = $caminhoCssAndamento . '?v=' . $verCssAndamento;
 $urlJsComVersao        = $caminhoJsAndamento . '?v=' . $verJsAndamento;
 $nomeDigitadorExibicao = mb_strtoupper($sessao['nome'], 'UTF-8');
 $usuarioImpressao      = mb_strtoupper($sessao['nome'], 'UTF-8');
+$usuarioLogadoId       = resolverIdDigitador($pdo, $sessao);
 $dentroDoSistema       = defined('DENTRO_DO_SISTEMA');
 ?>
 <?php if (!$dentroDoSistema): ?>
@@ -769,10 +870,11 @@ $dentroDoSistema       = defined('DENTRO_DO_SISTEMA');
     <div
         class="jur-wrap"
         id="jurAndamentoRoot"
-        data-build="v5-blank-safe"
+        data-build="v6-timeline-edit-comentario"
         data-endpoint="<?= e($endpointAndamento) ?>"
         data-status-atual="<?= e(mb_strtoupper($STATUS_ATUAL, 'UTF-8')) ?>"
         data-usuario-imp="<?= e($usuarioImpressao) ?>"
+        data-usuario-id="<?= (int) $usuarioLogadoId ?>"
         data-por-pagina="<?= (int) $porPagina ?>"
         data-js-url="<?= e($urlJsComVersao) ?>"
     >

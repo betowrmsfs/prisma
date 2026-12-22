@@ -1206,3 +1206,70 @@ body.modal-aberto {
         grid-template-columns: 1fr;
     }
 }
+
+/* Edição exclusiva do comentário dentro do modal de timeline */
+#modal-timeline .tl-edit-slot {
+    width: 100%;
+    display: block;
+}
+
+#modal-timeline .btn-editar-andamento {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 169, 79, 0.7);
+    background: #fef6dc;
+    color: #6e4c0b;
+    cursor: pointer;
+    display: inline-grid;
+    place-items: center;
+    font-size: 12px;
+    transition: all 0.15s ease;
+}
+
+#modal-timeline .btn-editar-andamento:hover {
+    background: var(--prisma-gold);
+    border-color: var(--prisma-gold);
+    color: #132c4e;
+    transform: translateY(-1px);
+}
+
+#modal-timeline .tl-edit-box {
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    border: 1px solid #93c5fd;
+}
+
+#modal-timeline .tl-edit-textarea {
+    display: block;
+    width: 100%;
+    min-width: 100%;
+    min-height: 110px;
+    resize: vertical;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1e293b;
+    background: #ffffff;
+    text-transform: uppercase;
+    outline: none;
+}
+
+#modal-timeline .tl-edit-textarea:focus {
+    border-color: var(--prisma-navy);
+    box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.18);
+}
+
+#modal-timeline .tl-edit-acoes {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
