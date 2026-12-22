@@ -10,7 +10,8 @@ if (session_status() === PHP_SESSION_NONE) {
 
 date_default_timezone_set('America/Cuiaba');
 
-$ehAjax = isset($_GET['ajax']) && $_GET['ajax'] === '1';
+$ehPost = ($_SERVER['REQUEST_METHOD'] === 'POST');
+$ehAjax = (isset($_GET['ajax']) && $_GET['ajax'] === '1') || $ehPost;
 
 if (!isset($pdo) || !($pdo instanceof PDO)) {
     $caminhosConexao = [
@@ -107,6 +108,13 @@ $STATUS_PERMITIDOS = [
     'ENCERRADA',
 ];
 
+$GRAVIDADES_PERMITIDAS = [
+    'Baixa',
+    'Média',
+    'Alta',
+    'Crítica',
+];
+
 function formatarDataHoraBr(?string $valor): string
 {
     $valor = trim((string) $valor);
@@ -115,6 +123,24 @@ function formatarDataHoraBr(?string $valor): string
     }
     $ts = strtotime($valor);
     return $ts !== false ? date('d/m/Y H:i', $ts) : $valor;
+}
+
+function normalizarEnvolvidoJur(?string $valor): string
+{
+    $v = mb_strtolower(trim((string) $valor), 'UTF-8');
+    if (in_array($v, ['funcionario', 'funcionário'], true)) {
+        return 'Funcionário';
+    }
+    return 'Aluno';
+}
+
+function normalizarGravidadeJur(?string $valor): string
+{
+    $v = mb_strtolower(trim((string) $valor), 'UTF-8');
+    if ($v === 'baixa') return 'Baixa';
+    if ($v === 'alta') return 'Alta';
+    if ($v === 'crítica' || $v === 'critica') return 'Crítica';
+    return 'Média';
 }
 
 function detectarColunaModificacao(?PDO $pdo): string
@@ -136,6 +162,23 @@ function detectarColunaModificacao(?PDO $pdo): string
     } catch (Throwable $e) {
     }
     return 'updated_at';
+}
+
+function colunaExisteOcorrencias(?PDO $pdo, string $coluna): bool
+{
+    if (!($pdo instanceof PDO)) {
+        return false;
+    }
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM juridico_ocorrencias")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($cols as $real) {
+            if (strcasecmp((string) $real, $coluna) === 0) {
+                return true;
+            }
+        }
+    } catch (Throwable $e) {
+    }
+    return false;
 }
 
 function detectarColunaVinculoAndamento(?PDO $pdo): ?string
@@ -264,6 +307,9 @@ function consultarOcorrenciasJuridicas(?PDO $pdo, string $termoAluno, string $st
     $colOrdenacaoAnd = detectarColunaOrdenacaoAndamento($pdo);
     $colTipoDesc     = detectarColunaDescricaoTipo($pdo);
     $colSexoAluno    = detectarColunaSexoAluno($pdo);
+    $temEnvolvido    = colunaExisteOcorrencias($pdo, 'envolvido');
+    $temLocalFato    = colunaExisteOcorrencias($pdo, 'localFato');
+    $temRelatoFatos  = colunaExisteOcorrencias($pdo, 'relatoFatos');
     $raizSite        = rtrim(str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
 
     $where  = [];
@@ -283,7 +329,10 @@ function consultarOcorrenciasJuridicas(?PDO $pdo, string $termoAluno, string $st
         $params[':status'] = $statusLimpo;
     }
 
-    $selectSexo = $colSexoAluno ? "COALESCE(a.`{$colSexoAluno}`, '') AS aluno_sexo" : "'' AS aluno_sexo";
+    $selectSexo      = $colSexoAluno ? "COALESCE(a.`{$colSexoAluno}`, '') AS aluno_sexo" : "'' AS aluno_sexo";
+    $selectEnvolvido = $temEnvolvido ? "COALESCE(o.envolvido, 'Aluno') AS envolvido" : "'Aluno' AS envolvido";
+    $selectLocal     = $temLocalFato ? "COALESCE(o.localFato, '') AS localFato" : "'' AS localFato";
+    $selectRelato    = $temRelatoFatos ? "COALESCE(o.relatoFatos, '') AS relatoFatos" : "'' AS relatoFatos";
 
     if ($colVinculoAnd) {
         $selectUser = "COALESCE(NULLIF(TRIM(u.nome), ''), '—') AS ultimo_usuario";
@@ -302,11 +351,14 @@ function consultarOcorrenciasJuridicas(?PDO $pdo, string $termoAluno, string $st
 
     $sql = "SELECT
                 o.id,
+                {$selectEnvolvido},
                 a.codigo AS aluno_codigo,
                 a.nome   AS aluno_nome,
                 {$selectSexo},
                 COALESCE(t.`{$colTipoDesc}`, 'NÃO INFORMADO') AS tipo_descricao,
                 o.gravidade,
+                {$selectLocal},
+                {$selectRelato},
                 o.status,
                 o.created_at,
                 o.`{$colModificacao}` AS ultima_modificacao,
@@ -327,11 +379,14 @@ function consultarOcorrenciasJuridicas(?PDO $pdo, string $termoAluno, string $st
     $linhas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     foreach ($linhas as &$item) {
+        $item['envolvido']              = normalizarEnvolvidoJur($item['envolvido'] ?? 'Aluno');
         $item['aluno_codigo']           = mb_strtoupper(trim((string) ($item['aluno_codigo'] ?? '')), 'UTF-8');
         $item['aluno_nome']             = mb_strtoupper(trim((string) ($item['aluno_nome'] ?? '')), 'UTF-8');
         $item['aluno_sexo']             = strtoupper(trim((string) ($item['aluno_sexo'] ?? '')));
         $item['tipo_descricao']         = mb_strtoupper(trim((string) ($item['tipo_descricao'] ?? 'NÃO INFORMADO')), 'UTF-8');
-        $item['gravidade']              = trim((string) ($item['gravidade'] ?? ''));
+        $item['gravidade']              = normalizarGravidadeJur($item['gravidade'] ?? 'Média');
+        $item['localFato']              = mb_strtoupper(trim((string) ($item['localFato'] ?? '')), 'UTF-8');
+        $item['relatoFatos']            = mb_strtoupper(trim((string) ($item['relatoFatos'] ?? '')), 'UTF-8');
         $item['status']                 = mb_strtoupper(trim((string) ($item['status'] ?? '')), 'UTF-8');
         $item['created_at_fmt']         = formatarDataHoraBr($item['created_at'] ?? null);
         $item['ultima_modificacao_fmt'] = formatarDataHoraBr($item['ultima_modificacao'] ?? null);
@@ -342,6 +397,123 @@ function consultarOcorrenciasJuridicas(?PDO $pdo, string $termoAluno, string $st
     unset($item);
 
     return $linhas;
+}
+
+/* ---------- Alteração Ajax de dados permitidos da ocorrência ---------- */
+if ($ehPost) {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    $flagsJson = JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
+
+    $responder = function (bool $ok, string $mensagem, array $extra = [], int $httpCode = 200) use ($flagsJson): void {
+        http_response_code($httpCode);
+        echo json_encode(array_merge([
+            'status'   => $ok ? 'success' : 'error',
+            'sucesso'  => $ok,
+            'mensagem' => $mensagem,
+        ], $extra), $flagsJson);
+        exit;
+    };
+
+    if (!($pdo instanceof PDO)) {
+        $responder(false, 'Conexão com o banco de dados indisponível.', [], 500);
+    }
+
+    $acao = trim((string) ($_POST['acao'] ?? 'editar_ocorrencia'));
+    if ($acao !== 'editar_ocorrencia') {
+        $responder(false, 'Ação inválida.', [], 400);
+    }
+
+    $idOcorrencia = (int) ($_POST['id'] ?? 0);
+    if ($idOcorrencia <= 0) {
+        $responder(false, 'ID da ocorrência inválido.', [], 422);
+    }
+
+    $envolvidoBruto = trim((string) ($_POST['envolvido'] ?? ''));
+    $envolvidoLower = mb_strtolower($envolvidoBruto, 'UTF-8');
+    if (!in_array($envolvidoLower, ['aluno', 'funcionario', 'funcionário'], true)) {
+        $responder(false, 'O campo envolvido deve ser Aluno ou Funcionário.', [], 422);
+    }
+    $envolvido = normalizarEnvolvidoJur($envolvidoBruto);
+
+    $gravidadeBruta = trim((string) ($_POST['gravidade'] ?? ''));
+    if (!in_array($gravidadeBruta, $GRAVIDADES_PERMITIDAS, true)) {
+        $responder(false, 'Selecione uma gravidade válida.', [], 422);
+    }
+    $gravidade = normalizarGravidadeJur($gravidadeBruta);
+
+    $localFato   = mb_strtoupper(trim((string) ($_POST['localFato'] ?? '')), 'UTF-8');
+    $relatoFatos = mb_strtoupper(trim((string) ($_POST['relatoFatos'] ?? '')), 'UTF-8');
+
+    if (mb_strlen($localFato, 'UTF-8') > 255) {
+        $responder(false, 'O local deve ter no máximo 255 caracteres.', [], 422);
+    }
+    if ($relatoFatos === '') {
+        $responder(false, 'Preencha o relato dos fatos.', [], 422);
+    }
+
+    try {
+        $stmtCheck = $pdo->prepare("SELECT id FROM juridico_ocorrencias WHERE id = :id LIMIT 1");
+        $stmtCheck->execute([':id' => $idOcorrencia]);
+        if (!$stmtCheck->fetchColumn()) {
+            $responder(false, 'Ocorrência não encontrada.', [], 404);
+        }
+
+        $sets   = [];
+        $params = [
+            ':gravidade' => $gravidade,
+            ':id'        => $idOcorrencia,
+        ];
+
+        $sets[] = 'gravidade = :gravidade';
+
+        if (colunaExisteOcorrencias($pdo, 'envolvido')) {
+            $sets[] = 'envolvido = :envolvido';
+            $params[':envolvido'] = $envolvido;
+        }
+        if (colunaExisteOcorrencias($pdo, 'localFato')) {
+            $sets[] = 'localFato = :localFato';
+            $params[':localFato'] = $localFato !== '' ? $localFato : null;
+        }
+        if (colunaExisteOcorrencias($pdo, 'relatoFatos')) {
+            $sets[] = 'relatoFatos = :relatoFatos';
+            $params[':relatoFatos'] = $relatoFatos;
+        }
+
+        $colMod = detectarColunaModificacao($pdo);
+        if (colunaExisteOcorrencias($pdo, $colMod)) {
+            $sets[] = "`{$colMod}` = :modificado_em";
+            $params[':modificado_em'] = date('Y-m-d H:i:s');
+        }
+
+        $sqlUpd = "UPDATE juridico_ocorrencias SET " . implode(', ', $sets) . " WHERE id = :id";
+        $stmtUpd = $pdo->prepare($sqlUpd);
+        $stmtUpd->execute($params);
+
+        $filtroAlunoAtual  = trim((string) ($_POST['filtro_aluno'] ?? $_GET['aluno'] ?? ''));
+        $filtroStatusAtual = trim((string) ($_POST['filtro_status'] ?? $_GET['status'] ?? ''));
+        $registrosAtual    = consultarOcorrenciasJuridicas($pdo, $filtroAlunoAtual, $filtroStatusAtual);
+
+        $registroAtualizado = null;
+        foreach ($registrosAtual as $r) {
+            if ((int) $r['id'] === $idOcorrencia) {
+                $registroAtualizado = $r;
+                break;
+            }
+        }
+
+        $responder(true, 'Dados da ocorrência #' . $idOcorrencia . ' atualizados com sucesso!', [
+            'id'        => $idOcorrencia,
+            'registro'  => $registroAtualizado,
+            'registros' => $registrosAtual,
+            'total'     => count($registrosAtual),
+        ]);
+    } catch (Throwable $e) {
+        $responder(false, 'Erro ao atualizar ocorrência: ' . $e->getMessage(), [], 500);
+    }
 }
 
 $filtroAluno  = trim((string) ($_GET['aluno'] ?? ''));
@@ -397,12 +569,12 @@ if ($paginaAtual > $totalPaginasInicial) {
 $offsetInicial    = ($paginaAtual - 1) * $porPagina;
 $cardsPaginaAtual = array_slice($registrosIniciais, $offsetInicial, $porPagina);
 
-$endpointListar = '/prisma/paginas/ocorrencias/listarGraves.php';
-$urlCssJur      = '/prisma/estilos/listarGraves.css';
-$urlJsJur       = '/prisma/scripts/listarGraves.js';
-$raizSite       = rtrim(str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
-$verCssJur      = @filemtime($raizSite . $urlCssJur) ?: 1;
-$verJsJur       = @filemtime($raizSite . $urlJsJur) ?: 1;
+$endpointListar   = '/prisma/paginas/ocorrencias/listarGraves.php';
+$urlCssJur        = '/prisma/estilos/listarGraves.css';
+$urlJsJur         = '/prisma/scripts/listarGraves.js';
+$raizSite         = rtrim(str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
+$verCssJur        = @filemtime($raizSite . $urlCssJur) ?: 1;
+$verJsJur         = @filemtime($raizSite . $urlJsJur) ?: 1;
 $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
 ?>
 <?php if (!$embutidoEmLayout): ?>
@@ -417,6 +589,7 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
 <?php endif; ?>
@@ -452,7 +625,7 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                 <input type="hidden" name="pagina" value="ocorrencias/listarGraves">
 
                 <div>
-                    <label class="lbl" for="filtro-aluno">Aluno (código ou parte do nome)</label>
+                    <label class="lbl" for="filtro-aluno">Aluno/Funcionário (código ou parte do nome)</label>
                     <div class="field">
                         <span class="ico"><i class="fa fa-graduation-cap"></i></span>
                         <input
@@ -460,7 +633,7 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                             id="filtro-aluno"
                             name="aluno"
                             value="<?= e($filtroAluno) ?>"
-                            placeholder="DIGITE O CÓDIGO OU PARTE DO NOME DO ALUNO"
+                            placeholder="Digite o código ou parte do nome"
                             autocomplete="off"
                         >
                     </div>
@@ -471,7 +644,7 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                     <div class="field">
                         <span class="ico"><i class="fa fa-filter"></i></span>
                         <select id="filtro-status" name="status">
-                            <option value="">TODOS OS STATUS</option>
+                            <option value="">Todos os status</option>
                             <?php foreach ($STATUS_PERMITIDOS as $st): ?>
                                 <option value="<?= e($st) ?>" <?= mb_strtoupper($filtroStatus, 'UTF-8') === $st ? 'selected' : '' ?>>
                                     <?= e($st) ?>
@@ -522,16 +695,28 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                                     ? '/prisma/uploads/alunos/imgSemFeminino.jpg'
                                     : '/prisma/uploads/alunos/imgSemMasculino.jpg';
                             ?>
-                            <article class="jur-ocorrencia-card">
+                            <article class="jur-ocorrencia-card" data-id="<?= (int) $reg['id'] ?>">
                                 <header class="jur-oc-card-header" title="<?= e($reg['tipo_descricao']) ?>">
                                     <div class="jur-oc-tipo-header">
                                         <i class="fa fa-tag"></i>
                                         <span><?= e($reg['tipo_descricao']) ?></span>
                                     </div>
-                                    <span class="badge-pill <?= $clsGr ?>" title="Gravidade">
-                                        <i class="fa fa-exclamation-circle"></i>
-                                        <?= e($grUpper !== '' ? $grUpper : 'NÃO INFORMADA') ?>
-                                    </span>
+                                    <div class="jur-oc-header-acoes">
+                                        <span class="badge-pill <?= $clsGr ?>" title="Gravidade">
+                                            <i class="fa fa-exclamation-circle"></i>
+                                            <?= e($grUpper !== '' ? $grUpper : 'NÃO INFORMADA') ?>
+                                        </span>
+                                        <button
+                                            type="button"
+                                            class="jur-btn-editar"
+                                            data-acao="alterar"
+                                            data-id="<?= (int) $reg['id'] ?>"
+                                            title="Alterar dados da ocorrência"
+                                            aria-label="Alterar dados da ocorrência #<?= (int) $reg['id'] ?>"
+                                        >
+                                            <i class="fa fa-pencil"></i>
+                                        </button>
+                                    </div>
                                 </header>
 
                                 <div class="jur-oc-card-body">
@@ -547,7 +732,7 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                                         <div class="jur-oc-resumo-aluno">
                                             <span class="jur-oc-rotulo-mini">Código do Aluno</span>
                                             <span class="jur-oc-codigo-destaque"><?= e($reg['aluno_codigo'] !== '' ? $reg['aluno_codigo'] : '—') ?></span>
-                                            <span class="jur-oc-rotulo-mini" style="margin-top:4px;">Aluno</span>
+                                            <span class="jur-oc-rotulo-mini" style="margin-top:4px;"><?= e($reg['envolvido']) ?></span>
                                             <span class="jur-oc-nome-destaque"><?= e($reg['aluno_nome']) ?></span>
                                         </div>
                                     </div>
@@ -612,6 +797,86 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                     </div>
                 <?php endif; ?>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal no padrão PRISMA (elemento real no DOM, sem HTML injetado no Swal) -->
+    <div id="modalOcorrencia" class="jur-modal-backdrop" hidden>
+        <div class="jur-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalOcorrenciaTitulo">
+            <div class="jur-modal-header">
+                <span id="modalOcorrenciaTitulo"><i class="fa fa-pencil"></i> Alterar ocorrência</span>
+                <span class="jur-modal-badge" id="modalOcorrenciaId">#0</span>
+                <button type="button" class="jur-modal-fechar" data-fechar aria-label="Fechar modal">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+
+            <form id="formOcorrencia" class="jur-modal-body" novalidate>
+                <input type="hidden" id="campoAcaoOcorrencia" name="acao" value="editar_ocorrencia">
+                <input type="hidden" id="campoIdOcorrencia" name="id" value="0">
+
+                <div class="jur-modal-grid">
+                    <div>
+                        <label class="jur-modal-lbl">Envolvido</label>
+                        <div class="jur-modal-switch" role="group" aria-label="Envolvido">
+                            <label>
+                                <input type="radio" id="campoEnvolvidoAluno" name="envolvido" value="Aluno" checked>
+                                <span class="box"><i class="fa fa-graduation-cap"></i>Aluno</span>
+                            </label>
+                            <label>
+                                <input type="radio" id="campoEnvolvidoFuncionario" name="envolvido" value="Funcionário">
+                                <span class="box"><i class="fa fa-briefcase"></i>Funcionário</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="jur-modal-lbl" for="campoGravidadeOcorrencia">Gravidade</label>
+                        <div class="jur-modal-field">
+                            <span class="ico"><i class="fa fa-exclamation-circle"></i></span>
+                            <select id="campoGravidadeOcorrencia" name="gravidade">
+                                <?php foreach ($GRAVIDADES_PERMITIDAS as $gr): ?>
+                                    <option value="<?= e($gr) ?>"><?= e($gr) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="jur-modal-full">
+                        <label class="jur-modal-lbl" for="campoLocalOcorrencia">Local</label>
+                        <div class="jur-modal-field">
+                            <span class="ico"><i class="fa fa-map-marker"></i></span>
+                            <input
+                                type="text"
+                                id="campoLocalOcorrencia"
+                                name="localFato"
+                                maxlength="255"
+                                placeholder="EX.: PÁTIO, SALA 12, QUADRA"
+                                autocomplete="off"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="jur-modal-full">
+                        <label class="jur-modal-lbl" for="campoRelatoOcorrencia">Relato dos fatos</label>
+                        <div class="jur-modal-field">
+                            <span class="ico"><i class="fa fa-file-text-o"></i></span>
+                            <textarea
+                                id="campoRelatoOcorrencia"
+                                name="relatoFatos"
+                                placeholder="Descreva o relato dos fatos"
+                            ></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="jur-modal-footer">
+                    <button type="button" class="btn-prisma btn-prisma-light" data-fechar>Cancelar</button>
+                    <button type="submit" id="btnGravarOcorrencia" class="btn-prisma btn-prisma-gold">
+                        <i class="fa fa-check"></i> Gravar
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

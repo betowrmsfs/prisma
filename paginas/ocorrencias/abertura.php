@@ -2,7 +2,7 @@
 /**
  * PRISMA - Abertura de Ocorrência Jurídica (tabela juridico_ocorrencias)
  * Local: /prisma/paginas/ocorrencias/abertura.php
- * Campos: id, aluno, tipo, celula, gravidade, dtaFato, localFato, status, relatoFatos, registrado_por, created_at, updated_at
+ * Campos: id, envolvido, aluno, tipo, celula, gravidade, dtaFato, localFato, status, relatoFatos, registrado_por, created_at, updated_at
  */
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -117,7 +117,12 @@ if (!$sessao['autenticado']) {
             ob_end_clean();
         }
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode([            'status'   => 'error',            'sucesso'  => false,            'message'  => 'Sessão expirada ou não identificada. Faça login novamente.',            'mensagem' => 'Sessão expirada ou não identificada. Faça login novamente.',        ], JSON_UNESCAPED_UNICODE);
+        echo json_encode([
+            'status'   => 'error',
+            'sucesso'  => false,
+            'message'  => 'Sessão expirada ou não identificada. Faça login novamente.',
+            'mensagem' => 'Sessão expirada ou não identificada. Faça login novamente.',
+        ], JSON_UNESCAPED_UNICODE);
         exit;
     }
     if (!defined('DENTRO_DO_SISTEMA')) {
@@ -195,6 +200,15 @@ function resolverIdUsuarioJuridico(?PDO $pdo, array $sessao): int
     }
 
     return 0;
+}
+
+function normalizarEnvolvido(?string $valor): string
+{
+    $v = mb_strtolower(trim((string) $valor), 'UTF-8');
+    if (in_array($v, ['funcionario', 'funcionário'], true)) {
+        return 'Funcionário';
+    }
+    return 'Aluno';
 }
 
 /* ---------- Busca Ajax de Aluno (código exato ou parte do nome) ---------- */
@@ -276,6 +290,7 @@ if ($ehPost) {
         $responder(false, 'Não foi possível conectar ao banco de dados.');
     }
 
+    $envolvido = normalizarEnvolvido($_POST['envolvido'] ?? ($_POST['tipo_envolvido'] ?? 'Aluno'));
     $alunoId   = (int) ($_POST['aluno'] ?? 0);
     $tipoId    = ($_POST['tipo'] ?? '') !== '' ? (int) $_POST['tipo'] : null;
     $celulaId  = ($_POST['celula'] ?? '') !== '' ? (int) $_POST['celula'] : null;
@@ -316,36 +331,33 @@ if ($ehPost) {
 
     try {
         $stmtAluno = $pdo->prepare('SELECT id FROM alunos WHERE id = :id LIMIT 1');
-        $stmtAluno->execute([':id' => $alunoId]);
-        if (!$stmtAluno->fetchColumn()) {
-            $responder(false, 'Aluno não encontrado na base de dados.');
+        $stmtAluno->execute([':id' =>$alunoId]);
+        if (!$stmtAluno->fetchColumn()) {$responder(false, 'Aluno não encontrado na base de dados.');
         }
 
         if ($celulaId === null) {
             try {
-                $cel = buscarCelulaAlunoJur($pdo, $alunoId);
+                $cel = buscarCelulaAlunoJur($pdo,$alunoId);
                 if ($cel && isset($cel['id'])) {
-                    $celulaId = (int) $cel['id'];
+                    $celulaId = (int)$cel['id'];
                 }
             } catch (Throwable $eCel) {
             }
         }
-    } catch (Throwable $e) {
-        $responder(false, 'Erro ao validar os dados do aluno.');
+    } catch (Throwable $e) {$responder(false, 'Erro ao validar os dados do aluno.');
     }
 
-    $agoraSql   = date('Y-m-d H:i:s');
-    $dtaFatoSql = date('Y-m-d H:i:s', $ts);
-    $localSql   = $localFato !== '' ? $localFato : null;
+    $agoraSql   = date('Y-m-d H:i:s');$dtaFatoSql = date('Y-m-d H:i:s', $ts);$localSql   = $localFato !== '' ?$localFato : null;
 
     try {
-        $stmtIns = $pdo->prepare(
+        $stmtIns =$pdo->prepare(
             "INSERT INTO juridico_ocorrencias
-                (aluno, tipo, celula, gravidade, dtaFato, localFato, status, relatoFatos, registrado_por, created_at, updated_at)
+                (envolvido, aluno, tipo, celula, gravidade, dtaFato, localFato, status, relatoFatos, registrado_por, created_at, updated_at)
              VALUES
-                (:aluno, :tipo, :celula, :gravidade, :dtaFato, :localFato, :status, :relatoFatos, :registrado_por, :created_at, :updated_at)"
+                (:envolvido, :aluno, :tipo, :celula, :gravidade, :dtaFato, :localFato, :status, :relatoFatos, :registrado_por, :created_at, :updated_at)"
         );
         $stmtIns->execute([
+            ':envolvido'      => $envolvido,
             ':aluno'          => $alunoId,
             ':tipo'           => $tipoId,
             ':celula'         => $celulaId,
@@ -359,35 +371,34 @@ if ($ehPost) {
             ':updated_at'     => $agoraSql,
         ]);
 
-        $novoId = (int) $pdo->lastInsertId();
-        $responder(true, 'Ocorrência jurídica #' . $novoId . ' registrada com sucesso!', ['id' => $novoId]);
+        $novoId = (int) $pdo->lastInsertId();$responder(true, 'Ocorrência jurídica #' . $novoId . ' registrada com sucesso!', [
+            'id'        => $novoId,
+            'envolvido' => $envolvido,
+        ]);
     } catch (Throwable $e) {
-        $responder(false, 'Erro ao gravar na tabela juridico_ocorrencias: ' . $e->getMessage());
+        $responder(false, 'Erro ao gravar na tabela juridico_ocorrencias: ' .$e->getMessage());
     }
 }
 
 $tipos = [];
-$celulas = [];
-$avisoListas = '';
+$celulas = [];$avisoListas = '';
 
 if ($pdo instanceof PDO) {
     try {
-        $tipos = $pdo->query("SELECT id, DESCRICAO AS descricao FROM tipos ORDER BY DESCRICAO ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $tipos =$pdo->query("SELECT id, DESCRICAO AS descricao FROM tipos ORDER BY DESCRICAO ASC")->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) {
         try {
-            $tipos = $pdo->query("SELECT id, descricao FROM tipos ORDER BY descricao ASC")->fetchAll(PDO::FETCH_ASSOC);
-        } catch (Throwable $e2) {
-            $avisoListas = 'Não foi possível carregar a lista de tipos.';
+            $tipos =$pdo->query("SELECT id, descricao FROM tipos ORDER BY descricao ASC")->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e2) {$avisoListas = 'Não foi possível carregar a lista de tipos.';
         }
     }
 
     try {
-        $celulas = $pdo->query("SELECT id, descricao FROM celulas ORDER BY descricao ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $celulas =$pdo->query("SELECT id, descricao FROM celulas ORDER BY descricao ASC")->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) {
         try {
-            $celulas = $pdo->query("SELECT id, DESCRICAO AS descricao FROM celulas ORDER BY DESCRICAO ASC")->fetchAll(PDO::FETCH_ASSOC);
-        } catch (Throwable $e2) {
-            $avisoListas = ($avisoListas ? $avisoListas . ' ' : '') . 'Não foi possível carregar a lista de células.';
+            $celulas =$pdo->query("SELECT id, DESCRICAO AS descricao FROM celulas ORDER BY DESCRICAO ASC")->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e2) {$avisoListas = ($avisoListas ? $avisoListas . ' ' : '') . 'Não foi possível carregar a lista de células.';
         }
     }
 } else {
@@ -395,12 +406,9 @@ if ($pdo instanceof PDO) {
 }
 
 $agoraInput       = date('Y-m-d\TH:i:s');
-$endpointAbertura = '/prisma/paginas/ocorrencias/abertura.php';
-$urlCssAbr        = '/prisma/estilos/abertura.css';
-$urlJsAbr         = '/prisma/scripts/abertura.js';
-$raizSite         = rtrim(str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
-$verCssAbr        = @filemtime($raizSite . $urlCssAbr) ?: 1;
-$verJsAbr         = @filemtime($raizSite . $urlJsAbr) ?: 1;
+$endpointAbertura = '/prisma/paginas/ocorrencias/abertura.php';$urlCssAbr        = '/prisma/estilos/abertura.css';
+$urlJsAbr         = '/prisma/scripts/abertura.js';$raizSite         = rtrim(str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? ''), '/');$verCssAbr        = @filemtime($raizSite .$urlCssAbr) ?: 1;
+$verJsAbr         = @filemtime($raizSite .$urlJsAbr) ?: 1;
 $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
 ?>
 <?php if (!$embutidoEmLayout): ?>
@@ -420,7 +428,7 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
 <body class="jur-abertura-standalone">
 <?php endif; ?>
 
-<link rel="stylesheet" href="<?= htmlspecialchars($urlCssAbr . '?v=' . $verCssAbr, ENT_QUOTES, 'UTF-8') ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars($urlCssAbr . '?v=' .$verCssAbr, ENT_QUOTES, 'UTF-8') ?>">
 
 <div class="jur-swoosh" aria-hidden="true"></div>
 
@@ -447,65 +455,97 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                     <?php endif; ?>
 
                     <form id="form-ocorrencia" novalidate>
+                        <div class="jur-topo-bloco">
+                            <aside class="jur-foto-inline" aria-label="Foto do aluno">
+                                <div class="jur-foto-frame">
+                                    <div class="foto" id="foto-box">
+                                        <i class="fa fa-user-circle-o"></i>
+                                        <img id="foto-aluno" alt="Foto do aluno selecionado">
+                                    </div>
+                                </div>
+                                <div class="jur-foto-legenda" id="foto-legenda">Selecione um aluno para visualizar a foto.</div>
+                            </aside>
+
+                            <div class="jur-topo-campos">
+                                <div class="jur-linha-busca">
+                                    <div class="jur-tipo-switch-wrap">
+                                        <label class="lbl">Tipo</label>
+                                        <div class="jur-tipo-switch" role="group" aria-label="Tipo de envolvido">
+                                            <label>
+                                                <input type="radio" name="envolvido" value="Aluno" checked>
+                                                <span class="box"><i class="fa fa-graduation-cap"></i>Aluno</span>
+                                            </label>
+                                            <label>
+                                                <input type="radio" name="envolvido" value="Funcionário">
+                                                <span class="box"><i class="fa fa-briefcase"></i>Funcionário</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="jur-busca-wrap">
+                                        <label class="lbl" id="lbl-busca-pessoa" for="busca-aluno">ALUNO / FUNCIONÁRIO (código ou parte do nome)</label>
+                                        <div class="search" id="search">
+                                            <div class="field">
+                                                <span class="ico"><i class="fa fa-graduation-cap" id="ico-busca-pessoa"></i></span>
+                                                <input type="text" id="busca-aluno" placeholder="Digite o código ou parte do nome" autocomplete="off">
+                                                <button type="button" class="clear" id="limpar-aluno" aria-label="Limpar aluno" title="Limpar aluno">
+                                                    <i class="fa fa-eraser"></i>
+                                                </button>
+                                            </div>
+                                            <input type="hidden" id="aluno" name="aluno">
+                                            <div class="results" id="resultados" role="listbox"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="cols">
+                                    <div>
+                                        <label class="lbl" for="tipo">Tipo de ocorrência</label>
+                                        <div class="field">
+                                            <span class="ico"><i class="fa fa-tag"></i></span>
+                                            <select id="tipo" name="tipo">
+                                                <option value="">SELECIONE O TIPO</option>
+                                                <?php foreach ($tipos as$t): ?>
+                                                    <option value="<?= (int) $t['id'] ?>"><?= e(mb_strtoupper((string) $t['descricao'], 'UTF-8')) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="lbl" id="lbl-celula" for="celula">Célula</label>
+                                        <div class="field ro">
+                                            <span class="ico"><i class="fa fa-sitemap"></i></span>
+                                            <select id="celula" name="celula" disabled>
+                                                <option value="">PREENCHIDA AO ESCOLHER O ALUNO</option>
+                                                <?php foreach ($celulas as$c): ?>
+                                                    <option value="<?= (int) $c['id'] ?>"><?= e(mb_strtoupper((string) $c['descricao'], 'UTF-8')) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="lbl" for="dtaFato">Data e hora do fato</label>
+                                        <div class="field ro">
+                                            <span class="ico"><i class="fa fa-calendar"></i></span>
+                                            <input type="datetime-local" id="dtaFato" name="dtaFato" step="1" value="<?= e($agoraInput) ?>" readonly tabindex="-1" required>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="lbl" for="localFato">Local do fato</label>
+                                        <div class="field">
+                                            <span class="ico"><i class="fa fa-map-marker"></i></span>
+                                            <input type="text" id="localFato" name="localFato" maxlength="255" placeholder="EX.: PÁTIO, SALA 12, QUADRA">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="cols">
                             <div class="full">
-                                <label class="lbl" for="busca-aluno">Aluno (código ou nome)</label>
-                                <div class="search" id="search">
-                                    <div class="field">
-                                        <span class="ico"><i class="fa fa-graduation-cap"></i></span>
-                                        <input type="text" id="busca-aluno" placeholder="DIGITE O CÓDIGO OU PARTE DO NOME DO ALUNO" autocomplete="off">
-                                        <button type="button" class="clear" id="limpar-aluno" aria-label="Limpar aluno" title="Limpar aluno">
-                                            <i class="fa fa-eraser"></i>
-                                        </button>
-                                    </div>
-                                    <input type="hidden" id="aluno" name="aluno">
-                                    <div class="results" id="resultados" role="listbox"></div>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="lbl" for="tipo">Tipo de ocorrência</label>
-                                <div class="field">
-                                    <span class="ico"><i class="fa fa-tag"></i></span>
-                                    <select id="tipo" name="tipo">
-                                        <option value="">SELECIONE O TIPO</option>
-                                        <?php foreach ($tipos as $t): ?>
-                                            <option value="<?= (int) $t['id'] ?>"><?= e(mb_strtoupper((string) $t['descricao'], 'UTF-8')) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="lbl" for="celula">Célula</label>
-                                <div class="field ro">
-                                    <span class="ico"><i class="fa fa-sitemap"></i></span>
-                                    <select id="celula" name="celula" disabled>
-                                        <option value="">PREENCHIDA AO ESCOLHER O ALUNO</option>
-                                        <?php foreach ($celulas as $c): ?>
-                                            <option value="<?= (int) $c['id'] ?>"><?= e(mb_strtoupper((string) $c['descricao'], 'UTF-8')) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="lbl" for="dtaFato">Data e hora do fato</label>
-                                <div class="field ro">
-                                    <span class="ico"><i class="fa fa-calendar"></i></span>
-                                    <input type="datetime-local" id="dtaFato" name="dtaFato" step="1" value="<?= e($agoraInput) ?>" readonly tabindex="-1" required>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="lbl" for="localFato">Local do fato</label>
-                                <div class="field">
-                                    <span class="ico"><i class="fa fa-map-marker"></i></span>
-                                    <input type="text" id="localFato" name="localFato" maxlength="255" placeholder="EX.: PÁTIO, SALA 12, QUADRA">
-                                </div>
-                            </div>
-
-                            <div class="span2">
                                 <label class="lbl">Gravidade</label>
                                 <div class="sev">
                                     <label><input type="radio" name="gravidade" value="Baixa"><span class="box"><i class="fa fa-info-circle"></i>Baixa</span></label>
@@ -554,23 +594,6 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                 </div>
             </div>
         </div>
-
-        <aside class="jur-foto-col" aria-label="Foto do aluno">
-            <div class="jur-card">
-                <div class="jur-card-header">
-                    <span><i class="fa fa-id-card-o"></i> Foto do Aluno</span>
-                </div>
-                <div class="jur-foto-card-body">
-                    <div class="jur-foto-frame">
-                        <div class="foto" id="foto-box">
-                            <i class="fa fa-user-circle-o"></i>
-                            <img id="foto-aluno" alt="Foto do aluno selecionado">
-                        </div>
-                    </div>
-                    <div class="jur-foto-legenda" id="foto-legenda">Selecione um aluno para visualizar a foto.</div>
-                </div>
-            </div>
-        </aside>
     </div>
 </div>
 
@@ -579,7 +602,7 @@ window.JUR_ABERTURA_CFG = <?= json_encode([
     'endpointAbertura' => $endpointAbertura,
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= htmlspecialchars($urlJsAbr . '?v=' . $verJsAbr, ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= htmlspecialchars($urlJsAbr . '?v=' .$verJsAbr, ENT_QUOTES, 'UTF-8') ?>"></script>
 
 <?php if (!$embutidoEmLayout): ?>
 </body>

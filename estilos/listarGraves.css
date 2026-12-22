@@ -36,6 +36,10 @@ body {
     background: radial-gradient(circle at 25% 15%, var(--bg-1) 0%, #1a3861 48%, var(--bg-2) 100%) fixed;
 }
 
+body.jur-modal-aberto {
+    overflow: hidden;
+}
+
 .jur-swoosh {
     position: fixed;
     right: -4vw;
@@ -233,6 +237,22 @@ label.lbl {
     color: #132c4e;
 }
 
+.btn-prisma-gold {
+    background: var(--prisma-gold);
+    color: #1e293b;
+    border-color: var(--prisma-gold);
+}
+
+.btn-prisma-gold:hover:not(:disabled) {
+    background: var(--prisma-gold-hover);
+    border-color: var(--prisma-gold-hover);
+}
+
+.btn-prisma:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
 @media (max-width: 900px) {
     .filtros-grid {
         grid-template-columns: 1fr;
@@ -300,6 +320,35 @@ label.lbl {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.jur-oc-header-acoes {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.jur-btn-editar {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid rgba(212, 169, 79, 0.55);
+    background: rgba(13, 33, 60, 0.55);
+    color: var(--prisma-gold);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 12.5px;
+    transition: all 0.16s ease;
+}
+
+.jur-btn-editar:hover {
+    background: var(--prisma-gold);
+    border-color: var(--prisma-gold);
+    color: #0f172a;
+    transform: translateY(-1px);
 }
 
 .jur-oc-card-body {
@@ -558,4 +607,237 @@ label.lbl {
     background: #e2e8f0;
     border-color: #cbd5e1;
     color: #64748b;
+}
+
+/* Modal real no DOM (estilo disciplinas / PRISMA) */
+.jur-modal-backdrop[hidden] {
+    display: none;
+}
+
+.jur-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483640;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.jur-modal-dialog {
+    width: min(620px, 94vw);
+    background: var(--prisma-surface);
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 28px 64px rgba(10, 20, 45, 0.42);
+}
+
+.jur-modal-header {
+    background: linear-gradient(135deg, #22344e 0%, #33445f 60%, #1e3a5f 100%);
+    color: #ffffff;
+    padding: 13px 16px;
+    font-size: 13.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.jur-modal-header i {
+    color: var(--prisma-gold);
+}
+
+.jur-modal-badge {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--prisma-gold);
+    background: rgba(212, 169, 79, 0.16);
+    border: 1px solid rgba(212, 169, 79, 0.45);
+    border-radius: 999px;
+    padding: 2px 10px;
+}
+
+.jur-modal-fechar {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.35);
+    color: #ffffff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.jur-modal-fechar:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.jur-modal-body {
+    padding: 18px;
+}
+
+.jur-modal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+}
+
+.jur-modal-full {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 580px) {
+    .jur-modal-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.jur-modal-lbl {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #334155;
+    margin-bottom: 5px;
+}
+
+.jur-modal-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.jur-modal-switch label {
+    margin: 0;
+    cursor: pointer;
+    position: relative;
+}
+
+.jur-modal-switch input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.jur-modal-switch .box {
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    transition: all 0.15s ease;
+}
+
+.jur-modal-switch input:checked + .box {
+    background: #33445f;
+    border-color: #33445f;
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(51, 68, 95, 0.25);
+}
+
+.jur-modal-switch input:checked + .box i {
+    color: var(--prisma-gold);
+}
+
+.jur-modal-field {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.jur-modal-field:focus-within {
+    border-color: var(--prisma-blue-accent);
+    box-shadow: 0 0 0 3px rgba(90, 124, 169, 0.2);
+}
+
+.jur-modal-field .ico {
+    width: 38px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    background: var(--prisma-navy);
+    color: #ffffff;
+    font-size: 13px;
+}
+
+.jur-modal-field select,
+.jur-modal-field input,
+.jur-modal-field textarea {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    padding: 8px 11px;
+    font: inherit;
+    font-size: 12.5px;
+    color: #1e293b;
+    background: transparent;
+    text-transform: uppercase;
+}
+
+.jur-modal-field select,
+.jur-modal-field input {
+    height: 38px;
+}
+
+.jur-modal-field textarea {
+    min-height: 112px;
+    resize: vertical;
+    line-height: 1.45;
+}
+
+.jur-modal-footer {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #dce3ec;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+/* Toast no padrão PRISMA */
+.jur-toast-area {
+    position: fixed;
+    top: 22px;
+    right: 22px;
+    z-index: 2147483647;
+    pointer-events: none;
+}
+
+.jur-toast {
+    position: relative;
+    overflow: hidden;
+    width: 330px;
+    max-width: calc(100vw - 44px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: #132c4e;
+    color: #f1f5f9;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 4px solid #d4a94f;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.34);
+    pointer-events: auto;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
 }

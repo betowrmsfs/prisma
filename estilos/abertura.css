@@ -23,15 +23,15 @@
     --sky: #dbeafe;
     --line: #cbd5e1;
     --muted: #64748b;
-    --fmb: 14px;
+    --fmb: 12px;
     --prisma-backdrop-light: rgba(241, 245, 249, 0.72);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     color: var(--prisma-text);
     position: relative;
     z-index: 1;
-    max-width: 1440px;
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 18px clamp(16px, 3vw, 32px) 28px;
+    padding: 12px clamp(14px, 2.5vw, 28px) 18px;
 }
 
 #jurAberturaRoot,
@@ -65,8 +65,8 @@ body.jur-abertura-standalone {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 14px;
-    padding: 9px 14px;
+    margin-bottom: 10px;
+    padding: 7px 14px;
     border-radius: 10px;
     background: rgba(19, 44, 78, 0.78);
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -94,7 +94,7 @@ body.jur-abertura-standalone {
     align-items: center;
     justify-content: center;
     gap: 7px;
-    height: 36px;
+    height: 34px;
     padding: 0 14px;
     border-radius: 8px;
     font-size: 12.5px;
@@ -136,20 +136,12 @@ body.jur-abertura-standalone {
 }
 
 #jurAberturaRoot .jur-grid-main {
-    display: flex;
-    align-items: stretch;
-    gap: 20px;
+    display: block;
 }
 
 #jurAberturaRoot .jur-form-col {
-    flex: 1;
+    width: 100%;
     min-width: 0;
-}
-
-#jurAberturaRoot .jur-foto-col {
-    width: 268px;
-    flex: none;
-    display: flex;
 }
 
 #jurAberturaRoot .jur-card {
@@ -166,7 +158,7 @@ body.jur-abertura-standalone {
 #jurAberturaRoot .jur-card-header {
     background: var(--prisma-navy);
     color: #ffffff;
-    padding: 12px 16px;
+    padding: 10px 16px;
     font-size: 13.5px;
     font-weight: 700;
     display: flex;
@@ -181,13 +173,13 @@ body.jur-abertura-standalone {
 }
 
 #jurAberturaRoot .jur-card-body {
-    padding: 18px;
+    padding: 14px 16px;
     flex: 1;
 }
 
 #jurAberturaRoot .jur-aviso {
-    margin-bottom: 14px;
-    padding: 10px 14px;
+    margin-bottom: 12px;
+    padding: 9px 14px;
     border-radius: 8px;
     background: #fef3c7;
     border: 1px solid #f59e0b;
@@ -196,10 +188,112 @@ body.jur-abertura-standalone {
     font-weight: 600;
 }
 
+/* Topo integrado: foto reduzida à esquerda e campos ocupando a largura restante */
+#jurAberturaRoot .jur-topo-bloco {
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    margin-bottom: var(--fmb);
+}
+
+#jurAberturaRoot .jur-topo-campos {
+    min-width: 0;
+}
+
+/* Linha única: botões Aluno/Funcionário do mesmo tamanho + campo de pesquisa */
+#jurAberturaRoot .jur-linha-busca {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: var(--fmb);
+}
+
+#jurAberturaRoot .jur-tipo-switch-wrap {
+    flex: none;
+}
+
+#jurAberturaRoot .jur-tipo-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    height: 38px;
+}
+
+#jurAberturaRoot .jur-tipo-switch label {
+    position: relative;
+    cursor: pointer;
+    margin: 0;
+    min-width: 0;
+}
+
+#jurAberturaRoot .jur-tipo-switch input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#jurAberturaRoot .jur-tipo-switch .box {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#jurAberturaRoot .jur-tipo-switch .box i {
+    color: var(--prisma-navy);
+    font-size: 11.5px;
+}
+
+#jurAberturaRoot .jur-tipo-switch label:hover .box {
+    background: #eff6ff;
+    border-color: #5a7ca9;
+}
+
+#jurAberturaRoot .jur-tipo-switch input:checked + .box {
+    background: var(--prisma-navy);
+    border-color: var(--prisma-navy);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(51, 68, 95, 0.25);
+}
+
+#jurAberturaRoot .jur-tipo-switch input:checked + .box i {
+    color: var(--prisma-gold);
+}
+
+#jurAberturaRoot .jur-busca-wrap {
+    flex: 1;
+    min-width: 0;
+}
+
+#jurAberturaRoot .jur-linha-busca .field {
+    margin-bottom: 0;
+}
+
+#jurAberturaRoot .jur-linha-busca .results {
+    top: calc(100% + 4px);
+}
+
 #jurAberturaRoot .cols {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 14px;
+    align-items: start;
+}
+
+#jurAberturaRoot .cols > div {
+    min-width: 0;
 }
 
 #jurAberturaRoot .span2 {
@@ -217,12 +311,14 @@ body.jur-abertura-standalone {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #334155;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
 }
 
 #jurAberturaRoot .field {
     display: flex;
     align-items: stretch;
+    width: 100%;
+    height: 38px;
     margin-bottom: var(--fmb);
     border: 1px solid #cbd5e1;
     border-radius: 8px;
@@ -237,7 +333,7 @@ body.jur-abertura-standalone {
 }
 
 #jurAberturaRoot .field .ico {
-    width: 38px;
+    width: 40px;
     flex: none;
     display: grid;
     place-items: center;
@@ -251,9 +347,10 @@ body.jur-abertura-standalone {
 #jurAberturaRoot .field textarea {
     flex: 1;
     min-width: 0;
+    width: 100%;
     border: 0;
     outline: 0;
-    padding: 8px 11px;
+    padding: 7px 12px;
     font: inherit;
     font-size: 13px;
     color: var(--prisma-text);
@@ -262,13 +359,17 @@ body.jur-abertura-standalone {
 
 #jurAberturaRoot .field input,
 #jurAberturaRoot .field select {
-    height: 36px;
+    height: 100%;
+}
+
+#jurAberturaRoot .field:has(textarea) {
+    height: auto;
 }
 
 #jurAberturaRoot .field textarea {
     resize: vertical;
-    min-height: 124px;
-    line-height: 1.45;
+    min-height: 105px;
+    line-height: 1.4;
 }
 
 #jurAberturaRoot .field.ro {
@@ -290,13 +391,15 @@ body.jur-abertura-standalone {
 
 #jurAberturaRoot .search {
     position: relative;
+    width: 100%;
 }
 
 #jurAberturaRoot .search .clear {
     display: grid;
     place-items: center;
     flex: none;
-    width: 38px;
+    width: 40px;
+    height: 100%;
     border: 0;
     border-left: 1px solid #cbd5e1;
     background: #f1f5f9;
@@ -374,8 +477,9 @@ body.jur-abertura-standalone {
 
 #jurAberturaRoot .sev {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
     margin-bottom: var(--fmb);
 }
 
@@ -383,6 +487,7 @@ body.jur-abertura-standalone {
     position: relative;
     cursor: pointer;
     margin: 0;
+    min-width: 0;
 }
 
 #jurAberturaRoot .sev input {
@@ -392,7 +497,8 @@ body.jur-abertura-standalone {
 }
 
 #jurAberturaRoot .sev .box {
-    height: 36px;
+    width: 100%;
+    height: 38px;
     border-radius: 8px;
     border: 1px solid #cbd5e1;
     background: #ffffff;
@@ -401,7 +507,7 @@ body.jur-abertura-standalone {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 700;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -426,39 +532,43 @@ body.jur-abertura-standalone {
     color: var(--prisma-gold);
 }
 
-#jurAberturaRoot .jur-foto-card-body {
-    padding: 18px;
+#jurAberturaRoot .jur-foto-inline {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    flex: 1;
+    gap: 7px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #dce3ec;
+    height: 100%;
+    min-height: 184px;
 }
 
 #jurAberturaRoot .jur-foto-frame {
     padding: 3px;
-    border-radius: 14px;
+    border-radius: 12px;
     background: linear-gradient(135deg, var(--prisma-gold), transparent 72%);
 }
 
 #jurAberturaRoot .foto {
-    width: 176px;
-    height: 176px;
-    border-radius: 11px;
-    background: #ffffff;
+    width: 132px;
+    height: 132px;
+    border-radius: 9px;
+    background: var(--prisma-surface);
     border: 1px solid #dce3ec;
     display: grid;
     place-items: center;
     overflow: hidden;
     color: var(--prisma-navy);
-    font-size: 52px;
+    font-size: 42px;
 }
 
 #jurAberturaRoot .foto img {
     display: none;
-    width: 176px;
-    height: 176px;
+    width: 132px;
+    height: 132px;
     object-fit: cover;
     object-position: center top;
 }
@@ -472,7 +582,7 @@ body.jur-abertura-standalone {
 }
 
 #jurAberturaRoot .jur-foto-legenda {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--prisma-muted);
     text-align: center;
@@ -484,8 +594,8 @@ body.jur-abertura-standalone {
     justify-content: flex-end;
     gap: 10px;
     flex-wrap: wrap;
-    margin-top: 6px;
-    padding-top: 14px;
+    margin-top: 2px;
+    padding-top: 11px;
     border-top: 1px solid #dce3ec;
 }
 
@@ -539,19 +649,18 @@ body.jur-abertura-standalone {
     border-color: rgba(255, 255, 255, 0.25);
 }
 
-@media (max-width: 1180px) {
-    #jurAberturaRoot .cols {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 900px) {
+    #jurAberturaRoot .jur-topo-bloco {
+        grid-template-columns: 1fr;
     }
-}
 
-@media (max-width: 820px) {
-    #jurAberturaRoot .jur-grid-main {
+    #jurAberturaRoot .jur-foto-inline {
+        min-height: 0;
+    }
+
+    #jurAberturaRoot .jur-linha-busca {
         flex-direction: column;
-    }
-
-    #jurAberturaRoot .jur-foto-col {
-        width: 100%;
+        align-items: stretch;
     }
 }
 
@@ -565,7 +674,6 @@ body.jur-abertura-standalone {
     }
 
     #jurAberturaRoot .sev {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
-

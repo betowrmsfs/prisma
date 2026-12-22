@@ -49,6 +49,11 @@
         let indiceAtivo = -1;
         let seqBusca    = 0;
 
+        function getEnvolvido() {
+            const checked = formOcorrencia && formOcorrencia.querySelector('input[name="envolvido"]:checked');
+            return checked && checked.value === 'Funcionário' ? 'Funcionário' : 'Aluno';
+        }
+
         function limparFoto() {
             if (!fotoBox || !fotoImg || !fotoLegenda) return;
             fotoBox.classList.remove('has-img');
@@ -168,6 +173,7 @@
             limparFoto();
             if (searchWrap) searchWrap.classList.remove('has');
             fecharResultados();
+            if (formOcorrencia.envolvido) formOcorrencia.envolvido.value = 'Aluno';
             if (formOcorrencia.gravidade) formOcorrencia.gravidade.value = 'Média';
             if (formOcorrencia.dtaFato) formOcorrencia.dtaFato.value = agoraLocal();
         }
@@ -208,6 +214,7 @@
             };
 
             const formData = new FormData(formOcorrencia);
+            formData.set('envolvido', getEnvolvido());
             if (selCelula && selCelula.value !== '') {
                 formData.set('celula', selCelula.value);
             }
