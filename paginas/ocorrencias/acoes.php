@@ -99,11 +99,72 @@ function removerImagensAcao(int $idAcao, array $diretorios, array $extensoes): v
     }
 }
 
+/**
+ * Valida o upload. Retorna a extensão a gravar, ou '' se nenhum arquivo foi enviado.
+ * Lança RuntimeException com o motivo exato da recusa.
+ */
+function validarImagemAcao(?array $arquivo, array $mimeParaExt): string
+{
+    $erro = $arquivo['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($erro === UPLOAD_ERR_NO_FILE) {
+        return '';
+    }
+    if ($erro !== UPLOAD_ERR_OK) {
+        $motivos = [
+            UPLOAD_ERR_INI_SIZE   => 'O arquivo excede o limite do servidor (upload_max_filesize = ' . ini_get('upload_max_filesize') . ').',
+            UPLOAD_ERR_FORM_SIZE  => 'O arquivo excede o limite do formulário.',
+            UPLOAD_ERR_PARTIAL    => 'O envio foi interrompido. Tente novamente.',
+            UPLOAD_ERR_NO_TMP_DIR => 'O servidor está sem pasta temporária de upload.',
+            UPLOAD_ERR_CANT_WRITE => 'O servidor não conseguiu escrever o arquivo temporário.',
+            UPLOAD_ERR_EXTENSION  => 'Uma extensão do PHP bloqueou o envio.',
+        ];
+        throw new RuntimeException($motivos[$erro] ?? 'Falha no envio do arquivo (código ' . $erro . ').');
+    }
+    if (!is_uploaded_file($arquivo['tmp_name'] ?? '')) {
+        throw new RuntimeException('Não foi possível receber o arquivo de imagem enviado.');
+    }
+    if (($arquivo['size'] ?? 0) > 5 * 1024 * 1024) {
+        throw new RuntimeException('A imagem deve ter no máximo 5 MB.');
+    }
+
+    $info = @getimagesize($arquivo['tmp_name']);
+    $mime = is_array($info) ? (string) ($info['mime'] ?? '') : '';
+    if (!isset($mimeParaExt[$mime])) {
+        throw new RuntimeException('Formato não aceito' . ($mime !== '' ? " ($mime)" : '') . '. Envie BMP, JPG, JPEG, WEBP ou PNG.');
+    }
+
+    return $mimeParaExt[$mime];
+}
+
+/**
+ * Grava a nova imagem e só depois remove a anterior.
+ */
+function gravarImagemAcao(string $tmp, int $idAcao, string $ext, string $pasta, array $diretorios, array $extensoes): void
+{
+    if (!is_dir($pasta) && !@mkdir($pasta, 0775, true) && !is_dir($pasta)) {
+        throw new RuntimeException('Não foi possível criar a pasta ' . $pasta . ' (verifique as permissões).');
+    }
+    if (!is_writable($pasta)) {
+        throw new RuntimeException('Sem permissão de gravação na pasta ' . $pasta);
+    }
+
+    $destino    = rtrim($pasta, '/') . '/' . $idAcao . '.' . $ext;
+    $provisorio = $destino . '.tmp';
+    if (!move_uploaded_file($tmp, $provisorio)) {
+        throw new RuntimeException('Não foi possível gravar a imagem em ' . $pasta);
+    }
+    removerImagensAcao($idAcao, $diretorios, $extensoes);
+    if (!rename($provisorio, $destino)) {
+        throw new RuntimeException('Não foi possível finalizar a gravação da imagem.');
+    }
+    @chmod($destino, 0644);
+}
+
 /* ==========================================================
    Requisições AJAX (inclusão, alteração e exclusão)
    Respondem sempre em JSON puro: {sucesso, mensagem}
    ========================================================== */
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !defined('DENTRO_DO_SISTEMA')) {
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
@@ -118,6 +179,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         echo json_encode(['sucesso' => $sucesso, 'mensagem' => $mensagem], $flags_json);
         exit();
     };
+
+    if (empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        $responder(false, 'O envio excede o limite do servidor (post_max_size = ' . ini_get('post_max_size') . ').');
+    }
 
     if (!isset($pdo)) {
         $responder(false, 'Não foi possível conectar ao banco de dados.');
@@ -134,33 +199,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             }
 
             $arquivo   = $_FILES['imagem'] ?? null;
-            $temImagem = is_array($arquivo) && ($arquivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
-            $extSalvar = '';
-
-            if ($temImagem) {
-                if (($arquivo['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || !is_uploaded_file($arquivo['tmp_name'] ?? '')) {
-                    $responder(false, 'Não foi possível receber o arquivo de imagem enviado.');
-                }
-                if (($arquivo['size'] ?? 0) > 5 * 1024 * 1024) {
-                    $responder(false, 'A imagem deve ter no máximo 5 MB.');
-                }
-                $finfo = function_exists('finfo_open') ? finfo_open(FILEINFO_MIME_TYPE) : false;
-                $mime  = $finfo ? (string) finfo_file($finfo, $arquivo['tmp_name']) : '';
-                if ($finfo) {
-                    finfo_close($finfo);
-                }
-                $extUpload  = strtolower((string) pathinfo((string) ($arquivo['name'] ?? ''), PATHINFO_EXTENSION));
-                $extPorMime = $mimeParaExt[$mime] ?? '';
-
-                if (@getimagesize($arquivo['tmp_name']) === false || $extPorMime === '' || !in_array($extPorMime, $extensoesPermitidas, true)) {
-                    $responder(false, 'Envie uma imagem válida nos formatos BMP, JPG, JPEG, WEBP ou PNG.');
-                }
-                if ($extUpload !== '' && in_array($extUpload, $extensoesPermitidas, true)) {
-                    $extSalvar = $extUpload;
-                } else {
-                    $extSalvar = $extPorMime;
-                }
-            }
+            $extSalvar = validarImagemAcao($arquivo, $mimeParaExt);
+            $temImagem = $extSalvar !== '';
 
             $pdo->beginTransaction();
             $stmt = $pdo->prepare("INSERT INTO acoes (descricao) VALUES (:descricao)");
@@ -168,17 +208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $idAcao = (int) $pdo->lastInsertId();
 
             if ($temImagem && $idAcao > 0) {
-                if (!is_dir($diretorioUploads) && !mkdir($diretorioUploads, 0755, true) && !is_dir($diretorioUploads)) {
-                    $pdo->rollBack();
-                    $responder(false, 'Não foi possível criar o diretório de imagens.');
-                }
-                removerImagensAcao($idAcao, $diretoriosImg, $extensoesPermitidas);
-                $destino = rtrim($diretorioUploads, '/') . '/' . $idAcao . '.' . $extSalvar;
-                if (!move_uploaded_file($arquivo['tmp_name'], $destino)) {
-                    $pdo->rollBack();
-                    $responder(false, 'Não foi possível gravar a imagem da ação.');
-                }
-                @chmod($destino, 0644);
+                gravarImagemAcao($arquivo['tmp_name'], $idAcao, $extSalvar, $diretorioUploads, $diretoriosImg, $extensoesPermitidas);
             }
 
             $pdo->commit();
@@ -200,50 +230,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             }
 
             $arquivo   = $_FILES['imagem'] ?? null;
-            $temImagem = is_array($arquivo) && ($arquivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
-            $extSalvar = '';
-
-            if ($temImagem) {
-                if (($arquivo['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || !is_uploaded_file($arquivo['tmp_name'] ?? '')) {
-                    $responder(false, 'Não foi possível receber o arquivo de imagem enviado.');
-                }
-                if (($arquivo['size'] ?? 0) > 5 * 1024 * 1024) {
-                    $responder(false, 'A imagem deve ter no máximo 5 MB.');
-                }
-                $finfo = function_exists('finfo_open') ? finfo_open(FILEINFO_MIME_TYPE) : false;
-                $mime  = $finfo ? (string) finfo_file($finfo, $arquivo['tmp_name']) : '';
-                if ($finfo) {
-                    finfo_close($finfo);
-                }
-                $extUpload  = strtolower((string) pathinfo((string) ($arquivo['name'] ?? ''), PATHINFO_EXTENSION));
-                $extPorMime = $mimeParaExt[$mime] ?? '';
-
-                if (@getimagesize($arquivo['tmp_name']) === false || $extPorMime === '' || !in_array($extPorMime, $extensoesPermitidas, true)) {
-                    $responder(false, 'Envie uma imagem válida nos formatos BMP, JPG, JPEG, WEBP ou PNG.');
-                }
-                if ($extUpload !== '' && in_array($extUpload, $extensoesPermitidas, true)) {
-                    $extSalvar = $extUpload;
-                } else {
-                    $extSalvar = $extPorMime;
-                }
-            }
+            $extSalvar = validarImagemAcao($arquivo, $mimeParaExt);
+            $temImagem = $extSalvar !== '';
 
             $pdo->beginTransaction();
             $stmt = $pdo->prepare("UPDATE acoes SET descricao = :descricao WHERE id = :id");
             $stmt->execute([':descricao' => $descricao, ':id' => $id]);
 
             if ($temImagem) {
-                if (!is_dir($diretorioUploads) && !mkdir($diretorioUploads, 0755, true) && !is_dir($diretorioUploads)) {
-                    $pdo->rollBack();
-                    $responder(false, 'Não foi possível criar o diretório de imagens.');
-                }
-                removerImagensAcao($id, $diretoriosImg, $extensoesPermitidas);
-                $destino = rtrim($diretorioUploads, '/') . '/' . $id . '.' . $extSalvar;
-                if (!move_uploaded_file($arquivo['tmp_name'], $destino)) {
-                    $pdo->rollBack();
-                    $responder(false, 'Não foi possível gravar a imagem da ação.');
-                }
-                @chmod($destino, 0644);
+                gravarImagemAcao($arquivo['tmp_name'], $id, $extSalvar, $diretorioUploads, $diretoriosImg, $extensoesPermitidas);
             }
 
             $pdo->commit();

@@ -192,45 +192,49 @@ $janelaFim    = min($total_paginas, $pagina_atual + 2);
             <?php endforeach; ?>
           </div>
 
-          <div class="aluno-foto">
-            <?php if ($foto !== null): ?>
-              <img src="<?= e($foto) ?>" alt="Foto de <?= e($aluno['nome']) ?>" loading="lazy">
-            <?php else: ?>
-              <span class="aluno-iniciais" aria-hidden="true"><?= e($iniciaisAluno((string) $aluno['nome'])) ?></span>
-            <?php endif; ?>
-          </div>
+          <div class="aluno-card-body">
+            <div class="aluno-foto">
+              <?php if ($foto !== null): ?>
+                <img src="<?= e($foto) ?>" alt="Foto de <?= e($aluno['nome']) ?>" loading="lazy">
+              <?php else: ?>
+                <span class="aluno-iniciais" aria-hidden="true"><?= e($iniciaisAluno((string) $aluno['nome'])) ?></span>
+              <?php endif; ?>
+            </div>
 
-          <h4 class="aluno-card-nome" title="<?= e($aluno['nome']) ?>"><?= e($aluno['nome']) ?></h4>
-          <div class="aluno-card-codigo">Código <?= e($aluno['codigo']) ?></div>
+            <div class="aluno-dados">
+              <h4 class="aluno-card-nome" title="<?= e($aluno['nome']) ?>"><?= e($aluno['nome']) ?></h4>
+              <div class="aluno-card-codigo">Código <?= e($aluno['codigo']) ?></div>
 
-          <div class="aluno-card-meta">
-            <span class="aluno-sexo"><?= e($aluno['sexo']) ?></span>
-            <span class="situacao-tag <?= $ativo ? 'is-ativo' : 'is-inativo' ?>">
-              <i class="ti <?= $ativo ? 'ti-circle-check' : 'ti-circle-x' ?>" aria-hidden="true"></i>
-              <?= $ativo ? 'Ativo' : 'Inativo' ?>
-            </span>
-          </div>
+              <div class="aluno-card-meta">
+                <span class="aluno-sexo"><?= e($aluno['sexo']) ?></span>
+                <span class="situacao-tag <?= $ativo ? 'is-ativo' : 'is-inativo' ?>">
+                  <i class="ti <?= $ativo ? 'ti-circle-check' : 'ti-circle-x' ?>" aria-hidden="true"></i>
+                  <?= $ativo ? 'Ativo' : 'Inativo' ?>
+                </span>
+              </div>
 
-          <!-- Base: alterar e excluir -->
-          <div class="aluno-acoes aluno-acoes-base" role="group" aria-label="Ações do aluno">
-            <button type="button" class="aluno-acao-btn"
-                    data-acao="alterar"
-                    data-id="<?= $idAluno ?>"
-                    data-codigo="<?= e($aluno['codigo']) ?>"
-                    data-nome="<?= e($aluno['nome']) ?>"
-                    data-sexo="<?= e($aluno['sexo']) ?>"
-                    data-situacao="<?= $ativo ? 'ATIVO' : 'INATIVO' ?>"
-                    title="Alterar aluno" aria-label="Alterar aluno">
-              <i class="ti ti-pencil" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="aluno-acao-btn excluir"
-                    data-acao="excluir"
-                    data-id="<?= $idAluno ?>"
-                    data-nome="<?= e($aluno['nome']) ?>"
-                    title="Excluir aluno" aria-label="Excluir aluno">
-              <i class="ti ti-trash" aria-hidden="true"></i>
-            </button>
-          </div>
+              <!-- Base: alterar e excluir -->
+              <div class="aluno-acoes aluno-acoes-base" role="group" aria-label="Ações do aluno">
+                <button type="button" class="aluno-acao-btn"
+                        data-acao="alterar"
+                        data-id="<?= $idAluno ?>"
+                        data-codigo="<?= e($aluno['codigo']) ?>"
+                        data-nome="<?= e($aluno['nome']) ?>"
+                        data-sexo="<?= e($aluno['sexo']) ?>"
+                        data-situacao="<?= $ativo ? 'ATIVO' : 'INATIVO' ?>"
+                        title="Alterar aluno" aria-label="Alterar aluno">
+                  <i class="ti ti-pencil" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="aluno-acao-btn excluir"
+                        data-acao="excluir"
+                        data-id="<?= $idAluno ?>"
+                        data-nome="<?= e($aluno['nome']) ?>"
+                        title="Excluir aluno" aria-label="Excluir aluno">
+                  <i class="ti ti-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div><!-- /.aluno-dados -->
+          </div><!-- /.aluno-card-body -->
 
         </article>
       <?php endforeach; ?>

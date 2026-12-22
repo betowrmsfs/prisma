@@ -233,8 +233,7 @@
       fetch(URL_ENDPOINT, { method: 'POST', credentials: 'same-origin', body: dados })
         .then(interpretarResposta)
         .then(function (res) {
-          var htmlRetornado = typeof res.raw === 'string' && res.raw.indexOf('<!DOCTYPE html>') !== -1;
-          if ((res.json && res.json.sucesso) || (res.okHttp && htmlRetornado)) {
+          if (res.json && res.json.sucesso) {
             var msg = (res.json && res.json.mensagem) ? res.json.mensagem : 'Tipo excluído com sucesso!';
             return avisar('success', 'Excluído!', msg).then(function () {
               window.location.reload();
@@ -294,9 +293,7 @@
     })
       .then(interpretarResposta)
       .then(function (res) {
-        var htmlRetornado = typeof res.raw === 'string' && res.raw.indexOf('<!DOCTYPE html>') !== -1;
-
-        if ((res.json && res.json.sucesso) || (res.okHttp && htmlRetornado)) {
+        if (res.json && res.json.sucesso) {
           fecharModal();
           var titulo = eraAlteracao ? 'Alteração salva' : 'Cadastro realizado';
           var msg = (res.json && res.json.mensagem)

@@ -175,7 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_aula'])) {
 }
 
 /* ==========================================================================
-   CONSULTA, FILTROS E PAGINAÇÃO (8 CARDS POR PÁGINA, 4 POR LINHA)
+   CONSULTA, FILTROS E PAGINAÇÃO (2 LINHAS x 4 CARDS = 8 POR PÁGINA)
    ========================================================================== */
 $por_pagina   = 8;
 $pagina_atual = max(1, (int) ($_GET['p'] ?? 1));

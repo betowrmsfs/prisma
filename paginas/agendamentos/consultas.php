@@ -4,7 +4,7 @@
  * Caminho: /prisma/paginas/agendamentos/consultas.php (blank.php?pagina=agendamentos/consultas)
  * Estilos: /prisma/estilos/consultas_agendamentos.css
  * Scripts: /prisma/scripts/consultas_agendamentos.js
- * Tabelas: agendamentos (id, usuarioId, recursoId, aulaId, dta, programa, link),
+ * Tabelas: agendamentos (id, usuarioId, recursoId, aulaId, dta, programa, link, observacao),
  *          usuarios (id, codigo, nome), recursos (id, nome, tipo), aulas (id, turno, ordem, inicio, termino)
  * Somente leitura: filtros por recurso/programa, data e turno; sem paginação.
  * Data padrão: dia atual. Campo de data vazio = todas as datas.
@@ -189,7 +189,7 @@ $temFiltroAtivo = $busca !== '' || $filtroTurno !== '' || $dataFiltro !== $hojeI
    CONSULTA (todos os resultados que atendem aos filtros, sem paginação)
    ========================================================================== */
 $stmtLista = $pdo->prepare(
-    "SELECT g.id, g.usuarioId, g.dta, g.programa, g.link,
+    "SELECT g.id, g.usuarioId, g.dta, g.programa, g.link, g.observacao,
             r.nome AS recurso_nome, r.tipo AS recurso_tipo,
             a.turno, a.ordem, a.inicio, a.termino,
             u.codigo AS usuario_codigo,
@@ -240,6 +240,7 @@ $renderizarResultadosConsulta = function () use (
           $terminoCurto  = substr((string) $reg['termino'], 0, 5);
           $linkReg       = (string) $reg['link'];
           $linkEhUrl     = (bool) preg_match('#^https?://#i', $linkReg);
+          $obsReg        = trim((string) ($reg['observacao'] ?? ''));
           $nomeAgendou   = trim((string) ($reg['usuario_nome'] ?? '')) !== ''
               ? (string) $reg['usuario_nome']
               : ($usuarioLogado['nome'] !== '' ? $usuarioLogado['nome'] : 'Usuário');
@@ -258,13 +259,15 @@ $renderizarResultadosConsulta = function () use (
             </span>
           </div>
 
-          <!-- Foto de 70px de quem agendou, com a aula e o horário -->
+          <!-- Foto de 70px à esquerda; Aula, Recurso e Usuário alinhados à direita -->
           <div class="con-avatar-bloco">
             <img class="con-avatar" src="<?= e($srcFotoReg) ?>" alt="Foto de <?= e($nomeAgendou) ?>">
-            <span class="con-aula-info">Aula <?= (int) $reg['ordem'] ?> · <?= e($inicioCurto) ?> – <?= e($terminoCurto) ?></span>
+            <div class="con-topo-meta">
+              <span class="con-aula-info">Aula <?= (int) $reg['ordem'] ?> · <?= e($inicioCurto) ?> – <?= e($terminoCurto) ?></span>
+              <h4 class="aluno-card-nome" title="<?= e($reg['recurso_nome']) ?>"><?= e($reg['recurso_nome']) ?></h4>
+              <div class="con-por" title="<?= e($nomeAgendou) ?>"><?= e($nomeAgendou) ?></div>
+            </div>
           </div>
-
-          <h4 class="aluno-card-nome" title="<?= e($reg['recurso_nome']) ?>"><?= e($reg['recurso_nome']) ?></h4>
 
           <ul class="con-detalhes">
             <li><strong>Programa:</strong> <?= e($reg['programa']) ?></li>
@@ -276,9 +279,8 @@ $renderizarResultadosConsulta = function () use (
                 <?= e($linkReg) ?>
               <?php endif; ?>
             </li>
+            <li class="con-obs"><strong>Obs.:</strong> <?= $obsReg !== '' ? e($obsReg) : 'Sem observação.' ?></li>
           </ul>
-
-          <div class="con-por">Agendado por <?= e($nomeAgendou) ?></div>
         </article>
       <?php endforeach; ?>
     </div>

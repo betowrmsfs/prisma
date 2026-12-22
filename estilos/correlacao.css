@@ -192,39 +192,37 @@
   font-size: 12.5px;
 }
 
-/* Grade de Cards dos Alunos */
+/* Grade de Cards dos Alunos: 2 por linha (mesmo padrão de alunos.css) */
 .row-alunos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  align-items: stretch;
   margin-top: 6px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 768px) {
   .row-alunos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
-  .row-alunos {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .aluno-card {
-  background: var(--prisma-surface);
+  background: #ffffff;
   border: 1px solid var(--prisma-border);
   border-radius: 10px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  text-align: left;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .aluno-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
 }
 
 .aluno-card.inativo {
@@ -235,6 +233,7 @@
   background: var(--prisma-navy) !important;
   color: #ffffff !important;
   padding: 10px 14px;
+  border-bottom: 1px solid var(--prisma-navy-dark);
   font-size: 13.5px;
   font-weight: 600;
   display: flex;
@@ -252,6 +251,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .aluno-card-codigo {
@@ -259,7 +259,8 @@
   font-size: 11.5px;
   font-weight: 600;
   background: rgba(255, 255, 255, 0.16);
-  padding: 2px 7px;
+  border: 0.5px solid rgba(255, 255, 255, 0.28);
+  padding: 2px 9px;
   border-radius: 999px;
   flex-shrink: 0;
 }
@@ -270,6 +271,7 @@
   gap: 14px;
   align-items: flex-start;
   flex: 1;
+  min-width: 0;
 }
 
 @media (max-width: 440px) {
@@ -283,7 +285,7 @@
   }
 }
 
-/* Moldura da foto idêntica ao padrão PRISMA (143px de altura, retangular arredondada) */
+/* Moldura da foto idêntica ao padrão PRISMA (143px de altura, borda dourada completa) */
 .corr-aluno-foto-wrap {
   display: flex;
   justify-content: center;
@@ -294,17 +296,21 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  min-width: 0;
   padding: 3px;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--prisma-gold), transparent 70%);
+  border: 1.5px solid var(--prisma-gold);
+  background: var(--prisma-surface);
+  box-sizing: border-box;
 }
 
 .corr-aluno-foto img {
   display: block;
   height: 143px;
   width: auto;
-  max-width: 100%;
+  max-width: 150px;
   object-fit: cover;
+  object-position: center top;
   border-radius: 11px;
   background: var(--prisma-surface);
 }
@@ -327,7 +333,7 @@
 
 .correlacao-parentes {
   flex: 1;
-  min-width: 0;
+  min-width: 180px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -345,7 +351,7 @@
 }
 
 .correlacao-item {
-  background: #ffffff;
+  background: var(--prisma-surface);
   border: 1px solid #dce3ec;
   border-radius: 8px;
   padding: 8px 10px;
@@ -369,11 +375,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .correlacao-item-nome {
   color: var(--prisma-text);
   font-size: 12px;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

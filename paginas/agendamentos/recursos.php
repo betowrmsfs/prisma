@@ -170,9 +170,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_recurso'])) {
 }
 
 /* ==========================================================================
-   CONSULTA, FILTROS E PAGINAÇÃO (1 LINHA = 4 CARDS POR PÁGINA)
+   CONSULTA, FILTROS E PAGINAÇÃO (3 LINHAS x 3 CARDS = 9 POR PÁGINA)
    ========================================================================== */
-$por_pagina   = 4;
+$por_pagina   = 9;
 $pagina_atual = max(1, (int) ($_GET['p'] ?? 1));
 $busca        = trim((string) ($_GET['busca'] ?? ''));
 $filtroTipo   = trim((string) ($_GET['tipo'] ?? ''));

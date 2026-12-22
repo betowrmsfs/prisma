@@ -317,6 +317,48 @@ function fecharModal() {
     }
 }
 
+function abrirModalVisualizar(url, tipo) {
+    const modal = document.getElementById('modalVisualizar');
+    if (!modal) return;
+
+    const area = document.getElementById('conteudoVisualizar');
+    const extensao = url.split('?')[0].split('.').pop().toLowerCase();
+    let elemento;
+
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(extensao)) {
+        elemento = document.createElement('img');
+        elemento.src = url;
+        elemento.alt = tipo;
+    } else if (['pdf', 'txt'].includes(extensao)) {
+        elemento = document.createElement('iframe');
+        elemento.src = url;
+        elemento.title = tipo;
+    } else {
+        elemento = document.createElement('p');
+        elemento.textContent = 'Este formato não pode ser exibido aqui. Use o botão "Abrir em nova aba".';
+    }
+
+    area.innerHTML = '';
+    area.appendChild(elemento);
+    document.getElementById('tituloVisualizar').textContent = tipo;
+    document.getElementById('linkNovaAba').href = url;
+    modal.style.display = 'flex';
+}
+
+function fecharModalVisualizar() {
+    const modal = document.getElementById('modalVisualizar');
+    if (modal) {
+        modal.style.display = 'none';
+        document.getElementById('conteudoVisualizar').innerHTML = '';
+    }
+}
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        fecharModalVisualizar();
+    }
+});
+
 function interpretarRespostaJson(texto) {
     try {
         return JSON.parse(texto);
@@ -459,5 +501,8 @@ window.addEventListener('click', function(event) {
     const modal = document.getElementById('modalDocumento');
     if (event.target === modal) {
         fecharModal();
+    }
+    if (event.target === document.getElementById('modalVisualizar')) {
+        fecharModalVisualizar();
     }
 });

@@ -466,12 +466,24 @@ $cards_totais_documentos = [
                   </span>
                   <div class="filiacao-item-linha">
                     <span class="filiacao-item-nome" title="Visualizar documento">
-                      <a href="<?= e($doc['localizacao']) ?>" target="_blank" rel="noopener noreferrer">
+                      <a href="<?= e($doc['localizacao']) ?>" target="_blank" rel="noopener noreferrer"
+                         onclick="abrirModalVisualizar(
+                                <?= e(json_encode($doc['localizacao'])) ?>,
+                                <?= e(json_encode($doc['tipo'])) ?>
+                              ); return false;">
                         <i class="fa fa-external-link"></i> visualizar (<?= $tamanho_mb ?> MB, <?= e($extensao_arq) ?>)
                       </a>
                     </span>
 
                     <div class="filiacao-item-acoes">
+                      <button type="button" class="btn-icon-acao visualizar" title="Visualizar Documento" aria-label="Visualizar Documento"
+                              onclick="abrirModalVisualizar(
+                                <?= e(json_encode($doc['localizacao'])) ?>,
+                                <?= e(json_encode($doc['tipo'])) ?>
+                              );">
+                        <i class="fa fa-eye"></i>
+                      </button>
+
                       <button type="button" class="btn-icon-acao editar" title="Alterar Documento" aria-label="Alterar Documento"
                               onclick="abrirModalEditar(
                                 <?= intval($doc['documento_id']) ?>,
@@ -605,6 +617,27 @@ $cards_totais_documentos = [
         </button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Modal de Visualização do Documento -->
+<div id="modalVisualizar" class="modal-overlay" style="display: none;">
+  <div class="modal-box modal-box-visualizar">
+    <div class="modal-header-custom">
+      <h4><i class="fa fa-eye"></i> <span id="tituloVisualizar">Documento</span></h4>
+      <button type="button" class="modal-close-btn" onclick="fecharModalVisualizar()" aria-label="Fechar modal">×</button>
+    </div>
+
+    <div class="modal-body-custom">
+      <div class="doc-visualizador" id="conteudoVisualizar"></div>
+    </div>
+
+    <div class="modal-footer-custom">
+      <a id="linkNovaAba" class="btn-prisma btn-prisma-ghost" href="#" target="_blank" rel="noopener noreferrer">
+        <i class="fa fa-external-link"></i> Abrir em nova aba
+      </a>
+      <button type="button" class="btn-prisma btn-prisma-primary" onclick="fecharModalVisualizar()">Fechar</button>
+    </div>
   </div>
 </div>
 

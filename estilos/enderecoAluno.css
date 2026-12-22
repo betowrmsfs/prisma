@@ -356,24 +356,13 @@
   font-size: 12.5px;
 }
 
-/* Grade de cards dos alunos (mesma grade de documentos) */
+/* Grade de cards dos alunos (mesma grade de documentos.css: no máximo 2 por linha) */
 .row-alunos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(420px, calc(50% - 8px))), 1fr));
   gap: 16px;
   margin-top: 6px;
-}
-
-@media (max-width: 1100px) {
-  .row-alunos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
-  .row-alunos {
-    grid-template-columns: 1fr;
-  }
+  align-items: stretch;
 }
 
 .aluno-card {
@@ -383,21 +372,23 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: 100%;
   min-width: 0;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .aluno-card:hover {
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
 }
 
 .aluno-card.inativo {
-  opacity: 0.78;
+  opacity: 0.82;
 }
 
 .aluno-card-header {
-  background: var(--prisma-navy);
-  color: #ffffff;
+  background: var(--prisma-navy) !important;
+  color: #ffffff !important;
   padding: 10px 14px;
   font-size: 13.5px;
   font-weight: 600;
@@ -408,19 +399,21 @@
 }
 
 .aluno-card.inativo .aluno-card-header {
-  background: #64748b;
+  background: var(--prisma-slate) !important;
 }
 
 .aluno-card-nome {
+  color: #ffffff !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .aluno-card-codigo {
+  color: #ffffff !important;
   font-size: 11.5px;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   padding: 2px 7px;
   border-radius: 999px;
   flex-shrink: 0;
@@ -432,6 +425,7 @@
   gap: 14px;
   align-items: flex-start;
   flex: 1;
+  min-width: 0;
 }
 
 @media (max-width: 440px) {
@@ -449,12 +443,14 @@
 .doc-aluno-foto-wrap {
   display: flex;
   justify-content: center;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .doc-aluno-foto {
   display: flex;
   justify-content: center;
+  align-items: center;
   padding: 3px;
   border-radius: 14px;
   background: linear-gradient(135deg, var(--prisma-gold), transparent 70%);
@@ -465,19 +461,21 @@
   height: 143px;
   width: auto;
   max-width: 100%;
+  object-fit: cover;
   border-radius: 11px;
-  background: #334155;
+  background: var(--prisma-surface);
 }
 
 .doc-aluno-iniciais {
   width: 143px;
   height: 143px;
   border-radius: 11px;
-  background: #334155;
+  background: var(--prisma-surface);
+  border: 1px solid var(--prisma-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--prisma-gold);
+  color: var(--prisma-navy);
   font-size: 37px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -486,7 +484,7 @@
 /* Coluna de endereços dentro do card */
 .filiacao-familiares {
   flex: 1;
-  min-width: 0;
+  min-width: 150px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -502,6 +500,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 5px;
+  white-space: nowrap;
 }
 
 .filiacao-item {
@@ -509,6 +508,7 @@
   border: 1px solid #dce3ec;
   border-radius: 8px;
   padding: 8px 10px;
+  min-width: 0;
 }
 
 .filiacao-item-tipo {
@@ -517,18 +517,24 @@
   font-weight: 600;
   color: var(--prisma-text);
   margin-bottom: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .filiacao-item-tipo i {
-  color: var(--prisma-gold);
-  margin-right: 3px;
+  color: var(--prisma-navy);
+  margin-right: 4px;
 }
 
 .filiacao-item-linha {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
 }
 
 .filiacao-item-nome {
@@ -555,6 +561,7 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 /* Botões de ação (mesmo estilo de documentos.css) */
@@ -563,22 +570,24 @@
   height: 26px;
   border-radius: 6px;
   border: 1px solid var(--prisma-border);
-  background: #f8fafc;
+  background: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   font-size: 12px;
+  flex-shrink: 0;
   transition: all 0.15s ease;
 }
 
 .btn-icon-acao.editar {
-  color: var(--prisma-navy);
+  color: var(--prisma-muted);
 }
 
 .btn-icon-acao.editar:hover {
-  background: #e0e7ff;
-  border-color: #93c5fd;
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: var(--prisma-text);
 }
 
 .btn-icon-acao.excluir {
@@ -592,12 +601,10 @@
 
 .btn-icon-acao.visualizar {
   color: var(--prisma-navy);
-  width: 24px;
-  height: 24px;
 }
 
 .btn-icon-acao.visualizar:hover {
-  background: var(--prisma-surface);
+  background: #e2e8f0;
   border-color: #cbd5e1;
 }
 

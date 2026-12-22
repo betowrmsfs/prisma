@@ -338,24 +338,13 @@
   font-size: 12.5px;
 }
 
-/* Grade de Cards dos Alunos */
+/* Grade de Cards dos Alunos (no máximo 2 por linha, mesma altura e largura) */
 .row-alunos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(420px, calc(50% - 8px))), 1fr));
   gap: 16px;
   margin-top: 6px;
-}
-
-@media (max-width: 1100px) {
-  .row-alunos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
-  .row-alunos {
-    grid-template-columns: 1fr;
-  }
+  align-items: stretch;
 }
 
 .aluno-card {
@@ -365,6 +354,8 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: 100%;
+  min-width: 0;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -416,6 +407,7 @@
   gap: 14px;
   align-items: flex-start;
   flex: 1;
+  min-width: 0;
 }
 
 @media (max-width: 440px) {
@@ -433,7 +425,8 @@
 .ger-aluno-foto-wrap {
   display: flex;
   justify-content: center;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .ger-aluno-foto {
@@ -473,7 +466,7 @@
 /* Bloco de informações da tabela geral dentro do card */
 .ger-dados-bloco {
   flex: 1;
-  min-width: 0;
+  min-width: 150px;
   display: flex;
   flex-direction: column;
   gap: 7px;

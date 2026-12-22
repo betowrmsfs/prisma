@@ -347,10 +347,12 @@ if (!function_exists('consultarERenderizarAgendamentos')) {
 
                 <div class="agd-avatar-bloco">
                   <img class="agd-avatar" src="<?= e($srcFotoAg) ?>" alt="Foto de <?= e($nomeAgendou) ?>">
-                  <span class="agd-aula-info">Aula <?= (int) $ag['ordem'] ?> · <?= e($inicioCurto) ?> – <?= e($terminoCurto) ?></span>
+                  <div class="agd-topo-meta">
+                    <span class="agd-aula-info">Aula <?= (int) $ag['ordem'] ?> · <?= e($inicioCurto) ?> – <?= e($terminoCurto) ?></span>
+                    <h4 class="aluno-card-nome" title="<?= e($ag['recurso_nome']) ?>"><?= e($ag['recurso_nome']) ?></h4>
+                    <div class="agd-por" title="<?= e($nomeAgendou) ?>"><?= e($nomeAgendou) ?></div>
+                  </div>
                 </div>
-
-                <h4 class="aluno-card-nome" title="<?= e($ag['recurso_nome']) ?>"><?= e($ag['recurso_nome']) ?></h4>
 
                 <ul class="agd-detalhes">
                   <li><strong>Programa:</strong> <?= e($ag['programa']) ?></li>
@@ -364,8 +366,6 @@ if (!function_exists('consultarERenderizarAgendamentos')) {
                   </li>
                   <li class="agd-obs"><strong>Obs.:</strong> <?= $obsAg !== '' ? e($obsAg) : 'Sem observação.' ?></li>
                 </ul>
-
-                <div class="agd-por">Agendado por <?= e($nomeAgendou) ?></div>
 
                 <?php if ($souDono): ?>
                   <div class="aluno-acoes aluno-acoes-base" role="group" aria-label="Ações do agendamento">

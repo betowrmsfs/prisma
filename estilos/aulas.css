@@ -145,44 +145,65 @@
   min-width: 138px;
 }
 
-/* Grade: 4 cards por linha (8 por página) */
-#gridAulas {
+/* Grade: 4 cards por linha (8 por página), mesma largura e altura compacta */
+.alunos-card .alunos-grid,
+#gridAulas.alunos-grid {
+  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
 }
 @media (max-width: 1200px) {
-  #gridAulas {
+  .alunos-card .alunos-grid,
+  #gridAulas.alunos-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 640px) {
-  #gridAulas {
+  .alunos-card .alunos-grid,
+  #gridAulas.alunos-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* Topo do card de aula (barra azul #33445f igual ao card de Alunos) */
+.alunos-card .aluno-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  height: 100%;
+  min-width: 0;
+  padding: 0 0 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #edf0f4;
+  border: 1px solid #dce3ec;
+}
+
+/* Topo do card de aula (barra azul #33445f alinhada às bordas) */
 .aula-card-topo {
-  width: calc(100% + 28px);
-  margin: 0 -14px 6px;
-  padding: 9px 14px;
+  width: 100%;
+  padding: 8px 12px;
   background: #33445f;
   border-bottom: 1px solid #222d32;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  box-sizing: border-box;
 }
 
 .aula-ordem-badge {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.85);
   letter-spacing: 0.03em;
 }
 
 .aula-turno-tag {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   padding: 2px 9px;
   border-radius: 999px;
@@ -193,52 +214,97 @@
   border: 0.5px solid rgba(255, 255, 255, 0.28);
 }
 
-/* Moldura de horário na mesma dimensão de 143px do card de Alunos */
+/* Moldura de horário compacta e centralizada */
+/* Moldura de horário compacta e centralizada — borda dourada completa */
 .aula-horario {
   width: 100%;
   max-width: 210px;
-  height: 143px;
+  height: 116px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin: 4px auto;
-  padding: 3px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, var(--gold), transparent 70%);
+  gap: 4px;
+  margin: 10px auto 6px;
+  padding: 0;
+  border-radius: 12px;
+  border: 2px solid var(--gold, #d4a94f);
+  background: #edf0f4;
+  box-sizing: border-box;
 }
 .aula-horario-interno {
   width: 100%;
   height: 100%;
-  border-radius: 11px;
-  background: #edf0f4;
+  border-radius: 10px;
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   color: #33445f;
+  text-align: center;
 }
 .aula-horario-icone {
-  font-size: 30px;
+  font-size: 26px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .aula-horario-faixa {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: 0.02em;
+  line-height: 1.2;
 }
 .aula-horario-rotulo {
   font-size: 11px;
   color: #4b5563;
+  line-height: 1.2;
+}
+
+.alunos-card .aluno-card-nome {
+  width: 100%;
+  padding: 0 12px;
+  margin: 4px 0 2px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1e293b;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
 }
 
 .aula-detalhe {
+  width: 100%;
+  padding: 0 12px;
   font-size: 12px;
   color: #4b5563;
-  line-height: 1.4;
-  margin: 2px 0 auto;
-  min-height: 33px;
+  text-align: center;
+  line-height: 1.35;
+  margin: 0 0 auto;
+  min-height: 30px;
+  box-sizing: border-box;
+}
+
+.alunos-card .aluno-acoes-base {
+  width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #dce3ec;
+}
+
+.alunos-card .aluno-acao-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Campos do modal */

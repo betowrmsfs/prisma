@@ -250,15 +250,12 @@ $filtro_nome  = trim((string) ($_GET['filtro_nome'] ?? ''));
 $filtro_cargo = trim((string) ($_GET['filtro_cargo'] ?? ''));
 $filtro_ativo = trim((string) ($_GET['filtro_ativo'] ?? ''));
 
-$usuarios_lista         = [];
-$cargos_lista           = [];
-$totais_cargo           = [];
-$linhas_totais_cargos   = [];
-$total_geral_usuarios   = 0;
-$total_registros        = 0;
-$total_paginas          = 1;
-$pagina_atual           = isset($_GET['p']) ? max(1, intval($_GET['p'])) : 1;
-$por_pagina             = 10;
+$usuarios_lista  = [];
+$cargos_lista    = [];
+$total_registros = 0;
+$total_paginas   = 1;
+$pagina_atual    = isset($_GET['p']) ? max(1, intval($_GET['p'])) : 1;
+$por_pagina      = 10;
 
 if (isset($pdo)) {
     $where_clauses = [];
@@ -327,47 +324,6 @@ if (isset($pdo)) {
 
     $stmt_cargos  = $pdo->query("SELECT id, cargo FROM funcoes WHERE cargo IS NOT NULL AND cargo != '' ORDER BY cargo ASC");
     $cargos_lista = $stmt_cargos->fetchAll(PDO::FETCH_ASSOC);
-
-    // Totalização por cargo com contagem de ativos e inativos
-    $totais_where_sql = "";
-    $totais_params    = [];
-    if ($filtro_ativo !== '') {
-        $totais_where_sql = " AND UPPER(TRIM(usuarios.ativo)) = :f_ativo";
-        $totais_params[':f_ativo'] = strtoupper($filtro_ativo);
-    }
-
-    $sql_totais = "
-        SELECT f.id AS cargo_id,
-               COALESCE(NULLIF(f.cargo, ''), 'Sem cargo') AS cargo_nome,
-               (SELECT COUNT(*) FROM usuarios WHERE usuarios.cargo = f.id" . $totais_where_sql . ") AS total,
-               (SELECT COUNT(*) FROM usuarios WHERE usuarios.cargo = f.id AND UPPER(TRIM(usuarios.ativo)) = 'ATIVO'" . $totais_where_sql . ") AS total_ativos,
-               (SELECT COUNT(*) FROM usuarios WHERE usuarios.cargo = f.id AND UPPER(TRIM(usuarios.ativo)) <> 'ATIVO'" . $totais_where_sql . ") AS total_inativos
-        FROM funcoes f
-        WHERE f.cargo IS NOT NULL AND f.cargo != ''
-        ORDER BY cargo_nome ASC
-    ";
-    $stmt_totais = $pdo->prepare($sql_totais);
-    foreach ($totais_params as $k => $v) {
-        $stmt_totais->bindValue($k, $v);
-    }
-    $stmt_totais->execute();
-    $totais_cargo         = $stmt_totais->fetchAll(PDO::FETCH_ASSOC);
-    $total_geral_usuarios = array_sum(array_column($totais_cargo, 'total'));
-
-    // Distribuição equilibrada: no máximo 5 cards por linha
-    $max_por_linha = 5;
-    $total_cargos  = count($totais_cargo);
-    if ($total_cargos > 0) {
-        $num_linhas = (int) ceil($total_cargos / $max_por_linha);
-        $base       = intdiv($total_cargos, $num_linhas);
-        $sobra      = $total_cargos % $num_linhas;
-        $posicao    = 0;
-        for ($l = 0; $l < $num_linhas; $l++) {
-            $tamanho = $base + ($l < $sobra ? 1 : 0);
-            $linhas_totais_cargos[] = array_slice($totais_cargo, $posicao, $tamanho);
-            $posicao += $tamanho;
-        }
-    }
 }
 
 // Aviso da pesquisa sem resultados
@@ -467,57 +423,6 @@ $versao_js_usuarios  = @filemtime($raiz_site . $url_js_usuarios) ?: 1;
     </button>
   </div>
 
-  <!-- Totalização por cargo (carregada fixa no início) -->
-  <?php if (!empty($linhas_totais_cargos)): ?>
-    <div class="totais-area-wrapper">
-      <div class="totais-area-titulo">
-        <i class="fa fa-bar-chart"></i> Usuários por Cargo
-        <span>(total geral: <strong><?= (int) $total_geral_usuarios ?></strong>)</span>
-      </div>
-
-      <?php foreach ($linhas_totais_cargos as $linha): ?>
-        <div class="totais-linha">
-          <?php foreach ($linha as $t): ?>
-            <?php
-                $qtd_cargo    = (int) $t['total'];
-                $qtd_ativos   = (int) $t['total_ativos'];
-                $qtd_inativos = (int) $t['total_inativos'];
-                $percentual   = $total_geral_usuarios > 0
-                    ? round(($qtd_cargo / $total_geral_usuarios) * 100)
-                    : 0;
-                $params_url = ['pagina' => 'administracao/usuarios', 'filtro_cargo' => $t['cargo_id']];
-                if ($filtro_ativo !== '') {
-                    $params_url['filtro_ativo'] = $filtro_ativo;
-                }
-                if ($filtro_nome !== '') {
-                    $params_url['filtro_nome'] = $filtro_nome;
-                }
-                $url_cargo = 'blank.php?' . http_build_query($params_url);
-            ?>
-            <div class="totais-col">
-              <a href="<?= e($url_cargo) ?>" class="totais-area-card" title="Filtrar por cargo: <?= e($t['cargo_nome']) ?>">
-                <div class="totais-area-topo">
-                  <div class="totais-area-numero"><?= $qtd_cargo ?></div>
-                  <div class="totais-area-meio">
-                    <div class="totais-area-barra">
-                      <span style="width: <?= $percentual ?>%;"></span>
-                    </div>
-                    <div class="totais-area-pct"><?= $percentual ?>% do total</div>
-                  </div>
-                </div>
-                <div class="totais-area-status">
-                  <span class="status-badge-ativo"><i class="fa fa-check-circle"></i> <?= $qtd_ativos ?> ativos</span>
-                  <span class="status-badge-inativo"><i class="fa fa-times-circle"></i> <?= $qtd_inativos ?> inativos</span>
-                </div>
-                <div class="totais-area-nome"><?= e($t['cargo_nome']) ?></div>
-              </a>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      <?php endforeach; ?>
-    </div>
-  <?php endif; ?>
-
   <?php if (empty($usuarios_lista)): ?>
     <div class="usr-empty-state">
       <i class="fa fa-info-circle"></i>
@@ -542,7 +447,10 @@ $versao_js_usuarios  = @filemtime($raiz_site . $url_js_usuarios) ?: 1;
         ?>
         <article class="usuario-card <?= $is_ativo ? '' : 'inativo' ?>">
           <div class="usuario-card-header" title="<?= e($nome_user) ?>">
-            <span><?= e($nome_cabecalho) ?></span>
+            <span class="usuario-card-nome"><?= e($nome_cabecalho) ?></span>
+            <?php if ($codigo_user !== ''): ?>
+              <span class="usuario-card-codigo">Cód: <?= e($codigo_user) ?></span>
+            <?php endif; ?>
           </div>
 
           <div class="usuario-card-body">
@@ -552,55 +460,59 @@ $versao_js_usuarios  = @filemtime($raiz_site . $url_js_usuarios) ?: 1;
               </div>
             </div>
 
-            <?php if ($codigo_user !== ''): ?>
-              <div class="usuario-info">
-                <i class="fa fa-barcode"></i> Cód: <?= e($codigo_user) ?>
+            <div class="usuario-dados-bloco">
+              <div class="usr-info-box">
+                <div class="usr-info-linha">
+                  <span class="usr-info-label"><i class="fa fa-briefcase"></i> Cargo</span>
+                  <span class="usr-info-valor"><?= e($descricao_cargo) ?></span>
+                </div>
+
+                <?php if ($email_user !== ''): ?>
+                  <div class="usr-info-linha">
+                    <span class="usr-info-label"><i class="fa fa-envelope-o"></i> E-mail</span>
+                    <span class="usr-info-valor usr-info-email" title="<?= e($email_user) ?>"><?= e($email_user) ?></span>
+                  </div>
+                <?php endif; ?>
+
+                <?php if ($celular_user !== ''): ?>
+                  <div class="usr-info-linha">
+                    <span class="usr-info-label"><i class="fa fa-phone"></i> Celular</span>
+                    <span class="usr-info-valor"><?= e($celular_user) ?></span>
+                  </div>
+                <?php endif; ?>
+
+                <div class="usr-info-linha">
+                  <span class="usr-info-label"><i class="fa fa-check-circle"></i> Situação</span>
+                  <span class="usr-info-valor">
+                    <?php if ($is_ativo): ?>
+                      <span class="usuario-status-ativo">Ativo</span>
+                    <?php else: ?>
+                      <span class="usuario-status-inativo">Inativo</span>
+                    <?php endif; ?>
+                  </span>
+                </div>
+
+                <div class="usuario-card-acoes">
+                  <button type="button" class="btn-icon-acao editar" title="Alterar Usuário" aria-label="Alterar Usuário"
+                          onclick="abrirModalEditar(
+                              <?= $id_user ?>,
+                              <?= e(json_encode($codigo_user, JSON_UNESCAPED_UNICODE)) ?>,
+                              <?= e(json_encode($nome_user, JSON_UNESCAPED_UNICODE)) ?>,
+                              <?= e(json_encode($email_user, JSON_UNESCAPED_UNICODE)) ?>,
+                              <?= e(json_encode($celular_user, JSON_UNESCAPED_UNICODE)) ?>,
+                              <?= e(json_encode($foto_db, JSON_UNESCAPED_UNICODE)) ?>,
+                              <?= e(json_encode($cargo_id, JSON_UNESCAPED_UNICODE)) ?>,
+                              <?= e(json_encode($ativo_user, JSON_UNESCAPED_UNICODE)) ?>
+                          );">
+                    <i class="fa fa-pencil"></i>
+                  </button>
+
+                  <button type="button" class="btn-icon-acao excluir" title="Excluir Usuário" aria-label="Excluir Usuário"
+                          onclick="confirmarExclusao(<?= $id_user ?>, <?= e(json_encode($nome_user, JSON_UNESCAPED_UNICODE)) ?>)">
+                    <i class="fa fa-trash-o"></i>
+                  </button>
+                </div>
               </div>
-            <?php endif; ?>
-
-            <?php if ($email_user !== ''): ?>
-              <div class="usuario-info usuario-info-email" title="<?= e($email_user) ?>">
-                <i class="fa fa-envelope-o"></i> <?= e($email_user) ?>
-              </div>
-            <?php endif; ?>
-
-            <?php if ($celular_user !== ''): ?>
-              <div class="usuario-info">
-                <i class="fa fa-phone"></i> <?= e($celular_user) ?>
-              </div>
-            <?php endif; ?>
-
-            <div class="usuario-info usuario-info-cargo">
-              <i class="fa fa-briefcase"></i> <?= e($descricao_cargo) ?>
-            </div>
-
-            <div class="usuario-status">
-              <?php if ($is_ativo): ?>
-                <span class="usuario-status-ativo"><i class="fa fa-check-circle"></i> Ativo</span>
-              <?php else: ?>
-                <span class="usuario-status-inativo"><i class="fa fa-times-circle"></i> Inativo</span>
-              <?php endif; ?>
-            </div>
-
-            <div class="usuario-card-acoes">
-              <button type="button" class="btn-icon-acao editar" title="Alterar Usuário" aria-label="Alterar Usuário"
-                      onclick="abrirModalEditar(
-                          <?= $id_user ?>,
-                          <?= e(json_encode($codigo_user, JSON_UNESCAPED_UNICODE)) ?>,
-                          <?= e(json_encode($nome_user, JSON_UNESCAPED_UNICODE)) ?>,
-                          <?= e(json_encode($email_user, JSON_UNESCAPED_UNICODE)) ?>,
-                          <?= e(json_encode($celular_user, JSON_UNESCAPED_UNICODE)) ?>,
-                          <?= e(json_encode($foto_db, JSON_UNESCAPED_UNICODE)) ?>,
-                          <?= e(json_encode($cargo_id, JSON_UNESCAPED_UNICODE)) ?>,
-                          <?= e(json_encode($ativo_user, JSON_UNESCAPED_UNICODE)) ?>
-                      );">
-                <i class="fa fa-pencil"></i>
-              </button>
-
-              <button type="button" class="btn-icon-acao excluir" title="Excluir Usuário" aria-label="Excluir Usuário"
-                      onclick="confirmarExclusao(<?= $id_user ?>, <?= e(json_encode($nome_user, JSON_UNESCAPED_UNICODE)) ?>)">
-                <i class="fa fa-trash-o"></i>
-              </button>
             </div>
           </div>
         </article>

@@ -346,21 +346,10 @@
 /* Grade de Cards dos Alunos */
 .row-alunos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* No máximo 2 cards por linha; passa para 1 quando não couberem */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(420px, calc(50% - 8px))), 1fr));
   gap: 16px;
   margin-top: 6px;
-}
-
-@media (max-width: 1100px) {
-  .row-alunos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
-  .row-alunos {
-    grid-template-columns: 1fr;
-  }
 }
 
 .aluno-card {
@@ -438,7 +427,8 @@
 .doc-aluno-foto-wrap {
   display: flex;
   justify-content: center;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .doc-aluno-foto {
@@ -478,7 +468,7 @@
 
 .filiacao-familiares {
   flex: 1;
-  min-width: 0;
+  min-width: 150px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -493,6 +483,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
 }
 
 .filiacao-item {
@@ -519,6 +510,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -545,6 +537,7 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .btn-icon-acao {
@@ -559,6 +552,15 @@
   cursor: pointer;
   font-size: 12px;
   transition: all 0.15s ease;
+}
+
+.btn-icon-acao.visualizar {
+  color: var(--prisma-navy);
+}
+
+.btn-icon-acao.visualizar:hover {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
 }
 
 .btn-icon-acao.editar {
@@ -818,6 +820,41 @@
   background: #c4973f;
   border-color: #c4973f;
   box-shadow: 0 4px 12px rgba(212, 169, 79, 0.28);
+}
+
+/* Modal de visualização do documento */
+.modal-box.modal-box-visualizar {
+  max-width: 900px;
+}
+
+.doc-visualizador {
+  height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--bg-800, #0d213c);
+}
+
+.doc-visualizador img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.doc-visualizador iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.doc-visualizador p {
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-200, #e2e8f0);
 }
 
 /* Ajustes do Select2 dentro do modal azul PRISMA */

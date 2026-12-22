@@ -242,18 +242,24 @@ if (strpos($pagina, '..') !== false) {
     die('Acesso inválido');
 }
 
+$arquivo_pagina   = null;
+$tentativasPagina = [];
+
 if ($pagina === 'dashboard') {
     $arquivo_pagina = __DIR__ . '/dash.php';
 } else {
-    $caminho_exato = __DIR__ . '/paginas/' . $pagina . '.php';
-    $caminho_raiz  = __DIR__ . '/paginas/' . basename($pagina) . '.php';
+    $nomeBase = basename($pagina);
+    $candidatos = [
+        __DIR__ . '/paginas/' . $pagina . '.php',
+        __DIR__ . '/paginas/' . $pagina . '/index.php',
+        __DIR__ . '/paginas/' . $nomeBase . '.php',
+    ];
 
-    if (file_exists($caminho_exato)) {
-        $arquivo_pagina = $caminho_exato;
-    } elseif (file_exists($caminho_raiz)) {
-        $arquivo_pagina = $caminho_raiz;
-    } else {
-        $arquivo_pagina = null;
+    foreach ($candidatos as $candidato) {
+        $tentativasPagina[] = str_replace(__DIR__ . '/', '', $candidato);
+        if ($arquivo_pagina === null && is_file($candidato)) {
+            $arquivo_pagina = $candidato;
+        }
     }
 }
 
@@ -918,7 +924,8 @@ body.aviso-aberto { overflow: hidden; }
           include __DIR__ . '/paginas/404.php';
       } else {
           echo '<div class="card"><h2 class="card-title">Página não encontrada</h2>'
-             . '<p class="muted">O sistema não conseguiu localizar o arquivo: ' . e($pagina) . '</p></div>';
+             . '<p class="muted">O sistema não conseguiu localizar o arquivo: ' . e($pagina) . '</p>'
+             . '<p class="muted">Caminhos verificados: ' . e(implode(' | ', $tentativasPagina)) . '</p></div>';
       }
       ?>
     </main>

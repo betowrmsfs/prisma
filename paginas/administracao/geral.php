@@ -543,19 +543,19 @@ $cards_totais_geral = [
                 </div>
 
                 <div class="ger-info-linha">
-                  <span class="ger-info-label"><i class="fa fa-sign-in"></i> Entrou:</span>
+                  <span class="ger-info-label"><i class="fa fa-sign-in"></i> Entrou na escola em:</span>
                   <span class="ger-info-valor"><?= $entrou_val > 0 ? e((string) $entrou_val) : '-' ?></span>
                 </div>
 
                 <div class="ger-info-linha">
-                  <span class="ger-info-label"><i class="fa fa-users"></i> Familiar:</span>
+                  <span class="ger-info-label"><i class="fa fa-users"></i> Tem familiar estudando aqui:</span>
                   <span class="ger-info-valor">
                     <span class="<?= ($familiar_val === 'Sim') ? 'ger-badge-sim' : 'ger-badge-nao' ?>"><?= e($familiar_val) ?></span>
                   </span>
                 </div>
 
                 <div class="ger-info-linha">
-                  <span class="ger-info-label"><i class="fa fa-heart"></i> Pais:</span>
+                  <span class="ger-info-label"><i class="fa fa-heart"></i> Pais estudaram na escola:</span>
                   <span class="ger-info-valor">
                     <span class="<?= ($pais_val === 'Sim') ? 'ger-badge-sim' : 'ger-badge-nao' ?>"><?= e($pais_val) ?></span>
                   </span>

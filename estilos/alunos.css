@@ -69,20 +69,17 @@
 }
 .alunos-busca-campo input::placeholder { color: var(--text-600); }
 
-/* ---------- Grade de cards: 4 por linha ---------- */
+/* ---------- Grade de cards: 2 por linha (mesmas medidas de Documentos) ---------- */
 .alunos-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(420px, calc(50% - 8px))), 1fr));
   gap: 16px;
 }
 
 .aluno-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px 12px;
-  text-align: center;
+  text-align: left;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -104,9 +101,7 @@
 }
 
 .aluno-acoes-topo {
-  width: calc(100% + 28px);
-  margin: 0 -14px 4px;
-  padding: 10px 14px;
+  padding: 5px 14px;
   background: #33445f;
   border-bottom: 1px solid #222d32;
 }
@@ -122,10 +117,10 @@
 }
 
 .aluno-acoes-base {
-  width: 100%;
-  padding-top: 10px;
+  justify-content: flex-start;
+  padding-top: 8px;
   border-top: 1px solid #e2e8f0;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 .aluno-acoes-base .aluno-acao-btn {
   color: #33445f;
@@ -179,12 +174,27 @@
 .aluno-acao-btn i { font-size: 16px; color: inherit; }
 .aluno-acao-btn:focus-visible { outline: 2px solid #D4A94F; outline-offset: 2px; }
 
+/* Corpo do card: foto à esquerda e dados à direita */
+.aluno-card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  flex: 1;
+}
+.aluno-dados {
+  flex: 1;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 /* Moldura da foto: altura de 143 px (130 px + 10%), largura proporcional */
 .aluno-foto {
   display: flex;
   justify-content: center;
-  margin-top: 4px;
-  margin-bottom: 4px;
+  min-width: 0;
   padding: 3px;
   border-radius: 14px;
   background: linear-gradient(135deg, var(--gold), transparent 70%);
@@ -220,9 +230,11 @@
   font-size: 14px;
   font-weight: 600;
   color: #1e293b;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .aluno-card-codigo {
@@ -234,7 +246,7 @@
 .aluno-card-meta {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 2px;
@@ -610,12 +622,9 @@ body.aluno-modal-aberto { overflow: hidden; }
 }
 
 /* ---------- Responsivo ---------- */
-@media (max-width: 1100px) {
-  .alunos-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (max-width: 800px) {
-  .alunos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 440px) {
+  .aluno-card-body { flex-direction: column; align-items: center; }
+  .aluno-dados { width: 100%; }
 }
 
 @media (max-width: 560px) {
