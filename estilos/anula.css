@@ -37,6 +37,15 @@
   font-weight: 600;
 }
 
+/* Card principal em fundo branco com contraste azul/ardósia */
+.card:has(.anula-toolbar),
+section.card:has(.anula-filtros) {
+  background: #ffffff;
+  color: #132c4e;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 8px 24px rgba(19, 44, 78, 0.08);
+}
+
 /* Barra superior: título à esquerda + controles na mesma linha */
 .anula-toolbar {
   display: flex;
@@ -45,10 +54,24 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #33445f;
 }
 
 .anula-toolbar-titulo {
   min-width: 180px;
+}
+
+.anula-toolbar-titulo .card-title,
+.anula-toolbar-titulo h1,
+.anula-toolbar-titulo h2,
+.anula-toolbar-titulo h3 {
+  color: #132c4e;
+}
+
+.anula-toolbar-titulo .card-note,
+.anula-toolbar-titulo p {
+  color: #475569;
 }
 
 .anula-toolbar-controles {
@@ -189,12 +212,16 @@
   }
 }
 
-/* ============ Anulação: filtros e botões (azul e dourado) ============ */
+/* ============ Anulação: filtros e botões (fundo claro + azul e dourado) ============ */
 .anula-filtros {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   margin: 0 0 18px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
 }
 
 .anula-filtro {
@@ -207,9 +234,10 @@
 
 .anula-filtro span {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  color: var(--gold, #d4a94f);
+  letter-spacing: 0.04em;
+  color: #132c4e;
 }
 
 .anula-filtro select,
@@ -219,23 +247,30 @@
   box-sizing: border-box;
   padding: 0 10px;
   border-radius: 8px;
-  border: 0.5px solid var(--line-strong, rgba(255,255,255,0.14));
-  background: var(--bg-800, #0f2340);
-  color: var(--text-100, #f1f5f9);
+  border: 1px solid #cbd5e1;
+  background: #edf0f4;
+  color: #0f172a;
   font: inherit;
   font-size: 13px;
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.anula-filtro select option {
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .anula-filtro select:focus,
 .anula-filtro input:focus {
-  border-color: var(--gold, #d4a94f);
-  box-shadow: 0 0 0 3px rgba(212,169,79,0.18);
+  border-color: #33445f;
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 .anula-filtro select:disabled,
 #btnAnular:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -251,9 +286,19 @@
 }
 
 .btn-primary.anula-btn {
-  background: var(--gold, #d4a94f);
-  border-color: var(--gold, #d4a94f);
-  color: #0f2340;
+  background: linear-gradient(135deg, #132c4e 0%, #33445f 100%);
+  border-color: #132c4e;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-primary.anula-btn i {
+  color: #d4a94f;
+}
+
+.btn-primary.anula-btn:hover:not(:disabled) {
+  border-color: #d4a94f;
+  filter: brightness(1.05);
 }
 
 /* SweetAlert */
@@ -295,9 +340,10 @@
   margin-bottom: 5px;
   padding: 0;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  color: var(--gold, #d4a94f);
+  letter-spacing: 0.04em;
+  color: #132c4e;
 }
 
 .anula-radios {
@@ -313,25 +359,28 @@
   margin: 0;
   padding: 9px 12px;
   border-radius: 8px;
-  border: 1px solid var(--line-strong, rgba(255,255,255,0.14));
-  background: var(--bg-800, #0f2340);
-  color: var(--text-100, #f1f5f9);
+  border: 1px solid #cbd5e1;
+  background: #edf0f4;
+  color: #0f172a;
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   flex: 1;
   white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .anula-radios input {
   width: 15px;
   height: 15px;
   margin: 0;
-  accent-color: var(--gold, #d4a94f);
+  accent-color: #132c4e;
 }
 
 .anula-radios label:has(input:checked) {
-  border-color: var(--gold, #d4a94f);
-  box-shadow: 0 0 0 2px rgba(212,169,79,0.25);
+  background: #ffffff;
+  border-color: #132c4e;
+  box-shadow: 0 0 0 2px rgba(212, 169, 79, 0.35);
 }
 
 .anula-grupo-total { grid-column: 1 / -1; }

@@ -8,6 +8,8 @@
   var URL_FOTOS = app.getAttribute('data-fotos') || '';
   var PAGINA    = app.getAttribute('data-pagina') || 'geral/carometro';
 
+  var ITENS_POR_PAGINA = 9; // 3 linhas de até 3 cards por linha
+
   var salas = [];
   try {
     salas = JSON.parse(document.getElementById('cmDadosSalas').textContent || '[]');
@@ -21,7 +23,11 @@
   var estado       = document.getElementById('cmEstado');
   var badgeTotal   = document.getElementById('cmBadgeTotal');
   var badgeInat    = document.getElementById('cmBadgeInativos');
+  var paginacaoEl  = document.getElementById('cmPaginacao');
   var reqAtual     = null;
+
+  var alunosCarregados = [];
+  var paginaAtual      = 1;
 
   /* ======================================================================
      Toast e modal padrão PRISMA
@@ -122,6 +128,124 @@
   }
 
   /* ======================================================================
+     Paginação
+     ====================================================================== */
+  function garantirPaginacaoEl() {
+    if (paginacaoEl) return paginacaoEl;
+    var corpo = document.getElementById('areaResultadosCarometro');
+    if (!corpo) return null;
+    paginacaoEl = document.createElement('nav');
+    paginacaoEl.id = 'cmPaginacao';
+    paginacaoEl.className = 'cm-paginacao';
+    paginacaoEl.setAttribute('aria-label', 'Paginação do quadro de alunos');
+    paginacaoEl.style.display = 'none';
+    corpo.appendChild(paginacaoEl);
+    return paginacaoEl;
+  }
+
+  function limparPaginacao() {
+    var nav = garantirPaginacaoEl();
+    if (!nav) return;
+    nav.textContent = '';
+    nav.style.display = 'none';
+  }
+
+  function montarPaginasVisiveis(atual, totalPaginas) {
+    if (totalPaginas <= 7) {
+      var todos = [];
+      for (var i = 1; i <= totalPaginas; i++) todos.push(i);
+      return todos;
+    }
+    var itens = [1];
+    var inicio = Math.max(2, atual - 1);
+    var fim    = Math.min(totalPaginas - 1, atual + 1);
+
+    if (inicio > 2) itens.push('...');
+    for (var p = inicio; p <= fim; p++) itens.push(p);
+    if (fim < totalPaginas - 1) itens.push('...');
+    itens.push(totalPaginas);
+    return itens;
+  }
+
+  function criarBotaoPag(rotulo, paginaAlvo, desabilitado, ativo, ariaLabel) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cm-pag-btn' + (ativo ? ' is-ativa' : '');
+    if (ariaLabel) btn.setAttribute('aria-label', ariaLabel);
+    if (ativo) btn.setAttribute('aria-current', 'page');
+    btn.disabled = !!desabilitado;
+    if (typeof rotulo === 'string') {
+      btn.textContent = rotulo;
+    } else {
+      btn.appendChild(rotulo);
+    }
+    btn.addEventListener('click', function () {
+      if (btn.disabled || paginaAlvo === paginaAtual) return;
+      renderizarPagina(paginaAlvo, true);
+    });
+    return btn;
+  }
+
+  function renderizarPaginacao(totalItens, totalPaginas) {
+    var nav = garantirPaginacaoEl();
+    if (!nav) return;
+
+    nav.textContent = '';
+    if (totalItens <= ITENS_POR_PAGINA || totalPaginas <= 1) {
+      nav.style.display = 'none';
+      return;
+    }
+
+    var inicio = (paginaAtual - 1) * ITENS_POR_PAGINA + 1;
+    var fim    = Math.min(totalItens, paginaAtual * ITENS_POR_PAGINA);
+
+    var resumo = el('div', 'cm-pag-info', 'Exibindo ' + inicio + '–' + fim + ' de ' + totalItens + ' (pág. ' + paginaAtual + '/' + totalPaginas + ')');
+    var botoes = el('div', 'cm-pag-botoes');
+
+    botoes.appendChild(criarBotaoPag(icone('chevron-left'), paginaAtual - 1, paginaAtual <= 1, false, 'Página anterior'));
+
+    montarPaginasVisiveis(paginaAtual, totalPaginas).forEach(function (item) {
+      if (item === '...') {
+        botoes.appendChild(el('span', 'cm-pag-reticencias', '…'));
+      } else {
+        botoes.appendChild(criarBotaoPag(String(item), item, false, item === paginaAtual, 'Ir para página ' + item));
+      }
+    });
+
+    botoes.appendChild(criarBotaoPag(icone('chevron-right'), paginaAtual + 1, paginaAtual >= totalPaginas, false, 'Próxima página'));
+
+    nav.appendChild(resumo);
+    nav.appendChild(botoes);
+    nav.style.display = 'flex';
+  }
+
+  function renderizarPagina(novaPagina, rolarTopo) {
+    var total = alunosCarregados.length;
+    var totalPaginas = Math.max(1, Math.ceil(total / ITENS_POR_PAGINA));
+    paginaAtual = Math.min(Math.max(1, novaPagina), totalPaginas);
+
+    var inicio = (paginaAtual - 1) * ITENS_POR_PAGINA;
+    var fatia  = alunosCarregados.slice(inicio, inicio + ITENS_POR_PAGINA);
+
+    var frag = document.createDocumentFragment();
+    fatia.forEach(function (a) {
+      frag.appendChild(criarCard(a));
+    });
+
+    grid.textContent = '';
+    grid.appendChild(frag);
+    ocultarEstado();
+    renderizarPaginacao(total, totalPaginas);
+
+    if (rolarTopo) {
+      var painel = document.querySelector('.cm-painel');
+      if (painel && typeof painel.scrollIntoView === 'function') {
+        painel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  }
+
+  /* ======================================================================
      Filtros
      ====================================================================== */
   function setHabilitado(selectEl, habilitado) {
@@ -186,7 +310,10 @@
       reqAtual.abort();
       reqAtual = null;
     }
+    alunosCarregados = [];
+    paginaAtual = 1;
     grid.textContent = '';
+    limparPaginacao();
     atualizarContadores(0, 0);
     mostrarEstado('', 'users', 'Selecione uma Célula e uma Sala acima para carregar a lista de alunos.');
   }
@@ -300,7 +427,7 @@
     topo.appendChild(el('span', 'cm-card-nome', nome));
     card.appendChild(topo);
 
-    /* Corpo */
+    /* Corpo: foto à esquerda e dados ocupando toda a altura à direita */
     var corpo = el('div', 'cm-card-corpo');
 
     var moldura = el('div', 'cm-foto-moldura');
@@ -323,17 +450,22 @@
     });
     corpo.appendChild(moldura);
 
-    corpo.appendChild(linhaInfo('barcode', 'Cód: ' + (codigo || 'N/A'), 'Código: ' + (codigo || 'N/A')));
-    corpo.appendChild(linhaInfo('calendar', 'Nasc.: ' + nascimento, 'Nascimento: ' + nascimento));
-    corpo.appendChild(linhaInfo('phone', celular, 'Celular: ' + celular));
-    corpo.appendChild(linhaInfo('mail', email, 'E-mail: ' + email));
+    var dados = el('div', 'cm-card-dados');
+    var linhas = el('div', 'cm-card-linhas');
+    linhas.appendChild(linhaInfo('barcode', 'Cód: ' + (codigo || 'N/A'), 'Código: ' + (codigo || 'N/A')));
+    linhas.appendChild(linhaInfo('calendar', 'Nasc.: ' + nascimento, 'Nascimento: ' + nascimento));
+    linhas.appendChild(linhaInfo('phone', celular, 'Celular: ' + celular));
+    linhas.appendChild(linhaInfo('mail', email, 'E-mail: ' + email));
+    dados.appendChild(linhas);
 
     var statusBox = el('div', 'cm-card-status');
     var chip = el('span', 'cm-status ' + (ativo ? 'is-ativo' : 'is-inativo'));
     chip.appendChild(icone(ativo ? 'circle-check' : 'circle-x'));
     chip.appendChild(document.createTextNode(ativo ? 'Ativo' : 'Inativo'));
     statusBox.appendChild(chip);
-    corpo.appendChild(statusBox);
+    dados.appendChild(statusBox);
+
+    corpo.appendChild(dados);
 
     card.appendChild(corpo);
     return card;
@@ -349,7 +481,10 @@
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     reqAtual = controller;
 
+    alunosCarregados = [];
+    paginaAtual = 1;
     grid.textContent = '';
+    limparPaginacao();
     atualizarContadores(0, 0);
     mostrarEstado('carregando', 'loader-2', 'Carregando alunos...');
 
@@ -383,22 +518,21 @@
         var alunos = Array.isArray(data.alunos) ? data.alunos : [];
 
         if (!alunos.length) {
+          alunosCarregados = [];
+          limparPaginacao();
           atualizarContadores(0, 0);
           mostrarEstado('aviso', 'info-circle', 'Nenhum aluno encontrado para a sala selecionada.');
           return;
         }
 
-        var frag = document.createDocumentFragment();
         var inativos = 0;
         alunos.forEach(function (a) {
           if (!situacaoAtiva(a)) inativos++;
-          frag.appendChild(criarCard(a));
         });
 
-        grid.textContent = '';
-        grid.appendChild(frag);
-        ocultarEstado();
+        alunosCarregados = alunos;
         atualizarContadores(alunos.length, inativos);
+        renderizarPagina(1, false);
 
         if (avisar) {
           notificarToast('success', alunos.length + (alunos.length === 1 ? ' aluno carregado!' : ' alunos carregados!'));
@@ -407,7 +541,9 @@
       .catch(function (err) {
         if (err && err.name === 'AbortError') return;
         console.error('Erro ao carregar lista de alunos:', err);
+        alunosCarregados = [];
         grid.textContent = '';
+        limparPaginacao();
         atualizarContadores(0, 0);
         mostrarEstado('erro', 'alert-triangle', 'Ocorreu um erro ao carregar os dados. Tente novamente.');
         alertaPadrao({

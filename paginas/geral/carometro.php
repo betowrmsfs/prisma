@@ -1,4 +1,4 @@
-s<?php
+<?php
 /**
  * PRISMA - Carômetro (Foto dos Alunos por Célula e Sala)
  * Caminho: /prisma/paginas/geral/carometro.php (blank.php?pagina=geral/carometro)
@@ -319,6 +319,7 @@ $dadosSalasJson = json_encode(
         Selecione uma Célula e uma Sala acima para carregar a lista de alunos.
       </div>
       <div class="cm-grid" id="lista_alunos"></div>
+      <nav class="cm-paginacao" id="cmPaginacao" aria-label="Paginação do quadro de alunos" style="display: none;"></nav>
     </div>
   </div>
 

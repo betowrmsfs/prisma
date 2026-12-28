@@ -158,27 +158,24 @@
   margin-right: 4px;
 }
 
+/* Relato: fundo branco, texto azul escuro, 20px de respiro em todos os lados.
+   white-space: normal evita a linha em branco no topo causada pelas quebras de linha do HTML. */
 .pq-relato {
   margin-top: 12px;
-  padding: 10px 12px;
+  padding: 20px;
   border-radius: 8px;
   border: 1px solid rgba(212, 169, 79, 0.22);
-  background: var(--bg-800, #0f2340);
+  background: #FFFFFF;
   font-size: 13px;
   line-height: 1.55;
-  color: #ffffff;
-  white-space: pre-line;
+  color: #0B1A2E;
+  white-space: normal;
   word-break: break-word;
 }
 
+/* Título "Relato" removido da exibição */
 .pq-relato-label {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--gold, #D4A94F);
-  margin-bottom: 4px;
+  display: none;
 }
 
 /* Pré-visualização / Relatório modelo PDF */

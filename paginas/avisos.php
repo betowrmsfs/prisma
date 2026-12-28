@@ -279,7 +279,7 @@ $linkPagina = function (int $p) use ($busca): string {
   }
   .avi-busca-campo input::placeholder { color: var(--text-600, #64748b); }
 
-  /* ---------- Grade de cards (azul escuro do tema, como a listagem de tipos) ---------- */
+  /* ---------- Grade de cards (fundo claro e letra escura, como Recursos) ---------- */
   .avi-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -290,15 +290,17 @@ $linkPagina = function (int $p) use ($busca): string {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    background: var(--bg-800, #0f2340);
-    border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
     border-radius: 10px;
     overflow: hidden;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   }
   .avi-item:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+    border-color: #5a7ca9;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.22);
   }
 
   .avi-item .avi-topo {
@@ -307,9 +309,9 @@ $linkPagina = function (int $p) use ($busca): string {
     justify-content: space-between;
     gap: 8px;
     padding: 10px 14px;
-    background: var(--bg-600, #1a3a63) !important;
-    color: var(--text-100, #f1f5f9) !important;
-    border-bottom: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+    background: #33445f !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid #222d32;
   }
   .avi-titulo {
     margin: 0;
@@ -319,30 +321,31 @@ $linkPagina = function (int $p) use ($busca): string {
     min-width: 0;
     font-size: 13.5px;
     font-weight: 600;
-    color: var(--text-100, #f1f5f9) !important;
+    color: #ffffff !important;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .avi-titulo i { color: var(--gold, #D4A94F); font-size: 16px; flex-shrink: 0; }
+  .avi-titulo i { color: #D4A94F; font-size: 16px; flex-shrink: 0; }
 
   .avi-id {
     flex-shrink: 0;
     padding: 2px 9px;
     border-radius: 999px;
-    border: 0.5px solid rgba(212, 169, 79, 0.5);
-    background: rgba(212, 169, 79, 0.12);
-    color: var(--gold, #D4A94F);
+    border: 1px solid rgba(212, 169, 79, 0.65);
+    background: rgba(212, 169, 79, 0.18);
+    color: #f3d28a;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .avi-texto {
     flex: 1;
     padding: 14px;
+    background: #ffffff;
     font-size: 13px;
     line-height: 1.55;
-    color: var(--text-200, #e2e8f0);
+    color: #1e293b;
     word-break: break-word;
     display: -webkit-box;
     -webkit-line-clamp: 4;
@@ -355,18 +358,18 @@ $linkPagina = function (int $p) use ($busca): string {
     flex-direction: column;
     gap: 10px;
     padding: 10px 14px;
-    background: var(--bg-700, #132c4e);
-    border-top: 0.5px solid var(--line, rgba(255, 255, 255, 0.1));
+    background: #edf0f4;
+    border-top: 1px solid #e2e8f0;
   }
   .avi-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 12px;
     font-size: 12px;
-    color: var(--text-500, #94a3b8);
+    color: #475569;
   }
-  .avi-meta b { color: var(--text-100, #f1f5f9); font-weight: 600; }
-  .avi-meta i { color: var(--gold, #D4A94F); }
+  .avi-meta b { color: #0f172a; font-weight: 600; }
+  .avi-meta i { color: #33445f; }
 
   .avi-acoes {
     display: flex;
@@ -376,7 +379,7 @@ $linkPagina = function (int $p) use ($busca): string {
     gap: 6px;
   }
 
-  /* Botões de ação do card: 30 px, tons de azul com destaques dourados e vermelho para excluir */
+  /* Botões de ação do card: 30 px, fundo claro com contraste escuro */
   .avi-acao-btn {
     height: 30px;
     min-width: 30px;
@@ -386,38 +389,41 @@ $linkPagina = function (int $p) use ($busca): string {
     justify-content: center;
     gap: 6px;
     border-radius: 8px;
-    border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
-    background: transparent;
-    color: var(--text-100, #f1f5f9);
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
     font-family: inherit;
     font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
   }
   .avi-acao-btn i { font-size: 16px; color: inherit; }
   .avi-acao-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.3);
+    background: #e2e8f0;
+    border-color: #94a3b8;
   }
-  .avi-acao-btn[data-acao="visualizacoes"] { color: var(--text-200, #e2e8f0); }
+  .avi-acao-btn[data-acao="visualizacoes"] { color: #1e293b; }
   .avi-acao-btn[data-acao="editar"] {
-    color: var(--gold, #D4A94F);
-    border-color: rgba(212, 169, 79, 0.45);
+    color: #8a5a00;
+    border-color: #d4a94f;
+    background: #fffbeb;
   }
   .avi-acao-btn[data-acao="editar"]:hover {
-    background: rgba(212, 169, 79, 0.12);
-    border-color: var(--gold, #D4A94F);
+    background: #fef3c7;
+    border-color: #b48327;
   }
   .avi-acao-btn[data-acao="excluir"] {
-    color: #f87171;
-    border-color: rgba(248, 113, 113, 0.45);
+    color: #b91c1c;
+    border-color: #fca5a5;
+    background: #fef2f2;
   }
   .avi-acao-btn[data-acao="excluir"]:hover {
-    background: rgba(248, 113, 113, 0.12);
-    border-color: #f87171;
-    color: #fca5a5;
+    background: #fee2e2;
+    border-color: #ef4444;
+    color: #991b1b;
   }
-  .avi-acao-btn:focus-visible { outline: 2px solid var(--gold, #D4A94F); outline-offset: 2px; }
+  .avi-acao-btn:focus-visible { outline: 2px solid #33445f; outline-offset: 2px; }
 
   .avi-badge {
     min-width: 18px;
@@ -427,8 +433,8 @@ $linkPagina = function (int $p) use ($busca): string {
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    background: var(--bg-600, #1a3a63);
-    color: var(--text-100, #f1f5f9);
+    background: #33445f;
+    color: #ffffff;
     font-size: 11px;
     font-weight: 600;
   }
@@ -436,10 +442,13 @@ $linkPagina = function (int $p) use ($busca): string {
   .avi-vazio {
     padding: 32px 16px;
     text-align: center;
-    color: var(--text-500, #94a3b8);
+    color: #475569;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
     font-size: 13px;
   }
-  .avi-vazio i { display: block; margin-bottom: 8px; font-size: 26px; color: var(--gold, #D4A94F); }
+  .avi-vazio i { display: block; margin-bottom: 8px; font-size: 26px; color: #33445f; }
 
   /* ---------- Paginação (mesmo padrão de tipos.php e alunos.php) ---------- */
   .avi-paginacao {

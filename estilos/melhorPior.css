@@ -56,10 +56,12 @@
 }
 
 .card-principal {
-  background: var(--bg-800, #0d213d);
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  background: #ffffff;
+  color: #132c4e;
+  border: 1px solid #cbd5e1;
   border-radius: 14px;
   padding: 20px;
+  box-shadow: 0 8px 24px rgba(19, 44, 78, 0.08);
 }
 
 .disc-toolbar {
@@ -69,17 +71,19 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #33445f;
 }
 
 .card-title {
   font-size: 18px;
   font-weight: 700;
-  color: var(--text-100, #f1f5f9);
+  color: #132c4e;
 }
 
 .card-note {
   font-size: 12.5px;
-  color: var(--text-500, #94a3b8);
+  color: #475569;
   margin-top: 2px;
 }
 
@@ -90,8 +94,8 @@
   margin-bottom: 16px;
   padding: 14px;
   border-radius: 10px;
-  background: var(--bg-700, #132c4e);
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
 }
 
 .campo-filtro {
@@ -101,14 +105,16 @@
   height: 38px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
-  background: var(--bg-800, #0d213d);
-  color: var(--text-500, #94a3b8);
+  border: 1px solid #cbd5e1;
+  background: #edf0f4;
+  color: #33445f;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .campo-filtro:focus-within {
-  border-color: var(--gold, #d4a94f);
-  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+  border-color: #33445f;
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 .campo-filtro select {
@@ -118,7 +124,7 @@
   height: 100%;
   border: none;
   background: transparent;
-  color: var(--text-100, #f1f5f9);
+  color: #0f172a;
   font-family: inherit;
   font-size: 13px;
   outline: none;
@@ -126,14 +132,16 @@
 }
 
 .campo-filtro select:disabled {
-  opacity: 0.55;
+  background: #e2e8f0;
+  color: #64748b;
+  opacity: 0.72;
   cursor: not-allowed;
 }
 
 .campo-filtro select option,
 .campo-filtro select optgroup {
-  background: var(--bg-700, #132c4e);
-  color: var(--text-100, #f1f5f9);
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .filtros-acoes {
@@ -157,24 +165,36 @@
   cursor: pointer;
   text-decoration: none;
   border: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
 .btn-primary {
-  background: var(--gold, #d4a94f);
-  color: #09182c;
+  background: linear-gradient(135deg, #132c4e 0%, #33445f 100%);
+  color: #ffffff;
+  border: 1px solid #132c4e;
+}
+
+.btn-primary:hover {
+  border-color: var(--gold, #d4a94f);
+  filter: brightness(1.06);
 }
 
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-200, #e2e8f0);
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  background: #edf0f4;
+  color: #132c4e;
+  border: 1px solid #cbd5e1;
+}
+
+.btn-ghost:hover {
+  background: #e2e8f0;
+  border-color: #33445f;
 }
 
 /* Bloco da listagem na tela */
 .relatorio-bloco {
   margin-top: 20px;
   padding-top: 18px;
-  border-top: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  border-top: 1px solid #cbd5e1;
 }
 
 /* Toast elegante (padrão PRISMA) */
@@ -336,7 +356,7 @@
 .tabela-scroll {
   overflow-x: auto;
   border-radius: 10px;
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  border: 1px solid #cbd5e1;
   background: var(--card-bg, #ffffff);
 }
 
@@ -361,7 +381,7 @@
   display: block;
   font-size: 10.5px;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .tabela-pontuacao tbody td {
@@ -376,7 +396,7 @@
 
 .linha-sala td {
   background: #edf0f4;
-  color: #33445f;
+  color: #132c4e;
   font-weight: 700;
   font-size: 12px;
   padding: 8px 12px;
@@ -402,8 +422,8 @@
   padding: 4px 8px;
   border-radius: 6px;
   background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  color: #33445f;
+  border: 1px solid #cbd5e1;
+  color: #132c4e;
 }
 
 .nota-celula small {

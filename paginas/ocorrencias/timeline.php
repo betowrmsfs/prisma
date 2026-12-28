@@ -1058,11 +1058,11 @@ $flagsScript = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UT
 
         <div class="jur-wrap">
             <nav class="jur-path-bar" aria-label="Caminho da tela">
-                <a href="/prisma/blank.php?pagina=dashboard">Início</a>
+                <a href="/prisma/blank.php?pagina=dashboard" data-spa-nav="1">Início</a>
                 <span class="jur-path-sep">/</span>
-                <span>ocorrencias</span>
+                <span class="jur-path-item"><i class="fa fa-gavel"></i> ocorrencias</span>
                 <span class="jur-path-sep">/</span>
-                <span>timeline</span>
+                <span class="jur-path-item"><i class="fa fa-clock-o"></i> timeline</span>
             </nav>
 
             <div class="jur-card" id="card-resultado">
@@ -1170,7 +1170,7 @@ $flagsScript = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UT
 
                     <div class="tl-barra-controles">
                         <div class="jur-seg" id="seg-visao" role="tablist">
-                            <button type="button" data-visao="timeline" class="ativo" role="tab"><i class="fa-solid fa-timeline"></i> Linha do tempo</button>
+                            <button type="button" data-visao="timeline" class="ativo" role="tab"><i class="fa-solid fa-timeline"></i> Timeline</button>
                             <button type="button" data-visao="relatorio" role="tab"><i class="fa-solid fa-file-lines"></i> Relatório completo</button>
                         </div>
                         <div class="jur-seg" id="seg-filtro-tipo" role="tablist"></div>
@@ -1183,7 +1183,7 @@ $flagsScript = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UT
                             <i class="fa-solid fa-print"></i> Imprimir
                         </button>
                         <button type="button" class="btn-prisma btn-prisma-primary" id="btn-pdf-modal">
-                            <i class="fa-solid fa-file-pdf"></i> Gerar PDF
+                            <i class="fa-solid fa-file-pdf"></i> PDF
                         </button>
                         <button type="button" class="btn-prisma btn-prisma-light" id="btn-fechar-timeline-rodape">
                             <i class="fa-solid fa-xmark"></i> Fechar
@@ -1200,7 +1200,12 @@ $flagsScript = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UT
             fontes: <?= json_encode($fontesJs, $flagsScript) ?>,
             dadosIniciais: <?= json_encode($dadosIniciais, $flagsScript) ?>,
             situacaoInicial: <?= json_encode($situacaoInicial, $flagsScript) ?>,
-            embutidoNoBlank: <?= json_encode($embutidoNoBlank, $flagsScript) ?>
+            embutidoNoBlank: <?= json_encode($embutidoNoBlank, $flagsScript) ?>,
+            rotulosAcoes: {
+                statusAcompanhamento: 'Situação',
+                timeline: 'Timeline',
+                pdf: 'PDF'
+            }
         };
         if (typeof window.initPrismaTimeline === 'function') {
             window.initPrismaTimeline();

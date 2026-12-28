@@ -179,34 +179,38 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+  align-items: stretch;
 }
 
 /* Topo do card (barra azul #33445f igual ao padrão PRISMA) */
 .fer-card-topo {
   width: calc(100% + 28px);
   margin: 0 -14px 10px;
-  padding: 9px 14px;
+  padding: 9px 18px;
+  box-sizing: border-box;
   background: #33445f;
   border-bottom: 1px solid #222d32;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
 }
 
 .fer-id-badge {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.88);
   letter-spacing: 0.02em;
   white-space: nowrap;
+  padding-left: 2px;
 }
 
 .fer-tag {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 2px 9px;
+  padding: 2px 10px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 500;
@@ -246,6 +250,38 @@
   color: #4b5563;
   line-height: 1.4;
   word-break: break-word;
+}
+
+/* Centralização e respiro inferior dos ícones na base do card */
+.fer-grid .aluno-acoes,
+.fer-grid .aluno-acoes-base {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+  padding: 12px 0 12px;
+}
+
+.fer-grid .aluno-acoes a,
+.fer-grid .aluno-acoes button,
+.fer-grid .aluno-acoes-base a,
+.fer-grid .aluno-acoes-base button,
+.fer-grid .btn-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.fer-grid .aluno-acoes i,
+.fer-grid .aluno-acoes-base i,
+.fer-grid .btn-acao i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
 /* Modal: linha com dia, mês e ano */

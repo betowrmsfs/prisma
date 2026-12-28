@@ -20,6 +20,11 @@
             contagens: { andamento: 0, encerrada: 0, todas: 0 }
         };
         const SITUACAO_INICIAL = cfg.situacaoInicial || 'andamento';
+        const ROTULOS_ACOES = Object.assign({
+            statusAcompanhamento: 'Situação',
+            timeline: 'Timeline',
+            pdf: 'PDF'
+        }, cfg.rotulosAcoes || {});
 
         const POPUP_JURIDICO_BASE = {
             width: 'auto',
@@ -104,13 +109,13 @@
         };
 
         function escaparHtml(valor) {
-            return String(valor ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
+    return String(valor ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
 
         const esc = escaparHtml;
 
@@ -223,12 +228,19 @@
         }
 
         function htmlCard(reg) {
-            const id     = esc(reg.id);
-            const grav   = String(reg.gravidade || '').toUpperCase();
-            const status = reg.status || 'NÃO INFORMADO';
-            const sitTxt = reg.encerrada ? 'ENCERRADA' : 'EM ANDAMENTO';
-            const sitCls = reg.encerrada ? 'st-encerrada' : 'st-andamento';
-            const sitIco = reg.encerrada ? 'fa-circle-check' : 'fa-hourglass-half';
+            const id       = esc(reg.id);
+            const grav     = String(reg.gravidade || '').toUpperCase();
+            const statusUp = String(reg.status || '').trim().toUpperCase();
+            const status   = statusUp || 'NÃO INFORMADO';
+            const sitTxt   = reg.encerrada ? 'ENCERRADA' : 'EM ANDAMENTO';
+            const sitCls   = reg.encerrada ? 'st-encerrada' : 'st-andamento';
+            const sitIco   = reg.encerrada ? 'fa-circle-check' : 'fa-hourglass-half';
+
+            const rotStatus = (statusUp === 'ACOMPANHAMENTO DA SITUAÇÃO')
+                ? (ROTULOS_ACOES.statusAcompanhamento || 'Situação')
+                : status;
+            const rotTl  = ROTULOS_ACOES.timeline || 'Timeline';
+            const rotPdf = ROTULOS_ACOES.pdf || 'PDF';
 
             return ''
                 + '<article class="jur-ocorrencia-card pq-item" data-id="' + id + '"'
@@ -247,18 +259,20 @@
                 + '<span class="jur-oc-rotulo-mini" style="margin-top:4px;">Aluno</span>'
                 + '<span class="jur-oc-nome-destaque">' + esc(reg.nome || '—') + '</span>'
                 + '</div></div>'
+                + '<div class="jur-oc-acoes-linha">'
                 + '<div class="jur-oc-badges">'
-                + '<span class="badge-pill ' + classeStatus(status, reg.encerrada) + '" title="Status"><i class="fa-solid fa-info-circle" aria-hidden="true"></i> ' + esc(status) + '</span>'
+                + '<span class="badge-pill ' + classeStatus(status, reg.encerrada) + '" title="' + esc(status) + '"><i class="fa-solid fa-info-circle" aria-hidden="true"></i> ' + esc(rotStatus) + '</span>'
                 + '<span class="badge-pill ' + sitCls + '" title="Situação"><i class="fa-solid ' + sitIco + '" aria-hidden="true"></i> ' + sitTxt + '</span>'
                 + '</div>'
+                + '<div class="pq-acoes">'
+                + '<button type="button" class="btn-prisma btn-prisma-light sm btn-ver-timeline btn-icone-acao" data-tooltip="Abrir linha do tempo" aria-label="Abrir linha do tempo"><i class="fa-solid fa-timeline" aria-hidden="true"></i> ' + esc(rotTl) + '</button>'
+                + '<button type="button" class="btn-prisma btn-prisma-primary sm btn-baixar-pdf btn-icone-acao" data-tooltip="Baixar PDF do relatório" aria-label="Baixar PDF do relatório"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> ' + esc(rotPdf) + '</button>'
+                + '</div></div>'
                 + '<div class="jur-oc-datas">'
                 + '<div class="jur-oc-data-linha"><span class="jur-oc-data-lbl"><i class="fa fa-calendar"></i> Data do fato:</span><span class="jur-oc-data-val">' + esc(reg.data) + '</span></div>'
                 + '<div class="jur-oc-data-linha"><span class="jur-oc-data-lbl"><i class="fa fa-list-ol"></i> Registros:</span><span class="jur-oc-regs">' + htmlMinis(reg.qtd) + '</span></div>'
                 + '</div>'
-                + '<div class="pq-acoes">'
-                + '<button type="button" class="btn-prisma btn-prisma-primary btn-ver-timeline btn-icone-acao" data-tooltip="Abrir linha do tempo" aria-label="Abrir linha do tempo"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Linha do tempo</button>'
-                + '<button type="button" class="btn-prisma btn-prisma-ghost btn-baixar-pdf btn-icone-acao" data-tooltip="Baixar PDF do relatório" aria-label="Baixar PDF do relatório"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Baixar PDF</button>'
-                + '</div></div></article>';
+                + '</div></article>';
         }
 
         function renderizarPaginacao(totalPaginas, total, ini, qtdPagina) {
