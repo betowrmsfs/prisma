@@ -14,18 +14,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-if (!isset($pdo)) {
-    $caminhosConexao = [
-        __DIR__ . '/../../includes/conexao.php',
-        __DIR__ . '/../includes/conexao.php',
-        __DIR__ . '/includes/conexao.php',
-    ];
-    foreach ($caminhosConexao as $arqConexao) {
-        if (is_file($arqConexao)) {
-            require_once $arqConexao;
-            break;
-        }
-    }
+// Conexão com o banco: /prisma/includes/conexao.php
+global $pdo;
+
+if (!isset($pdo) || !($pdo instanceof PDO)) {
+    // require (sem _once) garante que $pdo seja criado neste escopo
+    require __DIR__ . '/../../includes/conexao.php';
 }
 
 if (!function_exists('e')) {
@@ -157,8 +151,8 @@ if ($acaoAjax === 'buscar_alunos') {
     }
 
     try {
-        // Detecta colunas opcionais como turma/serie/sexo sem quebrar se não existirem
-        $sql = "SELECT id, codigo, nome, sexo
+        // SELECT * evita erro caso a coluna opcional "sexo" não exista na tabela
+        $sql = "SELECT *
                 FROM alunos
                 WHERE codigo = :cod_exato OR nome LIKE :nome_like
                 ORDER BY CASE WHEN codigo = :cod_ord THEN 0 ELSE 1 END, nome ASC
@@ -297,16 +291,20 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 /* PRISMA - Gestão de Foto de Aluno (/prisma/paginas/administracao/foto.php) */
 .ft-grid-principal {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .ft-card {
-  background: var(--bg-700, #102640);
-  border: 0.5px solid var(--line, #1C3352);
-  border-radius: 12px;
-  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0 18px 18px;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .ft-card-titulo {
@@ -316,21 +314,24 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
   gap: 10px;
   margin-bottom: 14px;
   padding-bottom: 10px;
-  border-bottom: 0.5px solid var(--line, #1C3352);
+  border-bottom: 0;
+  margin: 0 -18px 16px;
+  padding: 10px 14px;
+  background: #33445f;
 }
 
 .ft-card-titulo h3 {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: var(--text-100, #F3F6FB);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
 .ft-card-titulo h3 i {
-  color: var(--gold, #D4A94F);
+  color: #ffffff;
 }
 
 .ft-busca-row {
@@ -351,7 +352,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--gold, #D4A94F);
+  color: #33445f;
   pointer-events: none;
 }
 
@@ -359,17 +360,19 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
   width: 100%;
   height: 40px;
   padding: 0 12px 0 36px;
-  background: var(--bg-800, #081426);
-  border: 1px solid var(--line-strong, #2A4468);
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
-  color: var(--text-100, #F3F6FB);
+  color: #1e293b;
   font-size: 13.5px;
   outline: none;
   transition: border-color .15s ease;
+  box-sizing: border-box;
 }
 
 .ft-busca-input-wrap input:focus {
-  border-color: var(--gold, #D4A94F);
+  border-color: #5a7ca9;
+  box-shadow: 0 0 0 3px rgba(90, 124, 169, 0.18);
 }
 
 .ft-resultados {
@@ -387,8 +390,8 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  background: var(--bg-800, #081426);
-  border: 0.5px solid var(--line, #1C3352);
+  background: #edf0f4;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
   cursor: pointer;
   transition: border-color .15s ease, background .15s ease, transform .12s ease;
@@ -397,14 +400,14 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 }
 
 .ft-aluno-item:hover {
-  border-color: var(--gold, #D4A94F);
-  background: rgba(212, 169, 79, 0.08);
+  border-color: #5a7ca9;
+  background: #e2e8f0;
 }
 
 .ft-aluno-item.selecionado {
-  border-color: var(--gold, #D4A94F);
-  background: rgba(212, 169, 79, 0.14);
-  box-shadow: inset 3px 0 0 var(--gold, #D4A94F);
+  border-color: #33445f;
+  background: #dce3ec;
+  box-shadow: inset 3px 0 0 #33445f;
 }
 
 .ft-aluno-esq {
@@ -419,8 +422,8 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
   height: 42px;
   border-radius: 8px;
   object-fit: cover;
-  border: 1px solid var(--line-strong, #2A4468);
-  background: var(--bg-700, #102640);
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
   flex-shrink: 0;
 }
 
@@ -431,7 +434,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 .ft-aluno-nome {
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--text-100, #F3F6FB);
+  color: #1e293b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -439,7 +442,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 
 .ft-aluno-meta {
   font-size: 11.5px;
-  color: var(--text-300, #C9D6E8);
+  color: #64748b;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -448,7 +451,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 }
 
 .ft-tag-cod {
-  color: var(--gold, #D4A94F);
+  color: #33445f;
   font-weight: 600;
 }
 
@@ -461,21 +464,21 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 }
 
 .ft-badge-ok {
-  background: rgba(46, 160, 67, 0.16);
-  color: #6ee79a;
-  border: 0.5px solid rgba(110, 231, 154, 0.35);
+  background: #dcfce7;
+  color: #166534;
+  border: 0.5px solid #86efac;
 }
 
 .ft-badge-sem {
-  background: rgba(212, 169, 79, 0.14);
-  color: var(--gold, #D4A94F);
-  border: 0.5px solid rgba(212, 169, 79, 0.35);
+  background: #ffffff;
+  color: #33445f;
+  border: 0.5px solid #cbd5e1;
 }
 
 .ft-selecionado-box {
-  background: var(--bg-800, #081426);
-  border: 0.5px solid var(--line, #1C3352);
-  border-left: 3px solid var(--gold, #D4A94F);
+  background: #edf0f4;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #33445f;
   border-radius: 10px;
   padding: 14px;
   margin-bottom: 14px;
@@ -504,7 +507,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 
 .ft-foto-box span {
   font-size: 11px;
-  color: var(--text-300, #C9D6E8);
+  color: #64748b;
 }
 
 .ft-foto-img {
@@ -512,8 +515,8 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
   height: 112px;
   object-fit: cover;
   border-radius: 10px;
-  border: 1px solid var(--gold, #D4A94F);
-  background: var(--bg-700, #102640);
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
 }
 
 .ft-detalhes-aluno {
@@ -524,27 +527,27 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 .ft-detalhes-aluno .ft-nome-destaque {
   font-size: 16px;
   font-weight: 600;
-  color: var(--text-100, #F3F6FB);
+  color: #1e293b;
   margin-bottom: 4px;
 }
 
 .ft-detalhes-aluno .ft-linha-info {
   font-size: 12.5px;
-  color: var(--text-300, #C9D6E8);
+  color: #64748b;
   margin-bottom: 4px;
 }
 
 .ft-detalhes-aluno .ft-destino-arq {
   font-size: 12px;
-  color: var(--gold, #D4A94F);
+  color: #33445f;
   word-break: break-all;
 }
 
 .ft-dropzone {
   position: relative;
-  border: 1.5px dashed var(--line-strong, #2A4468);
+  border: 1.5px dashed #cbd5e1;
   border-radius: 10px;
-  background: var(--bg-800, #081426);
+  background: #edf0f4;
   padding: 18px 14px;
   text-align: center;
   transition: border-color .15s ease, background .15s ease;
@@ -552,13 +555,13 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 }
 
 .ft-dropzone.dragover {
-  border-color: var(--gold, #D4A94F);
-  background: rgba(212, 169, 79, 0.10);
+  border-color: #33445f;
+  background: #dce3ec;
 }
 
 .ft-dropzone i {
   font-size: 24px;
-  color: var(--gold, #D4A94F);
+  color: #33445f;
   margin-bottom: 6px;
   display: block;
 }
@@ -566,13 +569,13 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 .ft-dropzone p {
   margin: 0 0 4px;
   font-size: 13px;
-  color: var(--text-100, #F3F6FB);
+  color: #1e293b;
   font-weight: 500;
 }
 
 .ft-dropzone small {
   font-size: 11.5px;
-  color: var(--text-300, #C9D6E8);
+  color: #64748b;
   display: block;
   margin-bottom: 10px;
 }
@@ -591,18 +594,51 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 .ft-vazio {
   padding: 28px 16px;
   text-align: center;
-  color: var(--text-300, #C9D6E8);
+  color: #64748b;
   font-size: 13px;
-  border: 0.5px dashed var(--line, #1C3352);
+  border: 1px dashed #cbd5e1;
   border-radius: 10px;
-  background: rgba(8, 20, 38, 0.45);
+  background: #edf0f4;
 }
 
 .ft-vazio i {
   font-size: 22px;
-  color: var(--gold, #D4A94F);
+  color: #33445f;
   display: block;
   margin-bottom: 8px;
+}
+
+/* Contadores no cabeçalho azul */
+.ft-card-titulo .pq-id,
+.ft-card-titulo .ft-tag-cod {
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.16);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+/* Botões no mesmo padrão da página de Filiação */
+.ft-card .btn-prisma-primary {
+  background: #33445f;
+  color: #ffffff;
+  border: 1px solid #33445f;
+}
+
+.ft-card .btn-prisma-primary:hover {
+  background: #3b4d6a;
+  border-color: #3b4d6a;
+}
+
+.ft-card .btn-prisma-ghost {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+
+.ft-card .btn-prisma-ghost:hover {
+  background: #edf0f4;
 }
 
 /* Padronização SweetAlert2 no tema escuro/dourado do PRISMA */
@@ -632,7 +668,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 
 @media (max-width: 900px) {
   .ft-grid-principal {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
@@ -652,7 +688,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 </section>
 
 <div class="ft-grid-principal">
-  <!-- Coluna 1: Pesquisa e Seleção de Aluno -->
+  <!-- Linha 1: Pesquisa e Seleção de Aluno -->
   <section class="ft-card">
     <div class="ft-card-titulo">
       <h3><i class="fa fa-search"></i> 1. Pesquisar e Selecionar Aluno</h3>
@@ -677,7 +713,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
     </div>
   </section>
 
-  <!-- Coluna 2: Upload e Substituição da Foto -->
+  <!-- Linha 2: Upload e Substituição da Foto -->
   <section class="ft-card">
     <div class="ft-card-titulo">
       <h3><i class="fa fa-camera"></i> 2. Enviar Foto do Aluno</h3>
@@ -686,7 +722,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
 
     <div id="painelSemSelecao" class="ft-vazio">
       <i class="fa fa-hand-pointer-o"></i>
-      Selecione um aluno na lista ao lado para habilitar o envio da imagem.
+      Selecione um aluno na lista acima para habilitar o envio da imagem.
     </div>
 
     <div id="painelUploadAluno" style="display:none;">
@@ -889,7 +925,7 @@ $urlEndpointFoto = 'blank.php?pagina=administracao/foto';
             '</div>' +
           '</div>' +
         '</div>' +
-        '<i class="fa fa-chevron-right" style="color:var(--gold,#D4A94F);"></i>';
+        '<i class="fa fa-chevron-right" style="color:#33445f;"></i>';
 
       btn.addEventListener('click', function () {
         Array.prototype.forEach.call(listaAlunosEl.querySelectorAll('.ft-aluno-item'), function (el) {
