@@ -43,6 +43,16 @@
   font-weight: 600;
 }
 
+/* Card principal em fundo branco com contraste azul/ardósia */
+.card.nulo-card,
+section.card:has(.nulo-toolbar),
+section.card:has(.nulo-grid) {
+  background: #ffffff;
+  color: #132c4e;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 8px 24px rgba(19, 44, 78, 0.08);
+}
+
 /* Barra superior: título à esquerda + filtros, filtrar e novo na mesma linha */
 .nulo-toolbar {
   display: flex;
@@ -51,10 +61,24 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #33445f;
 }
 
 .nulo-toolbar-titulo {
   min-width: 180px;
+}
+
+.nulo-toolbar-titulo .card-title,
+.nulo-toolbar-titulo h1,
+.nulo-toolbar-titulo h2,
+.nulo-toolbar-titulo h3 {
+  color: #132c4e;
+}
+
+.nulo-toolbar-titulo .card-note,
+.nulo-toolbar-titulo p {
+  color: #475569;
 }
 
 .nulo-toolbar-controles {
@@ -85,14 +109,16 @@
   gap: 8px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 0.5px solid var(--line-strong);
-  background: var(--bg-800);
-  color: var(--text-500);
+  border: 1px solid #cbd5e1;
+  background: #edf0f4;
+  color: #33445f;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .nulo-busca-campo:focus-within {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+  border-color: #33445f;
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 .nulo-busca-campo input {
@@ -101,14 +127,14 @@
   height: 100%;
   border: none;
   background: transparent;
-  color: var(--text-100);
+  color: #0f172a;
   font-family: inherit;
   font-size: 13px;
   outline: none;
 }
 
 .nulo-busca-campo input::placeholder {
-  color: var(--text-600);
+  color: #64748b;
 }
 
 /* Dropdown de área (filtro) */
@@ -121,15 +147,17 @@
   padding: 0 10px 0 12px;
   min-width: 200px;
   border-radius: 8px;
-  border: 0.5px solid var(--line-strong);
-  background: var(--bg-800);
-  color: var(--text-500);
+  border: 1px solid #cbd5e1;
+  background: #edf0f4;
+  color: #33445f;
   margin: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .nulo-select-campo:focus-within {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+  border-color: #33445f;
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 .nulo-select-campo select {
@@ -138,16 +166,17 @@
   height: 100%;
   border: none;
   background: transparent;
-  color: var(--text-100);
+  color: #0f172a;
   font-family: inherit;
   font-size: 13px;
   outline: none;
   cursor: pointer;
+  text-overflow: ellipsis;
 }
 
 .nulo-select-campo select option {
-  background: var(--bg-700, #132c4e);
-  color: var(--text-100);
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .nulo-busca-form .btn-primary,
@@ -181,34 +210,45 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+  align-items: stretch;
+}
+
+/* Card em fundo branco */
+.nulo-grid .aluno-card {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 4px 14px rgba(19, 44, 78, 0.06);
 }
 
 /* Topo do card (barra azul #33445f igual ao padrão PRISMA) */
 .nulo-card-topo {
   width: calc(100% + 28px);
   margin: 0 -14px 10px;
-  padding: 9px 14px;
+  padding: 10px 18px;
+  box-sizing: border-box;
   background: #33445f;
   border-bottom: 1px solid #222d32;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
 }
 
 .nulo-id-badge {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.88);
   letter-spacing: 0.02em;
   white-space: nowrap;
+  padding-left: 2px;
 }
 
 .nulo-tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 9px;
+  padding: 2px 10px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 500;
@@ -232,24 +272,35 @@
 .nulo-nome {
   margin: 0;
   font-size: 13.5px;
-  color: #33445f;
+  color: #132c4e;
   line-height: 1.4;
   word-break: break-word;
 }
 
 .nulo-nome strong {
-  color: #33445f;
+  color: #132c4e;
   font-weight: 700;
 }
 
 .nulo-detalhes {
   margin: 0;
   font-size: 12px;
-  color: #4b5563;
+  color: #475569;
   line-height: 1.4;
   word-break: break-word;
 }
 
+/* Centralização e respiro inferior dos botões na base do card */
+.nulo-grid .aluno-acoes,
+.nulo-grid .aluno-acoes-base {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+  padding: 12px 0 8px;
+}
 
 /* Atualização silenciosa sem piscar */
 #areaResultadosNulo.is-atualizando {
@@ -416,13 +467,9 @@
 }
 
 /* Filtros em cascata */
-.nulo-select-campo select {
-  text-overflow: ellipsis;
-}
-
 .nulo-select-campo select:disabled,
 #btnPreencherTodos:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 

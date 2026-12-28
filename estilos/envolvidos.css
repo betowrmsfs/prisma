@@ -1,10 +1,17 @@
+/* ==========================================================================
+   PRISMA - Envolvidos em Ocorrências Jurídicas
+   Local: /prisma/estilos/envolvidos.css
+   ========================================================================== */
+
 #jurEnvolvidosRoot,
 #modal-envolvido,
 #modal-timeline {
     --prisma-navy: #33445f;
     --prisma-navy-dark: #222d32;
     --prisma-navy-deep: #0d213c;
-    --prisma-surface: #edf0f4;
+    --prisma-surface: #ffffff;
+    --prisma-field-bg: #edf0f4;
+    --prisma-field-ro: #e2e8f0;
     --prisma-border: #dce3ec;
     --prisma-text: #1e293b;
     --prisma-muted: #64748b;
@@ -52,26 +59,44 @@ body.modal-aberto {
 .jur-wrap {
     position: relative;
     z-index: 1;
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 18px clamp(16px, 3vw, 32px) 28px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 12px clamp(14px, 2.5vw, 28px) 28px;
 }
 
 .jur-path-bar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-    padding: 9px 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 52px;
+    margin-bottom: 28px;
+    padding: 14px 18px;
     border-radius: 10px;
-    background: rgba(19, 44, 78, 0.88);
+    background: rgba(19, 44, 78, 0.78);
     border: 1px solid rgba(255, 255, 255, 0.14);
     color: #e2e8f0;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
+    line-height: 1.3;
+}
+
+.jur-path-bar::before {
+    content: "\f277";
+    font-family: FontAwesome;
+    font-style: normal;
+    font-weight: normal;
+    color: var(--prisma-gold);
+    font-size: 15px;
+    line-height: 1;
+    flex-shrink: 0;
 }
 
 .jur-path-bar a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     color: var(--prisma-gold);
     text-decoration: none;
     font-weight: 700;
@@ -81,15 +106,27 @@ body.modal-aberto {
     text-decoration: underline;
 }
 
+.jur-path-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.jur-path-item i {
+    color: var(--prisma-gold);
+    font-size: 12px;
+}
+
 .jur-path-sep {
     color: #94a3b8;
+    margin: 0 2px;
 }
 
 .jur-card {
     background: var(--prisma-surface);
     border: 1px solid var(--prisma-border);
     border-radius: 12px;
-    overflow: visible;
+    overflow: hidden;
     box-shadow: 0 12px 28px rgba(10, 20, 45, 0.25);
     width: 100%;
 }
@@ -172,13 +209,14 @@ label.lbl {
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     overflow: hidden;
-    background: #ffffff;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    background: var(--prisma-field-bg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .field:focus-within {
     border-color: #5a7ca9;
     box-shadow: 0 0 0 3px rgba(90, 124, 169, 0.2);
+    background: #f8fafc;
 }
 
 .field .ico {
@@ -202,8 +240,13 @@ label.lbl {
     font: inherit;
     font-size: 13px;
     color: var(--prisma-text);
-    background: transparent;
+    background-color: var(--prisma-field-bg);
     text-transform: uppercase;
+}
+
+.field select option {
+    background-color: var(--prisma-field-bg);
+    color: var(--prisma-text);
 }
 
 .field input,
@@ -217,8 +260,11 @@ label.lbl {
     line-height: 1.45;
 }
 
-.field.ro {
-    background: #e2e8f0;
+.field.ro,
+.field.ro input,
+.field.ro select,
+.field.ro textarea {
+    background-color: var(--prisma-field-ro);
 }
 
 .field.ro input,

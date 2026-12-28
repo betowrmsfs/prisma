@@ -602,9 +602,9 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
     <nav class="jur-path-bar" aria-label="Caminho da tela">
         <a href="/prisma/blank.php?pagina=dashboard">Início</a>
         <span class="jur-path-sep">/</span>
-        <span>ocorrencias</span>
+        <span class="jur-path-item"><i class="fa fa-gavel"></i> ocorrencias</span>
         <span class="jur-path-sep">/</span>
-        <span>listarGraves</span>
+        <span class="jur-path-item"><i class="fa fa-list-alt"></i> listarGraves</span>
     </nav>
 
     <div class="jur-card">

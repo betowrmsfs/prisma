@@ -46,6 +46,8 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #33445f;
 }
 
 .ch-toolbar-titulo {
@@ -80,14 +82,16 @@
   gap: 8px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 0.5px solid var(--line-strong);
-  background: var(--bg-800);
-  color: var(--text-500);
+  border: 1px solid #cbd5e1;
+  background: #edf0f4;
+  color: #33445f;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .ch-busca-campo:focus-within {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+  border-color: #33445f;
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 .ch-busca-campo input {
@@ -96,14 +100,14 @@
   height: 100%;
   border: none;
   background: transparent;
-  color: var(--text-100);
+  color: #0f172a;
   font-family: inherit;
   font-size: 13px;
   outline: none;
 }
 
 .ch-busca-campo input::placeholder {
-  color: var(--text-600);
+  color: #64748b;
 }
 
 /* Dropdowns de filtro (período e ano) */
@@ -116,10 +120,11 @@
   padding: 0 10px 0 12px;
   min-width: 185px;
   border-radius: 8px;
-  border: 0.5px solid var(--line-strong);
-  background: var(--bg-800);
-  color: var(--text-500);
+  border: 1px solid #cbd5e1;
+  background: #edf0f4;
+  color: #33445f;
   margin: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .ch-select-campo.ch-select-ano {
@@ -127,8 +132,9 @@
 }
 
 .ch-select-campo:focus-within {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+  border-color: #33445f;
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 .ch-select-campo select {
@@ -137,7 +143,7 @@
   height: 100%;
   border: none;
   background: transparent;
-  color: var(--text-100);
+  color: #0f172a;
   font-family: inherit;
   font-size: 13px;
   outline: none;
@@ -145,8 +151,8 @@
 }
 
 .ch-select-campo select option {
-  background: var(--bg-700, #132c4e);
-  color: var(--text-100);
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .ch-busca-form .btn-primary,
@@ -163,7 +169,7 @@
   margin: 0;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   border-radius: 8px;
   cursor: pointer;
@@ -175,39 +181,43 @@
   min-width: 150px;
 }
 
-/* Grade: 4 cards por linha (2 linhas por página = 8 cards) */
+/* Grade: 4 cartões por linha (2 linhas por página = 8 cartões) */
 .alunos-grid.ch-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+  align-items: stretch;
 }
 
-/* Topo do card (barra azul #33445f igual ao padrão PRISMA) */
+/* Topo do cartão (barra azul #33445f com respiro lateral) */
 .ch-card-topo {
   width: calc(100% + 28px);
   margin: 0 -14px 10px;
-  padding: 9px 14px;
+  padding: 9px 18px;
+  box-sizing: border-box;
   background: #33445f;
   border-bottom: 1px solid #222d32;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
 }
 
 .ch-id-badge {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.88);
   letter-spacing: 0.02em;
   white-space: nowrap;
+  padding-left: 2px;
 }
 
 .ch-tag {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 2px 9px;
+  padding: 2px 10px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 500;
@@ -217,7 +227,7 @@
   white-space: nowrap;
 }
 
-/* Corpo do card: Disciplina em negrito centralizado; período, série, ano e horas em linhas separadas */
+/* Corpo do cartão: Disciplina em negrito centralizado; período, série, ano e horas em linhas separadas */
 .ch-corpo {
   display: flex;
   flex-direction: column;
@@ -231,20 +241,20 @@
 .ch-disciplina {
   margin: 0;
   font-size: 13.5px;
-  color: #33445f;
+  color: #132c4e;
   line-height: 1.4;
   word-break: break-word;
 }
 
 .ch-disciplina strong {
-  color: #33445f;
+  color: #132c4e;
   font-weight: 700;
 }
 
 .ch-detalhes {
   margin: 0;
   font-size: 12px;
-  color: #4b5563;
+  color: #475569;
   line-height: 1.4;
   word-break: break-word;
 }
@@ -252,8 +262,40 @@
 .ch-ajuda {
   display: block;
   font-size: 11.5px;
-  color: var(--text-500);
+  color: #64748b;
   margin-top: 2px;
+}
+
+/* Centralização e respiro inferior dos ícones na base do cartão */
+.ch-grid .aluno-acoes,
+.ch-grid .aluno-acoes-base {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+  padding: 12px 0 12px;
+}
+
+.ch-grid .aluno-acoes a,
+.ch-grid .aluno-acoes button,
+.ch-grid .aluno-acoes-base a,
+.ch-grid .aluno-acoes-base button,
+.ch-grid .btn-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.ch-grid .aluno-acoes i,
+.ch-grid .aluno-acoes-base i,
+.ch-grid .btn-acao i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
 /* Linha dupla de campos no modal (Ano / Horas) */
@@ -390,7 +432,7 @@
   to   { transform: scaleX(0); }
 }
 
-/* Responsivo: 3, 2 e 1 cards por linha em telas menores */
+/* Responsivo: 3, 2 e 1 cartões por linha em telas menores */
 @media (max-width: 1280px) {
   .alunos-grid.ch-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

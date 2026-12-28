@@ -206,13 +206,14 @@
 .conc-card-topo {
   width: calc(100% + 28px);
   margin: 0 -14px 10px;
-  padding: 9px 14px;
+  padding: 10px 18px;
+  box-sizing: border-box;
   background: #33445f;
   border-bottom: 1px solid #222d32;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
 }
 
 .conc-id-badge {
@@ -221,13 +222,14 @@
   color: rgba(255, 255, 255, 0.88);
   letter-spacing: 0.02em;
   white-space: nowrap;
+  padding-left: 2px;
 }
 
 .conc-tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 9px;
+  padding: 2px 10px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
@@ -280,6 +282,18 @@
   background: rgba(212, 169, 79, 0.1);
   border-left: 2px solid var(--gold, #d4a94f);
   max-width: 100%;
+}
+
+/* Centralização e respiro inferior dos botões de alterar e excluir na base do card */
+.conc-card .aluno-acoes,
+.conc-card .aluno-acoes-base {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+  padding: 12px 0 8px;
 }
 
 .conc-ajuda {

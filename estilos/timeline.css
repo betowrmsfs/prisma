@@ -2,7 +2,9 @@
     --prisma-navy: #33445f;
     --prisma-navy-dark: #222d32;
     --prisma-navy-deep: #0d213c;
-    --prisma-surface: #edf0f4;
+    --prisma-surface: #ffffff;
+    --prisma-field-bg: #edf0f4;
+    --prisma-field-ro: #e2e8f0;
     --prisma-border: #dce3ec;
     --prisma-text: #1e293b;
     --prisma-muted: #64748b;
@@ -45,26 +47,44 @@ body.modal-aberto {
 #prisma-timeline-modulo .jur-wrap {
     position: relative;
     z-index: 1;
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 18px clamp(16px, 3vw, 32px) 28px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 12px clamp(14px, 2.5vw, 28px) 28px;
 }
 
 #prisma-timeline-modulo .jur-path-bar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-    padding: 9px 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 52px;
+    margin-bottom: 28px;
+    padding: 14px 18px;
     border-radius: 10px;
     background: rgba(19, 44, 78, 0.78);
     border: 1px solid rgba(255, 255, 255, 0.14);
     color: #e2e8f0;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
+    line-height: 1.3;
+}
+
+#prisma-timeline-modulo .jur-path-bar::before {
+    content: "\f277";
+    font-family: FontAwesome;
+    font-style: normal;
+    font-weight: normal;
+    color: var(--prisma-gold);
+    font-size: 15px;
+    line-height: 1;
+    flex-shrink: 0;
 }
 
 #prisma-timeline-modulo .jur-path-bar a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     color: var(--prisma-gold);
     text-decoration: none;
     font-weight: 700;
@@ -74,8 +94,20 @@ body.modal-aberto {
     text-decoration: underline;
 }
 
+#prisma-timeline-modulo .jur-path-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+#prisma-timeline-modulo .jur-path-item i {
+    color: var(--prisma-gold);
+    font-size: 12px;
+}
+
 #prisma-timeline-modulo .jur-path-sep {
     color: #94a3b8;
+    margin: 0 2px;
 }
 
 #prisma-timeline-modulo .jur-card {
@@ -83,7 +115,7 @@ body.modal-aberto {
     border: 1px solid var(--prisma-border);
     border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 12px 28px rgba(10, 20, 45, 0.28);
+    box-shadow: 0 12px 28px rgba(10, 20, 45, 0.25);
     width: 100%;
 }
 
@@ -93,6 +125,7 @@ body.modal-aberto {
     padding: 12px 16px;
     font-size: 13.5px;
     font-weight: 700;
+    border-radius: 12px 12px 0 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -155,9 +188,7 @@ body.modal-aberto {
 }
 
 @media (max-width: 900px) {
-    #prisma-timeline-modulo .filtros-grid {
-        grid-template-columns: 1fr;
-    }
+    #prisma-timeline-modulo .filtros-grid,
     #prisma-timeline-modulo .filtros-linha-busca {
         grid-template-columns: 1fr;
     }
@@ -179,13 +210,14 @@ body.modal-aberto {
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     overflow: hidden;
-    background: #ffffff;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    background: var(--prisma-field-bg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 #prisma-timeline-modulo .field:focus-within {
     border-color: var(--prisma-blue-accent);
     box-shadow: 0 0 0 3px rgba(90, 124, 169, 0.2);
+    background: #f8fafc;
 }
 
 #prisma-timeline-modulo .field .ico {
@@ -210,8 +242,13 @@ body.modal-aberto {
     font: inherit;
     font-size: 13px;
     color: var(--prisma-text);
-    background: transparent;
+    background-color: var(--prisma-field-bg);
     text-transform: uppercase;
+}
+
+#prisma-timeline-modulo .field select option {
+    background-color: var(--prisma-field-bg);
+    color: var(--prisma-text);
 }
 
 #prisma-timeline-modulo .filtros-acoes {
@@ -227,7 +264,7 @@ body.modal-aberto {
     padding: 3px;
     gap: 3px;
     border-radius: 9px;
-    background: #ffffff;
+    background: var(--prisma-field-bg);
     border: 1px solid #cbd5e1;
     flex-wrap: wrap;
 }
@@ -293,10 +330,10 @@ body.modal-aberto {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 6px;
     height: 34px;
     margin: 0;
-    padding: 0 13px;
+    padding: 0 12px;
     border-radius: 8px;
     font-size: 12px;
     font-weight: 700;
@@ -308,9 +345,10 @@ body.modal-aberto {
 }
 
 #prisma-timeline-modulo .btn-prisma.sm {
-    height: 30px;
-    padding: 0 11px;
-    font-size: 11.5px;
+    height: 28px;
+    padding: 0 9px;
+    font-size: 11px;
+    gap: 5px;
 }
 
 #prisma-timeline-modulo .btn-prisma-primary {
@@ -409,9 +447,9 @@ body.modal-aberto {
     align-items: center;
     gap: 4px;
     margin: 0;
-    padding: 3px 8px;
+    padding: 2px 7px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 800;
     background: #f1f5f9;
     color: #64748b;
@@ -419,7 +457,7 @@ body.modal-aberto {
 }
 
 #prisma-timeline-modulo .reg-mini i {
-    font-size: 10px;
+    font-size: 9.5px;
 }
 
 #prisma-timeline-modulo .reg-mini.tem {
@@ -431,15 +469,16 @@ body.modal-aberto {
 #prisma-timeline-modulo .badge-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     padding: 3px 9px;
     border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 10.5px;
+    font-weight: 800;
     letter-spacing: 0.02em;
     text-transform: uppercase;
     white-space: nowrap;
     border: 1px solid transparent;
+    line-height: 1.25;
 }
 
 #prisma-timeline-modulo .st-abertura { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
@@ -502,19 +541,19 @@ body.modal-aberto {
     flex-direction: column;
     color: #1e293b;
     box-shadow: 0 8px 20px rgba(13, 33, 60, 0.14);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
+/* Sem transform no hover: evita quebra de tooltip position: fixed */
 #prisma-timeline-modulo .jur-ocorrencia-card:hover {
-    transform: translateY(-3px);
-    border-color: #25436b;
+    border-color: #5a7ca9;
     box-shadow: 0 14px 28px rgba(13, 33, 60, 0.22);
 }
 
 #prisma-timeline-modulo .jur-oc-card-header {
     background: linear-gradient(135deg, #25436b 0%, #1a3861 100%);
     border-bottom: 1px solid #1e3a5f;
-    padding: 11px 14px;
+    padding: 10px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -538,10 +577,10 @@ body.modal-aberto {
 
 #prisma-timeline-modulo .jur-oc-card-body {
     background: #fcfcfd;
-    padding: 15px;
+    padding: 13px 14px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     flex: 1;
     color: #1e293b;
 }
@@ -549,14 +588,14 @@ body.modal-aberto {
 #prisma-timeline-modulo .jur-oc-topo-foto {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding-bottom: 12px;
+    gap: 13px;
+    padding-bottom: 10px;
     border-bottom: 1px solid #e2e8f0;
 }
 
 #prisma-timeline-modulo .jur-foto-moldura {
-    width: 96px;
-    height: 130px;
+    width: 82px;
+    height: 112px;
     border-radius: 12px;
     padding: 2px;
     background: linear-gradient(135deg, #d4a94f 0%, #25436b 65%, #132c4e 100%);
@@ -579,11 +618,11 @@ body.modal-aberto {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
 }
 
 #prisma-timeline-modulo .jur-oc-rotulo-mini {
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -591,34 +630,39 @@ body.modal-aberto {
 }
 
 #prisma-timeline-modulo .jur-oc-codigo-destaque {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 800;
     color: #0f172a;
     font-variant-numeric: tabular-nums;
 }
 
 #prisma-timeline-modulo .jur-oc-nome-destaque {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     color: #1e293b;
-    line-height: 1.3;
+    line-height: 1.28;
     word-break: break-word;
 }
 
-#prisma-timeline-modulo .jur-oc-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+#prisma-timeline-modulo .jur-oc-acoes-linha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
 
-#prisma-timeline-modulo .jur-cards-grid .badge-pill {
+#prisma-timeline-modulo .jur-oc-badges {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    border: 1px solid transparent;
-    line-height: 1.25;
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+#prisma-timeline-modulo .jur-cards-grid .badge-pill {
+    padding: 3px 8px;
+    font-size: 10.5px;
     flex-shrink: 0;
 }
 
@@ -636,15 +680,27 @@ body.modal-aberto {
     border-color: #ebd085;
 }
 
+#prisma-timeline-modulo .pq-acoes {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+#prisma-timeline-modulo .pq-acoes .btn-prisma {
+    white-space: nowrap;
+}
+
 #prisma-timeline-modulo .jur-oc-datas {
     margin-top: auto;
     background: #f1f5f9;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
-    padding: 9px 11px;
+    padding: 8px 11px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
     font-size: 11.5px;
 }
 
@@ -666,9 +722,12 @@ body.modal-aberto {
     white-space: nowrap;
 }
 
-#prisma-timeline-modulo .jur-oc-regs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-#prisma-timeline-modulo .pq-acoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-#prisma-timeline-modulo .pq-acoes .btn-prisma { white-space: nowrap; }
+#prisma-timeline-modulo .jur-oc-regs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: flex-start;
+}
 
 #prisma-timeline-modulo .oco-empty-state {
     padding: 36px 18px;
@@ -1349,6 +1408,13 @@ body.modal-aberto {
     }
     #prisma-timeline-modulo .tl-resumo-contagem {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #prisma-timeline-modulo .jur-oc-acoes-linha {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    #prisma-timeline-modulo .pq-acoes {
+        margin-left: 0;
     }
 }
 

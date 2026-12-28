@@ -45,6 +45,8 @@
   align-items: stretch;
   gap: 14px;
   margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #33445f;
 }
 
 .min-toolbar-titulo {
@@ -93,10 +95,11 @@
   min-width: 0;
   flex: 1 1 0;
   border-radius: 8px;
-  border: 0.5px solid var(--line-strong);
-  background: var(--bg-800);
-  color: var(--text-500);
+  border: 1px solid #cbd5e1;
+  background: #edf0f4;
+  color: #33445f;
   margin: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .min-select-campo i {
@@ -118,8 +121,9 @@
 }
 
 .min-select-campo:focus-within {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+  border-color: #33445f;
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 .min-select-campo.is-disabled {
@@ -134,7 +138,7 @@
   height: 100%;
   border: none;
   background: transparent;
-  color: var(--text-100);
+  color: #0f172a;
   font-family: inherit;
   font-size: 12.5px;
   text-overflow: ellipsis;
@@ -147,8 +151,8 @@
 }
 
 .min-select-campo select option {
-  background: var(--bg-700, #132c4e);
-  color: var(--text-100);
+  background: #ffffff;
+  color: #0f172a;
 }
 
 /* Linha de Seleção da Sala Específica ocupando a linha toda */
@@ -161,8 +165,8 @@
   padding: 10px 14px;
   margin-bottom: 16px;
   border-radius: 10px;
-  background: var(--bg-800);
-  border: 0.5px solid var(--line-strong);
+  background: #edf0f4;
+  border: 1px solid #cbd5e1;
 }
 
 .min-sala-label {
@@ -171,13 +175,13 @@
   gap: 6px;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--text-200);
+  color: #132c4e;
   white-space: nowrap;
   flex: 0 0 auto;
 }
 
 .min-sala-label i {
-  color: var(--gold, #d4a94f);
+  color: #33445f;
   font-size: 16px;
 }
 
@@ -201,7 +205,7 @@
   margin: 0;
   font-family: inherit;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   border-radius: 8px;
   cursor: pointer;
@@ -225,6 +229,7 @@
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 16px;
   margin-bottom: 16px;
+  align-items: stretch;
 }
 
 .min-painel-box {
@@ -234,16 +239,17 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  box-shadow: 0 4px 12px rgba(19, 44, 78, 0.05);
 }
 
 .min-painel-topo {
-  padding: 10px 14px;
+  padding: 10px 18px;
   background: #33445f;
   border-bottom: 1px solid #222d32;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   color: #ffffff;
 }
 
@@ -260,8 +266,9 @@
 .min-painel-badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 2px 9px;
+  padding: 2px 10px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 500;
@@ -272,12 +279,12 @@
 }
 
 .min-painel-corpo {
-  padding: 14px;
+  padding: 14px 16px 18px;
   min-height: 320px;
   max-height: 410px;
   overflow-y: auto;
   background: #ffffff;
-  color: #1e293b;
+  color: #132c4e;
 }
 
 .min-estado-vazio {
@@ -375,7 +382,7 @@
   flex-wrap: wrap;
   gap: 6px;
   flex: 1;
-  color: #1e293b;
+  color: #132c4e;
 }
 
 .min-aula-pill {
@@ -425,7 +432,7 @@
 
 .min-item-conteudo-texto {
   flex: 1;
-  color: #1e293b;
+  color: #132c4e;
   line-height: 1.45;
   word-break: break-word;
 }
@@ -438,7 +445,7 @@
   font-size: 13px;
   border-radius: 6px;
   border: 1px solid #cbd5e1;
-  background: #f8fafc;
+  background: #edf0f4;
   color: #0f172a;
   padding: 0 6px;
 }
@@ -446,8 +453,8 @@
 .min-input-qtd:focus {
   outline: none;
   border-color: #33445f;
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.15);
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 /* Rodapé de ação para salvar atribuição */
@@ -457,8 +464,8 @@
   justify-content: flex-end;
   padding: 12px 16px;
   border-radius: 10px;
-  background: var(--bg-800);
-  border: 0.5px solid var(--line-strong);
+  background: #edf0f4;
+  border: 1px solid #cbd5e1;
 }
 
 #btnSalvarAtribuicao {
@@ -480,7 +487,7 @@
   padding: 12px 14px;
   margin-bottom: 12px;
   font-size: 12.5px;
-  color: #1e293b;
+  color: #132c4e;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 14px;
@@ -510,7 +517,7 @@
   flex-wrap: wrap;
   gap: 8px;
   font-size: 13px;
-  color: #1e293b;
+  color: #132c4e;
 }
 
 .min-horas-badge {
@@ -558,15 +565,15 @@
 
 .min-lancado-texto {
   flex: 1;
-  color: #1e293b;
+  color: #132c4e;
   line-height: 1.45;
   word-break: break-word;
 }
 
 .min-btn-excluir-item {
-  background: transparent;
-  border: 1px solid transparent;
-  color: #64748b;
+  background: #edf0f4;
+  border: 1px solid #cbd5e1;
+  color: #475569;
   border-radius: 6px;
   width: 30px;
   height: 30px;
@@ -581,7 +588,7 @@
 .min-btn-excluir-item:hover {
   background: #fee2e2;
   color: #b91c1c;
-  border-color: #fecaca;
+  border-color: #f87171;
 }
 
 /* Atualização silenciosa sem piscar */

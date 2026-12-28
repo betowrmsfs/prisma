@@ -43,7 +43,7 @@
   font-weight: 600;
 }
 
-/* Container e cards no padrão azul + dourado PRISMA */
+/* Container e cards em fundo branco + paleta azul e dourado PRISMA */
 .imp-wrapper {
   display: flex;
   flex-direction: column;
@@ -52,12 +52,13 @@
 }
 
 .imp-card {
-  background: var(--bg-700, #132c4e);
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.14));
-  border-top: 2px solid var(--gold, #d4a94f);
+  background: #ffffff;
+  color: #132c4e;
+  border: 1px solid #cbd5e1;
+  border-top: 3px solid #132c4e;
   border-radius: 14px;
   padding: 20px 22px;
-  box-shadow: 0 12px 28px rgba(10, 22, 42, 0.28);
+  box-shadow: 0 8px 24px rgba(19, 44, 78, 0.08);
 }
 
 .imp-header {
@@ -82,9 +83,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(212, 169, 79, 0.16);
-  border: 1px solid rgba(212, 169, 79, 0.45);
-  color: var(--gold, #d4a94f);
+  background: #edf0f4;
+  border: 1px solid #33445f;
+  color: #132c4e;
   font-size: 18px;
 }
 
@@ -92,21 +93,21 @@
   margin: 0;
   font-size: 17px;
   font-weight: 700;
-  color: var(--text-100, #f1f5f9);
+  color: #132c4e;
   line-height: 1.3;
 }
 
 .imp-subtitulo {
   margin: 4px 0 0;
   font-size: 13px;
-  color: var(--text-400, #94a3b8);
+  color: #475569;
   line-height: 1.45;
 }
 
 .imp-subtitulo strong,
 .imp-subtitulo b {
-  color: #f6d78b;
-  font-weight: 600;
+  color: #132c4e;
+  font-weight: 700;
 }
 
 /* Pill indicativo do destino ativo (gabaritos / respostas) + botão trocar */
@@ -126,18 +127,22 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  background: rgba(13, 32, 58, 0.85);
-  color: #f6d78b;
-  border: 1px solid rgba(212, 169, 79, 0.5);
+  background: #edf0f4;
+  color: #132c4e;
+  border: 1px solid #33445f;
+}
+
+.imp-destino-pill i {
+  color: #b4831e;
 }
 
 .imp-btn-tipo {
   height: 36px;
   padding: 0 15px;
   border-radius: 8px;
-  border: 1px solid rgba(212, 169, 79, 0.65);
-  background: linear-gradient(135deg, var(--gold, #d4a94f), #e5be69);
-  color: #0d203a;
+  border: 1px solid #132c4e;
+  background: #132c4e;
+  color: #ffffff;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -145,11 +150,11 @@
   align-items: center;
   gap: 7px;
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.15s ease;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .imp-btn-tipo:hover {
-  filter: brightness(1.05);
+  background: #33445f;
   transform: translateY(-1px);
 }
 
@@ -177,10 +182,14 @@
   align-items: center;
   gap: 6px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--gold, #d4a94f);
+  color: #132c4e;
+}
+
+.imp-label i {
+  color: #33445f;
 }
 
 .imp-select,
@@ -188,12 +197,12 @@
   width: 100%;
   box-sizing: border-box;
   border-radius: 9px;
-  border: 0.5px solid var(--line-strong, rgba(255, 255, 255, 0.16));
-  background: var(--bg-800, #0d203a);
-  color: var(--text-100, #f1f5f9);
+  border: 1px solid #cbd5e1;
+  background: #edf0f4;
+  color: #0f172a;
   font-family: inherit;
   font-size: 13px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .imp-select {
@@ -204,23 +213,26 @@
 }
 
 .imp-select:focus {
-  border-color: var(--gold, #d4a94f);
-  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.2);
+  border-color: #33445f;
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 .imp-select:disabled {
-  opacity: 0.58;
+  background: #e2e8f0;
+  color: #64748b;
+  opacity: 0.72;
   cursor: not-allowed;
 }
 
 .imp-select option {
-  background: var(--bg-700, #132c4e);
-  color: var(--text-100, #f1f5f9);
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .imp-ajuda {
   font-size: 11.5px;
-  color: var(--text-500, #94a3b8);
+  color: #475569;
   line-height: 1.35;
 }
 
@@ -232,13 +244,14 @@
 }
 
 .imp-file-box:focus-within {
-  border-color: var(--gold, #d4a94f);
-  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.2);
+  border-color: #33445f;
+  background: #f4f6f9;
+  box-shadow: 0 0 0 3px rgba(51, 68, 95, 0.16);
 }
 
 .imp-file-input {
   width: 100%;
-  color: var(--text-200, #e2e8f0);
+  color: #0f172a;
   font-family: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -248,9 +261,9 @@
   margin-right: 12px;
   padding: 7px 14px;
   border-radius: 7px;
-  border: 1px solid rgba(212, 169, 79, 0.45);
-  background: #33445f;
-  color: #f1f5f9;
+  border: 1px solid #132c4e;
+  background: #132c4e;
+  color: #ffffff;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -259,8 +272,8 @@
 }
 
 .imp-file-input::file-selector-button:hover {
-  background: var(--gold, #d4a94f);
-  color: #0d203a;
+  background: #33445f;
+  color: #f6d78b;
 }
 
 /* Botão principal de importar */
@@ -275,9 +288,9 @@
   height: 42px;
   padding: 0 22px;
   border-radius: 9px;
-  border: 1px solid rgba(212, 169, 79, 0.7);
-  background: linear-gradient(135deg, var(--gold, #d4a94f), #e5be69);
-  color: #0d203a;
+  border: 1px solid #132c4e;
+  background: linear-gradient(135deg, #132c4e 0%, #33445f 100%);
+  color: #ffffff;
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -287,12 +300,16 @@
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(212, 169, 79, 0.24);
+  box-shadow: 0 6px 16px rgba(19, 44, 78, 0.2);
   transition: filter 0.15s ease, transform 0.15s ease;
 }
 
+.imp-btn-submit i {
+  color: #d4a94f;
+}
+
 .imp-btn-submit:hover:not(:disabled) {
-  filter: brightness(1.05);
+  filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
@@ -301,7 +318,7 @@
   cursor: not-allowed;
 }
 
-/* Modal / SweetAlert2 estilizado em azul e dourado PRISMA */
+/* Modal / SweetAlert2 estilizado em azul e dourado PRISMA (mantido sem alterações) */
 .swal2-backdrop-show.prisma-swal-backdrop {
   backdrop-filter: blur(8px);
   background: rgba(8, 18, 36, 0.74) !important;

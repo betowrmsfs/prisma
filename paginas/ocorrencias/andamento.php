@@ -493,7 +493,7 @@ if ($ehPost) {
             }
 
             $ocorrenciaId = (int) $atual['ocorrencia'];
-            $colsAnd      = obterColunasTabela($pdo, $tab_andamentos = $TAB_ANDAMENTOS);
+            $colsAnd      = obterColunasTabela($pdo, $TAB_ANDAMENTOS);
             $agoraSql     = date('Y-m-d H:i:s');
 
             $sets   = ['comentario = :comentario', 'digitador = :digitador'];
@@ -539,13 +539,13 @@ if ($ehPost) {
             $nomeUsuarioLogado = $mapaNomes[$digitadorId] ?? mb_strtoupper($sessao['nome'], 'UTF-8');
 
             $responder(true, 'Comentário do andamento #' . $andamentoId . ' alterado com sucesso!', [
-                'id'                   => $andamentoId,
-                'ocorrencia_id'        => $ocorrenciaId,
-                'comentario'           => $comentario,
-                'digitador_id'         => $digitadorId,
-                'digitador'            => $nomeUsuarioLogado,
-                'alterado_por_id'      => $digitadorId,
-                'alterado_por'         => $nomeUsuarioLogado,
+                'id'                     => $andamentoId,
+                'ocorrencia_id'          => $ocorrenciaId,
+                'comentario'             => $comentario,
+                'digitador_id'           => $digitadorId,
+                'digitador'              => $nomeUsuarioLogado,
+                'alterado_por_id'        => $digitadorId,
+                'alterado_por'           => $nomeUsuarioLogado,
                 'ultima_modificacao_fmt' => formatarDataHoraBr($agoraSql),
             ]);
         } catch (Throwable $e) {
@@ -881,9 +881,9 @@ $dentroDoSistema       = defined('DENTRO_DO_SISTEMA');
         <nav class="jur-path-bar" aria-label="Caminho da tela">
             <a href="/prisma/blank.php?pagina=dashboard">Início</a>
             <span class="jur-path-sep">/</span>
-            <span>ocorrencias</span>
+            <span class="jur-path-item"><i class="fa fa-gavel"></i> ocorrencias</span>
             <span class="jur-path-sep">/</span>
-            <span>andamento</span>
+            <span class="jur-path-item"><i class="fa fa-history"></i> andamento</span>
         </nav>
 
         <div class="jur-card">

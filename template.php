@@ -522,11 +522,17 @@ if ($avisosHtml === '') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="carregando">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($tituloPagina) ?> | PRISMA</title>
+
+  <!-- [CORREÇÃO] Oculta a página até o CSS carregar, evitando o flash de tela sem estilo -->
+  <style>
+    html.carregando body { opacity: 0; }
+    body { transition: opacity 0.15s ease; }
+  </style>
 
   <link rel="stylesheet" href="bower_components/bootstrap/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="bower_components/font-awesome/css/font-awesome.min.css">
@@ -588,6 +594,26 @@ summary.menu-parent::marker { content: ''; }
 
 .avatar { overflow: hidden; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* [CORREÇÃO] Dimensões fixas do avatar da barra lateral, para que ele não fique grande
+   caso o dash.css não tenha carregado */
+.user-box .avatar {
+  display: block;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.user-box .avatar img {
+  width: 40px;
+  height: 40px;
+  max-width: 40px;
+  max-height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
 
 .user-chip { display: flex; align-items: center; gap: 8px; }
 .user-chip img {
@@ -963,6 +989,17 @@ body.aviso-aberto { overflow: hidden; }
 <script>
 (function () {
   'use strict';
+
+  // [CORREÇÃO] Revela a página só após o carregamento completo (ou após 4s, como limite)
+  function mostrarPagina() {
+    document.documentElement.classList.remove('carregando');
+  }
+  if (document.readyState === 'complete') {
+    mostrarPagina();
+  } else {
+    window.addEventListener('load', mostrarPagina);
+  }
+  setTimeout(mostrarPagina, 4000);
 
   var menu   = document.getElementById('menu');
   var filtro = document.getElementById('menuFilter');

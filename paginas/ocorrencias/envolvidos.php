@@ -737,11 +737,11 @@ $configJson = json_encode([
 
     <div class="jur-wrap" id="jurEnvolvidosRoot">
         <nav class="jur-path-bar" aria-label="Caminho da tela">
-            <a href="/prisma/blank.php?pagina=dashboard">Início</a>
+            <a href="/prisma/blank.php?pagina=dashboard" data-spa-nav="1">Início</a>
             <span class="jur-path-sep">/</span>
-            <span>ocorrencias</span>
+            <span class="jur-path-item"><i class="fa fa-gavel"></i> ocorrencias</span>
             <span class="jur-path-sep">/</span>
-            <span>envolvidos</span>
+            <span class="jur-path-item"><i class="fa fa-users"></i> envolvidos</span>
         </nav>
 
         <div class="jur-card">
