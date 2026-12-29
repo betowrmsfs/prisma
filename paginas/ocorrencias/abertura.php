@@ -132,7 +132,7 @@ if (!$sessao['autenticado']) {
 }
 
 $nomeUsuario   = primeiroEUltimoNomeJur($sessao['nome']);
-$STATUS_PADRAO = 'ABERTURA / INVESTIGAÇÃO';
+$STATUS_PADRAO = 'ABERTURA';
 
 function buscarCelulaAlunoJur(?PDO $pdo, int $idAluno): ?array
 {
@@ -560,7 +560,10 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                                 <div class="field ro">
                                     <span class="ico"><i class="fa fa-clock-o"></i></span>
                                     <select id="status" disabled>
-                                        <option selected><?= e($STATUS_PADRAO) ?></option>
+                                        <option value="ABERTURA" selected>ABERTURA</option>
+                                        <option value="EM ANDAMENTO">EM ANDAMENTO</option>
+                                        <option value="AGUARDANDO PARECER JURÍDICO">AGUARDANDO PARECER JURÍDICO</option>
+                                        <option value="ENCERRADA">ENCERRADA</option>
                                     </select>
                                 </div>
                             </div>

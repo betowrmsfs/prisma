@@ -121,9 +121,9 @@ $PARENTESCOS = [
 ];
 
 $STATUS_PERMITIDOS = [
-    'ABERTURA / INVESTIGAÇÃO',
-    'ACOMPANHAMENTO DA SITUAÇÃO',
+    'ABERTURA',
     'EM ANDAMENTO',
+    'AGUARDANDO PARECER JURÍDICO',
     'ENCERRADA',
 ];
 
@@ -817,13 +817,13 @@ $configJson = json_encode([
                                     <?php
                                         $stUpper = mb_strtoupper($reg['status'], 'UTF-8');
                                         $clsSt = 'st-outro';
-                                        if ($stUpper === 'ABERTURA / INVESTIGAÇÃO') {
+                                        if ($stUpper === 'ABERTURA') {
                                             $clsSt = 'st-abertura';
                                         } elseif ($stUpper === 'EM ANDAMENTO') {
                                             $clsSt = 'st-andamento';
                                         } elseif ($stUpper === 'ENCERRADA') {
                                             $clsSt = 'st-encerrada';
-                                        } elseif ($stUpper === 'ACOMPANHAMENTO DA SITUAÇÃO') {
+                                        } elseif ($stUpper === 'AGUARDANDO PARECER JURÍDICO') {
                                             $clsSt = 'st-acompanhamento';
                                         }
 

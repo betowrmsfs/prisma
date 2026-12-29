@@ -64,9 +64,10 @@
 
         function classeStatus(status) {
             var s = String(status || '').trim().toUpperCase();
-            if (s === 'ABERTURA / INVESTIGAÇÃO') return 'st-abertura';
-            if (s === 'ACOMPANHAMENTO DA SITUAÇÃO') return 'st-andamento';
+            if (s === 'ABERTURA' || s === 'ABERTURA / INVESTIGAÇÃO') return 'st-abertura';
+            if (s === 'EM ANDAMENTO') return 'st-andamento';
             if (s === 'ENCERRADA') return 'st-encerrada';
+            if (s === 'AGUARDANDO PARECER JURÍDICO' || s === 'AGUARDANDO DECISÃO JURÍDICA') return 'st-acompanhamento';
             return 'st-outro';
         }
 

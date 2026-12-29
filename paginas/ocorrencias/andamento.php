@@ -106,13 +106,18 @@ if (!$sessao['autenticado']) {
 }
 
 $TAB_ANDAMENTOS = 'juridico_andamentos';
-$STATUS_ATUAL   = 'ACOMPANHAMENTO DA SITUAÇÃO';
+$STATUS_ATUAL   = 'AGUARDANDO PARECER JURÍDICO';
 
 $STATUS_PERMITIDOS = [
-    'ABERTURA / INVESTIGAÇÃO',
-    'ACOMPANHAMENTO DA SITUAÇÃO',
+    'ABERTURA',
     'EM ANDAMENTO',
+    'AGUARDANDO PARECER JURÍDICO',
     'ENCERRADA',
+];
+
+$STATUS_ANDAMENTO_OPCOES = [
+    'EM ANDAMENTO',
+    'AGUARDANDO PARECER JURÍDICO',
 ];
 
 function formatarDataHoraBr(?string $valor): string
@@ -559,9 +564,13 @@ if ($ehPost) {
     /* Inserção de novo andamento */
     $ocorrenciaId = (int) ($_POST['ocorrencia'] ?? 0);
     $comentario   = mb_strtoupper(trim((string) ($_POST['comentario'] ?? '')), 'UTF-8');
+    $statusNovo   = mb_strtoupper(trim((string) ($_POST['status_atual'] ?? '')), 'UTF-8');
 
     if ($ocorrenciaId <= 0) {
         $responder(false, 'Selecione uma ocorrência na listagem.');
+    }
+    if ($statusNovo === '' || !in_array($statusNovo, $STATUS_ANDAMENTO_OPCOES, true)) {
+        $responder(false, 'Selecione EM ANDAMENTO ou AGUARDANDO PARECER JURÍDICO.');
     }
     if ($comentario === '') {
         $responder(false, 'Preencha o comentário do andamento.');
@@ -591,7 +600,7 @@ if ($ehPost) {
         $stmtIns->execute([
             ':ocorrencia'      => $ocorrenciaId,
             ':status_anterior' => $anteriorSql,
-            ':status_atual'    => $STATUS_ATUAL,
+            ':status_atual'    => $statusNovo,
             ':comentario'      => $comentario,
             ':digitador'       => $digitadorId,
             ':created_at'      => $agoraSql,
@@ -607,7 +616,7 @@ if ($ehPost) {
                   WHERE id = :id"
             );
             $stmtUpd->execute([
-                ':status_atual' => $STATUS_ATUAL,
+                ':status_atual' => $statusNovo,
                 ':modificado'   => $agoraSql,
                 ':id'           => $ocorrenciaId,
             ]);
@@ -615,7 +624,7 @@ if ($ehPost) {
             try {
                 $stmtUpd = $pdo->prepare("UPDATE juridico_ocorrencias SET status = :status_atual WHERE id = :id");
                 $stmtUpd->execute([
-                    ':status_atual' => $STATUS_ATUAL,
+                    ':status_atual' => $statusNovo,
                     ':id'           => $ocorrenciaId,
                 ]);
             } catch (Throwable $eUpd2) {
@@ -628,7 +637,7 @@ if ($ehPost) {
             'id'              => $novoId,
             'ocorrencia_id'   => $ocorrenciaId,
             'status_anterior' => $statusAnterior,
-            'status_atual'    => $STATUS_ATUAL,
+            'status_atual'    => $statusNovo,
             'digitador_id'    => $digitadorId,
             'created_at'      => $agoraSql,
             'created_at_fmt'  => formatarDataHoraBr($agoraSql),
@@ -870,7 +879,7 @@ $dentroDoSistema       = defined('DENTRO_DO_SISTEMA');
     <div
         class="jur-wrap"
         id="jurAndamentoRoot"
-        data-build="v6-timeline-edit-comentario"
+        data-build="v8-select-status-atual"
         data-endpoint="<?= e($endpointAndamento) ?>"
         data-status-atual="<?= e(mb_strtoupper($STATUS_ATUAL, 'UTF-8')) ?>"
         data-usuario-imp="<?= e($usuarioImpressao) ?>"
@@ -958,13 +967,13 @@ $dentroDoSistema       = defined('DENTRO_DO_SISTEMA');
                                 <?php
                                     $stUpper = mb_strtoupper($reg['status'], 'UTF-8');
                                     $clsSt = 'st-outro';
-                                    if ($stUpper === 'ABERTURA / INVESTIGAÇÃO') {
+                                    if ($stUpper === 'ABERTURA') {
                                         $clsSt = 'st-abertura';
                                     } elseif ($stUpper === 'EM ANDAMENTO') {
                                         $clsSt = 'st-andamento';
                                     } elseif ($stUpper === 'ENCERRADA') {
                                         $clsSt = 'st-encerrada';
-                                    } elseif ($stUpper === mb_strtoupper($STATUS_ATUAL, 'UTF-8')) {
+                                    } elseif ($stUpper === 'AGUARDANDO PARECER JURÍDICO') {
                                         $clsSt = 'st-acompanhamento';
                                     }
 
@@ -1151,16 +1160,20 @@ $dentroDoSistema       = defined('DENTRO_DO_SISTEMA');
                             <label class="lbl" for="status-anterior">Status anterior</label>
                             <div class="field ro">
                                 <span class="ico"><i class="fa fa-history"></i></span>
-                                <input type="text" id="status-anterior" name="status_anterior" readonly tabindex="-1">
+                                <input type="text" id="status-anterior" name="status_anterior" readonly disabled tabindex="-1">
                             </div>
                         </div>
 
                         <div>
                             <label class="lbl" for="status-atual">Status atual</label>
-                            <div class="field ro">
+                            <div class="field">
                                 <span class="ico"><i class="fa fa-flag-checkered"></i></span>
-                                <select id="status-atual" name="status_atual" disabled>
-                                    <option value="<?= e($STATUS_ATUAL) ?>" selected><?= e($STATUS_ATUAL) ?></option>
+                                <select id="status-atual" name="status_atual" required>
+                                    <?php foreach ($STATUS_ANDAMENTO_OPCOES as $stOp): ?>
+                                        <option value="<?= e($stOp) ?>" <?= $stOp === mb_strtoupper($STATUS_ATUAL, 'UTF-8') ? 'selected' : '' ?>>
+                                            <?= e($stOp) ?>
+                                        </option>
+                                    <?php endforeach; ?>
                                 </select>
                             </div>
                         </div>
@@ -1169,7 +1182,7 @@ $dentroDoSistema       = defined('DENTRO_DO_SISTEMA');
                             <label class="lbl" for="digitador-nome">Digitador</label>
                             <div class="field ro">
                                 <span class="ico"><i class="fa fa-user"></i></span>
-                                <input type="text" id="digitador-nome" value="<?= e($nomeDigitadorExibicao) ?>" readonly tabindex="-1">
+                                <input type="text" id="digitador-nome" value="<?= e($nomeDigitadorExibicao) ?>" readonly disabled tabindex="-1">
                             </div>
                         </div>
 
@@ -1177,7 +1190,7 @@ $dentroDoSistema       = defined('DENTRO_DO_SISTEMA');
                             <label class="lbl" for="data-digitacao">Data e hora da digitação</label>
                             <div class="field ro">
                                 <span class="ico"><i class="fa fa-clock-o"></i></span>
-                                <input type="text" id="data-digitacao" readonly tabindex="-1">
+                                <input type="text" id="data-digitacao" readonly disabled tabindex="-1">
                             </div>
                         </div>
 

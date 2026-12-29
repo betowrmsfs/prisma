@@ -793,7 +793,7 @@ $filtroAluno       = trim((string) ($_GET['aluno'] ?? ''));
 $filtroStatus      = trim((string) ($_GET['status'] ?? ''));
 $paginaAtual       = max(1, (int) ($_GET['pagina_num'] ?? $_GET['p'] ?? 1));
 $porPagina         = 2;
-$STATUS_PERMITIDOS = ['ABERTURA / INVESTIGAÇÃO', 'ACOMPANHAMENTO DA SITUAÇÃO', 'EM ANDAMENTO', 'ENCERRADA'];
+$STATUS_PERMITIDOS = ['ABERTURA', 'EM ANDAMENTO', 'AGUARDANDO PARECER JURÍDICO', 'ENCERRADA'];
 
 if ($filtroStatus !== '' && !in_array(mb_strtoupper($filtroStatus, 'UTF-8'), $STATUS_PERMITIDOS, true)) {
     $filtroStatus = '';
@@ -1002,13 +1002,13 @@ $configJs = [
                                 <?php
                                     $stUpper = mb_strtoupper($reg['status'], 'UTF-8');
                                     $clsSt = 'st-outro';
-                                    if ($stUpper === 'ABERTURA / INVESTIGAÇÃO') {
+                                    if ($stUpper === 'ABERTURA') {
                                         $clsSt = 'st-abertura';
                                     } elseif ($stUpper === 'EM ANDAMENTO') {
                                         $clsSt = 'st-andamento';
                                     } elseif ($stUpper === 'ENCERRADA') {
                                         $clsSt = 'st-encerrada';
-                                    } elseif ($stUpper === 'ACOMPANHAMENTO DA SITUAÇÃO') {
+                                    } elseif ($stUpper === 'AGUARDANDO PARECER JURÍDICO') {
                                         $clsSt = 'st-acompanhamento';
                                     }
 

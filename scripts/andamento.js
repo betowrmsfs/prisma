@@ -1,8 +1,3 @@
-/**
- * PRISMA - Lógica de Andamento de Ocorrências Jurídicas
- * Local: /prisma/scripts/andamento.js
- * Compatível com carregamento direto e carregamento dinâmico via blank.php
- */
 (function () {
     'use strict';
 
@@ -20,6 +15,11 @@
             confirmButton: 'swal-jur-btn'
         }
     };
+
+    var STATUS_ATUAL_OPCOES = [
+        'EM ANDAMENTO',
+        'AGUARDANDO PARECER JURÍDICO'
+    ];
 
     function popupJuridico(opcoes) {
         if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
@@ -61,7 +61,7 @@
             root.dataset.jurInicializado = '1';
 
             var ENDPOINT_ANDAMENTO = root.dataset.endpoint || '/prisma/paginas/ocorrencias/andamento.php';
-            var STATUS_ATUAL_FIXO  = String(root.dataset.statusAtual || 'ACOMPANHAMENTO DA SITUAÇÃO').toUpperCase();
+            var STATUS_ATUAL_FIXO  = String(root.dataset.statusAtual || 'AGUARDANDO PARECER JURÍDICO').toUpperCase();
             var USUARIO_IMP        = root.dataset.usuarioImp || 'USUÁRIO JURÍDICO';
             var USUARIO_ID         = parseInt(root.dataset.usuarioId || '0', 10) || 0;
             var porPagina          = Math.max(1, parseInt(root.dataset.porPagina || '2', 10) || 2);
@@ -96,7 +96,7 @@
             var formAndamento    = modalBackdrop ? modalBackdrop.querySelector('#form-andamento') : document.getElementById('form-andamento');
             var campoOcorId      = modalBackdrop ? modalBackdrop.querySelector('#ocorrencia-id') : document.getElementById('ocorrencia-id');
             var campoStAnt       = modalBackdrop ? modalBackdrop.querySelector('#status-anterior') : document.getElementById('status-anterior');
-            var campoStAtu       = modalBackdrop ? modalBackdrop.querySelector('#status-atual') : document.getElementById('status-atual');
+            var selectStAtu      = modalBackdrop ? modalBackdrop.querySelector('#status-atual') : document.getElementById('status-atual');
             var campoDtDig       = modalBackdrop ? modalBackdrop.querySelector('#data-digitacao') : document.getElementById('data-digitacao');
             var campoComent      = modalBackdrop ? modalBackdrop.querySelector('#comentario') : document.getElementById('comentario');
             var btnSalvar        = modalBackdrop ? modalBackdrop.querySelector('#btn-salvar-andamento') : document.getElementById('btn-salvar-andamento');
@@ -124,21 +124,32 @@
             var andamentosAtuais = [];
             var statusVigenteImp = '';
 
-           function escaparHtml(valor) {
-    return String(valor == null ? '' : valor)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+            function escaparHtml(valor) {
+                return String(valor == null ? '' : valor)
+                    .replace(/&/g, '\u0026amp;')
+                    .replace(/</g, '\u0026lt;')
+                    .replace(/>/g, '\u0026gt;')
+                    .replace(/"/g, '\u0026quot;')
+                    .replace(/'/g, '\u0026#39;');
+            }
+
+            function definirStatusAtualDropdown(valor) {
+                if (!selectStAtu) return;
+                var alvo = String(valor || '').trim().toUpperCase();
+                if (STATUS_ATUAL_OPCOES.indexOf(alvo) === -1) {
+                    alvo = STATUS_ATUAL_OPCOES.indexOf(STATUS_ATUAL_FIXO) !== -1
+                        ? STATUS_ATUAL_FIXO
+                        : 'EM ANDAMENTO';
+                }
+                selectStAtu.value = alvo;
+            }
 
             function classeStatus(status) {
                 var s = String(status || '').trim().toUpperCase();
-                if (s === 'ABERTURA / INVESTIGAÇÃO') return 'st-abertura';
+                if (s === 'ABERTURA' || s === 'ABERTURA / INVESTIGAÇÃO') return 'st-abertura';
                 if (s === 'EM ANDAMENTO') return 'st-andamento';
                 if (s === 'ENCERRADA') return 'st-encerrada';
-                if (s === STATUS_ATUAL_FIXO) return 'st-acompanhamento';
+                if (s === 'AGUARDANDO PARECER JURÍDICO' || s === 'ACOMPANHAMENTO DA SITUAÇÃO') return 'st-acompanhamento';
                 return 'st-outro';
             }
 
@@ -214,7 +225,7 @@
                 if (formAndamento) formAndamento.reset();
                 if (campoOcorId) campoOcorId.value = d.id || '';
                 if (campoStAnt) campoStAnt.value = String(d.status || '').toUpperCase();
-                if (campoStAtu) campoStAtu.value = STATUS_ATUAL_FIXO;
+                definirStatusAtualDropdown(d.status);
                 iniciarRelogioDigitacao();
 
                 modalBackdrop.classList.add('open');
@@ -628,16 +639,16 @@
                 }
             }
 
-           function escHtml(s) {
-  const map = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  };
-  return String(s ?? '').replace(/[&<>"']/g, (ch) => map[ch]);
-}
+            function escHtml(s) {
+                var map = {
+                    '&': '\u0026amp;',
+                    '<': '\u0026lt;',
+                    '>': '\u0026gt;',
+                    '"': '\u0026quot;',
+                    "'": '\u0026#39;'
+                };
+                return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) { return map[ch]; });
+            }
 
             var CSS_IMP = ''
                 + ':root { --navy: #12355f; --navy-2: #1d4b82; --ice: #eaf1fb; --sky: #d1eaf9; --line: #d3deee; --muted: #5d6f8c; --swoosh: #4d77b0; }'
@@ -701,8 +712,8 @@
                 var campo = function (rot) { return '<div class="campo">' + rot + ' <i></i></div>'; };
                 var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">'
                     + '<title>Andamento — Protocolo ' + escHtml(resumo.id) + '</title>'
-                    + '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">'
-                    + '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">'
+                    + '<link rel="stylesheet" href="[https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css)">'
+                    + '<link href="[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap)" rel="stylesheet">'
                     + '<style>' + CSS_IMP + '</style></head><body>'
                     + '<header class="cab"><div class="logo"><div class="mark"><i class="fa-solid fa-scale-balanced"></i></div><span>Jurídico CSSG</span></div>'
                     + '<div class="emit">Emitido em ' + escHtml(agoraFormatadoBr()) + '<br>por ' + escHtml(USUARIO_IMP) + '</div></header>'
@@ -1045,6 +1056,16 @@
                     return false;
                 }
 
+                var statusEscolhido = selectStAtu ? String(selectStAtu.value || '').trim().toUpperCase() : '';
+                if (!statusEscolhido || STATUS_ATUAL_OPCOES.indexOf(statusEscolhido) === -1) {
+                    popupJuridico({
+                        icon: 'warning',
+                        title: 'Status atual obrigatório',
+                        text: 'Selecione EM ANDAMENTO ou AGUARDANDO PARECER JURÍDICO antes de gravar.'
+                    }).then(function () { if (selectStAtu) selectStAtu.focus(); });
+                    return false;
+                }
+
                 if (!campoComent || !campoComent.value.trim()) {
                     popupJuridico({
                         icon: 'warning',
@@ -1064,7 +1085,7 @@
 
                 var formData = new FormData(formAndamento);
                 formData.set('status_anterior', campoStAnt ? campoStAnt.value : '');
-                formData.set('status_atual', STATUS_ATUAL_FIXO);
+                formData.set('status_atual', statusEscolhido);
 
                 try {
                     var resp = await fetch(ENDPOINT_ANDAMENTO, {
@@ -1083,7 +1104,7 @@
                     restaurar();
 
                     if (dados && (dados.status === 'success' || dados.sucesso)) {
-                        var novoStatus = String(dados.status_atual || STATUS_ATUAL_FIXO).toUpperCase();
+                        var novoStatus = String(dados.status_atual || statusEscolhido).toUpperCase();
                         var idAlterado = parseInt(campoOcorId.value, 10) || 0;
 
                         todosRegistros = todosRegistros.map(function (item) {
@@ -1319,7 +1340,7 @@
             };
 
             if (typeof console !== 'undefined' && console.log) {
-                console.log('[PRISMA Andamento] Inicializado com sucesso (v6-timeline-edit-comentario, usuario_id=' + USUARIO_ID + ').');
+                console.log('[PRISMA Andamento] Inicializado com sucesso (v8-select-status-atual, usuario_id=' + USUARIO_ID + ').');
             }
         } catch (errInit) {
             if (typeof console !== 'undefined' && console.error) {

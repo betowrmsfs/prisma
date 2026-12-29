@@ -15,9 +15,10 @@
             { tipo: 'envolvido',   rotulo: 'Envolvido',   plural: 'Envolvidos',   icone: 'fa-user' },
             { tipo: 'anexo',       rotulo: 'Anexo',       plural: 'Anexos',       icone: 'fa-paperclip' }
         ];
+        const SITUACOES_VALIDAS = ['andamento', 'parecer_juridico', 'encerrada', 'todas'];
         const DADOS_INICIAIS = cfg.dadosIniciais || {
             registros: [],
-            contagens: { andamento: 0, encerrada: 0, todas: 0 }
+            contagens: { andamento: 0, parecer_juridico: 0, encerrada: 0, todas: 0 }
         };
         const SITUACAO_INICIAL = cfg.situacaoInicial || 'andamento';
         const ROTULOS_ACOES = Object.assign({
@@ -109,12 +110,12 @@
         };
 
         function escaparHtml(valor) {
-    return String(valor ?? '')
+    return String(valor == null ? '' : valor)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/'/g, '&#39;');
 }
 
         const esc = escaparHtml;
@@ -124,10 +125,11 @@
         }
 
         function classeStatus(status, encerrada) {
-            const s = String(status || '').trim().toUpperCase();
+            const s = String(status || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             if (encerrada || s === 'ENCERRADA') return 'st-encerrada';
-            if (s === 'ABERTURA / INVESTIGAÇÃO') return 'st-abertura';
-            if (s === 'ACOMPANHAMENTO DA SITUAÇÃO') return 'st-acompanhamento';
+            if (s.includes('PARECER JURIDICO')) return 'st-parecer';
+            if (s === 'ABERTURA / INVESTIGACAO') return 'st-abertura';
+            if (s === 'ACOMPANHAMENTO DA SITUACAO') return 'st-acompanhamento';
             if (s === 'EM ANDAMENTO') return 'st-andamento';
             return s === '' ? 'st-outro' : 'st-andamento';
         }
@@ -180,7 +182,7 @@
 
         function atualizarContagens(c) {
             if (!c) return;
-            ['andamento', 'encerrada', 'todas'].forEach(function (k) {
+            SITUACOES_VALIDAS.forEach(function (k) {
                 const el = raiz.querySelector('#n-' + k);
                 if (el) el.textContent = parseInt(c[k], 10) || 0;
             });
@@ -215,6 +217,7 @@
         function mensagemVazia() {
             if (inputTexto && inputTexto.value.trim() !== '') return 'Nenhum processo corresponde ao filtro.';
             if (situacaoAtual === 'encerrada') return 'Nenhuma ocorrência encerrada.';
+            if (situacaoAtual === 'parecer_juridico') return 'Nenhuma ocorrência aguardando parecer jurídico.';
             if (situacaoAtual === 'andamento') return 'Nenhuma ocorrência em andamento.';
             return 'Nenhum processo cadastrado.';
         }
@@ -1060,7 +1063,7 @@
         window.addEventListener('popstate', function () {
             const urlAtual = new URL(window.location.href);
             const novaSit = urlAtual.searchParams.get('situacao');
-            if (novaSit && ['andamento', 'encerrada', 'todas'].includes(novaSit)) {
+            if (novaSit && SITUACOES_VALIDAS.includes(novaSit)) {
                 situacaoAtual = novaSit;
                 marcarSituacao();
             }

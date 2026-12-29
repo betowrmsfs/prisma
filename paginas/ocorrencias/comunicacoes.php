@@ -29,8 +29,8 @@ $TAB_ANDAMENTOS   = 'juridico_andamentos';
 $MEIOS = ['LIGAÇÃO TELEFÔNICA', 'WHATSAPP', 'SMS', 'E-MAIL', 'PRESENCIAL', 'BILHETE NA AGENDA', 'CARTA', 'OUTRO'];
 
 $STATUS_PERMITIDOS = [
-    'ABERTURA / INVESTIGAÇÃO',
-    'ACOMPANHAMENTO DA SITUAÇÃO',
+    'ABERTURA',
+    'AGUARDANDO DECISÃO JURÍDICA',
     'EM ANDAMENTO',
     'ENCERRADA',
 ];
@@ -809,16 +809,16 @@ $configJson = json_encode([
                             <?php foreach ($cardsPaginaAtual as $reg): ?>
                                 <?php
                                     $stUpper = mb_strtoupper($reg['status'], 'UTF-8');
-                                    $clsSt = 'st-outro';
-                                    if ($stUpper === 'ABERTURA / INVESTIGAÇÃO') {
-                                        $clsSt = 'st-abertura';
-                                    } elseif ($stUpper === 'EM ANDAMENTO') {
-                                        $clsSt = 'st-andamento';
-                                    } elseif ($stUpper === 'ENCERRADA') {
-                                        $clsSt = 'st-encerrada';
-                                    } elseif ($stUpper === 'ACOMPANHAMENTO DA SITUAÇÃO') {
-                                        $clsSt = 'st-acompanhamento';
-                                    }
+                                        $clsSt = 'st-outro';
+                                        if ($stUpper === 'ABERTURA') {
+                                            $clsSt = 'st-abertura';
+                                        } elseif ($stUpper === 'EM ANDAMENTO') {
+                                            $clsSt = 'st-andamento';
+                                        } elseif ($stUpper === 'ENCERRADA') {
+                                            $clsSt = 'st-encerrada';
+                                        } elseif ($stUpper === 'AGUARDANDO DECISÃO JURÍDICA') {
+                                            $clsSt = 'st-acompanhamento';
+                                        }
 
                                     $grUpper = mb_strtoupper($reg['gravidade'], 'UTF-8');
                                     $clsGr = 'gr-media';

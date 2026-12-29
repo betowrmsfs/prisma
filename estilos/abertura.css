@@ -654,6 +654,9 @@ body.jur-abertura-standalone {
     border-top: 1px solid #e2e8f0;
 }
 
+/* ==========================================================
+   POPUP (SweetAlert2) - profundidade, sombra inferior e tipografia
+   ========================================================== */
 .swal2-container.swal-fil-container {
     background: rgba(241, 245, 249, 0.72) !important;
     backdrop-filter: blur(4px);
@@ -662,35 +665,53 @@ body.jur-abertura-standalone {
 
 .swal-fil-popup {
     background: #132c4e !important;
-    color: #f1f5f9 !important;
-    border-radius: 12px !important;
-    padding: 22px 24px !important;
-    max-width: 460px !important;
+    color: #f8fafc !important;
+    border-radius: 14px !important;
+    padding: 28px 30px 26px !important;
+    max-width: 520px !important;
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    box-shadow: 0 30px 70px rgba(15, 23, 42, 0.35), 0 0 0 6px rgba(255, 255, 255, 0.6) !important;
+    /* Borda clara externa + sombra escura difusa, deslocada para baixo (glow inferior) */
+    box-shadow:
+        0 0 0 6px rgba(255, 255, 255, 0.6),
+        0 42px 60px -18px rgba(2, 8, 20, 0.88),
+        0 22px 34px -12px rgba(2, 8, 20, 0.7),
+        0 0 46px rgba(2, 8, 20, 0.45) !important;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
 }
 
 .swal-fil-titulo {
-    font-size: 17px !important;
-    font-weight: 700 !important;
-    color: #f1f5f9 !important;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+    font-size: 21px !important;
+    font-weight: 800 !important;
+    line-height: 1.3 !important;
+    letter-spacing: 0.01em !important;
+    color: #ffffff !important;
+    margin: 6px 0 14px !important;
 }
 
 .swal-fil-html {
-    font-size: 13.5px !important;
-    color: #e2e8f0 !important;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 500 !important;
+    line-height: 1.65 !important;
+    color: #e6edf6 !important;
+    margin: 0 0 6px !important;
+    text-align: left !important;
 }
 
 .swal-fil-btn {
-    height: 36px;
-    padding: 0 16px;
-    border-radius: 8px;
-    font-size: 13px;
+    height: 40px;
+    min-width: 120px;
+    padding: 0 20px;
+    border-radius: 9px;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
     font-weight: 700;
     border: 1px solid #D4A94F;
     background: #D4A94F;
     color: #1e293b;
     cursor: pointer;
+    box-shadow: 0 6px 14px rgba(2, 8, 20, 0.35);
 }
 
 .swal-fil-btn:hover {
@@ -730,5 +751,13 @@ body.jur-abertura-standalone {
 
     #jurAberturaRoot .sev {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .swal-fil-popup {
+        padding: 22px 20px 20px !important;
+    }
+
+    .swal-fil-html {
+        font-size: 15px !important;
     }
 }

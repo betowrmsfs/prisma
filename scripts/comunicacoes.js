@@ -113,20 +113,19 @@
         var ativaInstancia   = true;
 
         function escaparHtml(valor) {
-            return String(valor == null ? '' : valor)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
+    return String(valor == null ? '' : valor)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
         function classeStatus(status) {
             var s = String(status || '').trim().toUpperCase();
-            if (s === 'ABERTURA / INVESTIGAÇÃO') return 'st-abertura';
+            if (s === 'ABERTURA') return 'st-abertura';
             if (s === 'EM ANDAMENTO') return 'st-andamento';
             if (s === 'ENCERRADA') return 'st-encerrada';
-            if (s === 'ACOMPANHAMENTO DA SITUAÇÃO') return 'st-acompanhamento';
+            if (s === 'AGUARDANDO DECISÃO JURÍDICA') return 'st-acompanhamento';
             return 'st-outro';
         }
 

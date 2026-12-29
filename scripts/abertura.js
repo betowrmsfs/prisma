@@ -367,6 +367,17 @@
             if (formOcorrencia) {
                 formOcorrencia.addEventListener('submit', salvar);
             }
+
+            // Orientação exibida ao carregar o formulário (uma única vez)
+            popupJuridico({
+                icon: 'info',
+                iconColor: '#D4A94F',
+                title: 'Orientação Importante',
+                text: 'Eventuais provas documentais, imagens, vídeos ou outros elementos relacionados à ocorrência deverão ser inseridos na pasta específica do procedimento no Google Drive, cujo link de acesso será disponibilizado pela Assessoria Jurídica após a abertura do procedimento.',
+                confirmButtonText: 'Entendi',
+                allowOutsideClick: false,
+                allowEscapeKey: false
+            });
         }
     }
 

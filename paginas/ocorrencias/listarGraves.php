@@ -102,11 +102,40 @@ if (!$sessao['autenticado']) {
     }
 }
 
+/* Status exibidos no filtro, na ordem em que devem aparecer no dropdown */
 $STATUS_PERMITIDOS = [
-    'ABERTURA / INVESTIGAÇÃO',
-    'ACOMPANHAMENTO DA SITUAÇÃO',
+    'ABERTURA',
+    'EM ANDAMENTO',
+    'AGUARDANDO PARECER JURÍDICO',
     'ENCERRADA',
 ];
+
+/**
+ * Cada status exibido e os valores antigos que podem estar gravados no banco.
+ */
+function statusAliasesJur(): array
+{
+    return [
+        'ABERTURA'                    => ['ABERTURA', 'ABERTURA / INVESTIGAÇÃO', 'ABERTURA / INVESTIGACAO'],
+        'EM ANDAMENTO'                => ['EM ANDAMENTO'],
+        'AGUARDANDO PARECER JURÍDICO' => ['AGUARDANDO PARECER JURÍDICO', 'AGUARDANDO DECISÃO JURÍDICA', 'ACOMPANHAMENTO DA SITUAÇÃO'],
+        'ENCERRADA'                   => ['ENCERRADA'],
+    ];
+}
+
+/**
+ * Converte qualquer valor de status (novo ou antigo) para o nome exibido.
+ */
+function canonicalizarStatusJur(?string $status): string
+{
+    $s = mb_strtoupper(trim((string) $status), 'UTF-8');
+    foreach (statusAliasesJur() as $canonico => $lista) {
+        if (in_array($s, $lista, true)) {
+            return $canonico;
+        }
+    }
+    return $s;
+}
 
 $GRAVIDADES_PERMITIDAS = [
     'Baixa',
@@ -323,10 +352,16 @@ function consultarOcorrenciasJuridicas(?PDO $pdo, string $termoAluno, string $st
         $params[':nome']   = '%' . $escaped . '%';
     }
 
-    $statusLimpo = mb_strtoupper(trim($statusFiltro), 'UTF-8');
-    if ($statusLimpo !== '') {
-        $where[] = 'UPPER(TRIM(o.status)) = :status';
-        $params[':status'] = $statusLimpo;
+    /* Filtro de status: compara com o status atual e com os valores antigos gravados */
+    $statusCanonico = canonicalizarStatusJur($statusFiltro);
+    if ($statusCanonico !== '') {
+        $aliasesStatus = statusAliasesJur()[$statusCanonico] ?? [$statusCanonico];
+        $marcadoresSt  = [];
+        foreach (array_values($aliasesStatus) as $idxSt => $valorSt) {
+            $marcadoresSt[]               = ':status' . $idxSt;
+            $params[':status' . $idxSt]   = $valorSt;
+        }
+        $where[] = 'UPPER(TRIM(o.status)) IN (' . implode(', ', $marcadoresSt) . ')';
     }
 
     $selectSexo      = $colSexoAluno ? "COALESCE(a.`{$colSexoAluno}`, '') AS aluno_sexo" : "'' AS aluno_sexo";
@@ -387,7 +422,7 @@ function consultarOcorrenciasJuridicas(?PDO $pdo, string $termoAluno, string $st
         $item['gravidade']              = normalizarGravidadeJur($item['gravidade'] ?? 'Média');
         $item['localFato']              = mb_strtoupper(trim((string) ($item['localFato'] ?? '')), 'UTF-8');
         $item['relatoFatos']            = mb_strtoupper(trim((string) ($item['relatoFatos'] ?? '')), 'UTF-8');
-        $item['status']                 = mb_strtoupper(trim((string) ($item['status'] ?? '')), 'UTF-8');
+        $item['status']                 = canonicalizarStatusJur($item['status'] ?? '');
         $item['created_at_fmt']         = formatarDataHoraBr($item['created_at'] ?? null);
         $item['ultima_modificacao_fmt'] = formatarDataHoraBr($item['ultima_modificacao'] ?? null);
         $usrLimpo                       = trim((string) ($item['ultimo_usuario'] ?? ''));
@@ -521,8 +556,12 @@ $filtroStatus = trim((string) ($_GET['status'] ?? ''));
 $paginaAtual  = max(1, (int) ($_GET['pagina_num'] ?? $_GET['p'] ?? 1));
 $porPagina    = 2;
 
-if ($filtroStatus !== '' && !in_array(mb_strtoupper($filtroStatus, 'UTF-8'), $STATUS_PERMITIDOS, true)) {
-    $filtroStatus = '';
+/* Aceita também valores antigos (ex.: ABERTURA / INVESTIGAÇÃO) e converte para o status exibido */
+if ($filtroStatus !== '') {
+    $filtroStatus = canonicalizarStatusJur($filtroStatus);
+    if (!in_array($filtroStatus, $STATUS_PERMITIDOS, true)) {
+        $filtroStatus = '';
+    }
 }
 
 if ($ehAjax) {
@@ -671,14 +710,16 @@ $embutidoEmLayout = defined('DENTRO_DO_SISTEMA');
                     <div class="jur-cards-grid">
                         <?php foreach ($cardsPaginaAtual as $reg): ?>
                             <?php
-                                $stUpper = mb_strtoupper($reg['status'], 'UTF-8');
+                                $stUpper = canonicalizarStatusJur($reg['status']);
                                 $clsSt = 'st-outro';
-                                if ($stUpper === 'ABERTURA / INVESTIGAÇÃO') {
+                                if ($stUpper === 'ABERTURA') {
                                     $clsSt = 'st-abertura';
-                                } elseif ($stUpper === 'ACOMPANHAMENTO DA SITUAÇÃO') {
+                                } elseif ($stUpper === 'EM ANDAMENTO') {
                                     $clsSt = 'st-andamento';
                                 } elseif ($stUpper === 'ENCERRADA') {
                                     $clsSt = 'st-encerrada';
+                                } elseif ($stUpper === 'AGUARDANDO PARECER JURÍDICO') {
+                                    $clsSt = 'st-acompanhamento';
                                 }
 
                                 $grUpper = mb_strtoupper($reg['gravidade'], 'UTF-8');

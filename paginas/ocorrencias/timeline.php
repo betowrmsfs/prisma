@@ -113,6 +113,7 @@ $FONTES = [
 ];
 
 $PALAVRAS_ENCERRADO = ['ENCERRAD', 'FINALIZAD', 'CONCLU', 'ARQUIVAD', 'RESOLVID', 'FECHAD', 'CANCELAD', 'BAIXAD'];
+$PALAVRAS_PARECER_JURIDICO = ['AGUARDANDO PARECER JURIDICO', 'PARECER JURIDICO'];
 $VISUALIZAVEIS = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'txt', 'mp3', 'mp4'];
 $URL_ANEXO = '/prisma/paginas/ocorrencias/anexo.php';
 $DIRETORIOS_ANEXOS = [
@@ -120,7 +121,7 @@ $DIRETORIOS_ANEXOS = [
     dirname(__DIR__, 2),
     dirname(__DIR__, 3),
 ];
-$SITUACOES = ['andamento', 'encerrada', 'todas'];
+$SITUACOES = ['andamento', 'parecer_juridico', 'encerrada', 'todas'];
 
 if (!defined('TL_COLS_DATA')) {
     define('TL_COLS_DATA', ['created_at', 'data_hora', 'datahora', 'dataHora', 'data', 'dta', 'criado_em', 'dt_registro', 'dtaRegistro']);
@@ -226,6 +227,24 @@ if (!function_exists('ehEncerradaTl')) {
         $s = semAcentoUpTl($status);
         foreach ($palavras as $p) {
             if ($s !== '' && strpos($s, $p) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+if (!function_exists('ehParecerJuridicoTl')) {
+    function ehParecerJuridicoTl(string $status, array $palavras = []): bool
+    {
+        $s = semAcentoUpTl($status);
+        if ($s === '') {
+            return false;
+        }
+        $lista = !empty($palavras) ? $palavras : ['AGUARDANDO PARECER JURIDICO', 'PARECER JURIDICO'];
+        foreach ($lista as $p) {
+            $pn = semAcentoUpTl((string) $p);
+            if ($pn !== '' && strpos($s, $pn) !== false) {
                 return true;
             }
         }
@@ -440,7 +459,7 @@ if (!function_exists('localizarArquivoAnexoTl')) {
 }
 
 if (!function_exists('consultarProcessosTl')) {
-    function consultarProcessosTl(?PDO $pdo, array $FONTES, array $PALAVRAS, string $situacao, string $termo): array
+    function consultarProcessosTl(?PDO $pdo, array $FONTES, array $PALAVRAS, string $situacao, string $termo, array $palavrasParecer = []): array
     {
         if (!($pdo instanceof PDO)) {
             throw new RuntimeException('Conexão com o banco de dados indisponível.');
@@ -461,14 +480,23 @@ if (!function_exists('consultarProcessosTl')) {
 
         $linhas = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 
-        $contagens = ['andamento' => 0, 'encerrada' => 0, 'todas' => 0];
+        $contagens = ['andamento' => 0, 'parecer_juridico' => 0, 'encerrada' => 0, 'todas' => 0];
         $termoBusca = semAcentoUpTl(trim($termo));
         $registros  = [];
 
         foreach ($linhas as $l) {
             $status    = mb_strtoupper(trim((string) ($l['status'] ?? '')), 'UTF-8');
             $encerrada = ehEncerradaTl($status, $PALAVRAS);
-            $contagens[$encerrada ? 'encerrada' : 'andamento']++;
+            $parecerJur = !$encerrada && ehParecerJuridicoTl($status, $palavrasParecer);
+
+            if ($encerrada) {
+                $contagens['encerrada']++;
+            } else {
+                $contagens['andamento']++;
+                if ($parecerJur) {
+                    $contagens['parecer_juridico']++;
+                }
+            }
             $contagens['todas']++;
 
             $dataFmt = formatarDataHoraCompletaTl($l['dtaFato'] ?? '');
@@ -476,7 +504,13 @@ if (!function_exists('consultarProcessosTl')) {
             $nome    = mb_strtoupper(trim((string) ($l['nome'] ?? '')), 'UTF-8');
             $grav    = mb_strtoupper(trim((string) ($l['gravidade'] ?? '')), 'UTF-8');
 
-            if ($situacao !== 'todas' && ($encerrada ? 'encerrada' : 'andamento') !== $situacao) {
+            if ($situacao === 'encerrada' && !$encerrada) {
+                continue;
+            }
+            if ($situacao === 'andamento' && $encerrada) {
+                continue;
+            }
+            if ($situacao === 'parecer_juridico' && !$parecerJur) {
                 continue;
             }
             if ($termoBusca !== '' && strpos(semAcentoUpTl($dataFmt . ' ' . $codigo . ' ' . $nome . ' ' . $grav . ' ' . $status), $termoBusca) === false) {
@@ -490,16 +524,17 @@ if (!function_exists('consultarProcessosTl')) {
 
             [$fotoUrl, $fotoPad] = fotoAlunoJurTl(trim((string) ($l['codigo'] ?? '')), $l['sexo'] ?? '');
             $registros[] = [
-                'id'        => (int) ($l['id'] ?? 0),
-                'data'      => $dataFmt !== '' ? $dataFmt : '—',
-                'codigo'    => $codigo,
-                'nome'      => $nome,
-                'gravidade' => $grav,
-                'status'    => $status,
-                'encerrada' => $encerrada,
-                'qtd'       => $qtd,
-                'foto'      => $fotoUrl,
-                'fotoPad'   => $fotoPad,
+                'id'               => (int) ($l['id'] ?? 0),
+                'data'             => $dataFmt !== '' ? $dataFmt : '—',
+                'codigo'           => $codigo,
+                'nome'             => $nome,
+                'gravidade'        => $grav,
+                'status'           => $status,
+                'encerrada'        => $encerrada,
+                'parecer_juridico' => $parecerJur,
+                'qtd'              => $qtd,
+                'foto'             => $fotoUrl,
+                'fotoPad'          => $fotoPad,
             ];
         }
 
@@ -839,7 +874,7 @@ if ($ehAjax) {
     $situacaoReq = in_array($_GET['situacao'] ?? '', $SITUACOES, true) ? $_GET['situacao'] : 'andamento';
 
     try {
-        $lista = consultarProcessosTl($pdo, $FONTES, $PALAVRAS_ENCERRADO, $situacaoReq, $filtroTexto);
+        $lista = consultarProcessosTl($pdo, $FONTES, $PALAVRAS_ENCERRADO, $situacaoReq, $filtroTexto, $PALAVRAS_PARECER_JURIDICO);
         echo json_encode([
             'status'    => 'success',
             'sucesso'   => true,
@@ -858,11 +893,14 @@ if ($ehAjax) {
     exit;
 }
 
-$dadosIniciais = ['registros' => [], 'contagens' => ['andamento' => 0, 'encerrada' => 0, 'todas' => 0]];
+$dadosIniciais = [
+    'registros' => [],
+    'contagens' => ['andamento' => 0, 'parecer_juridico' => 0, 'encerrada' => 0, 'todas' => 0],
+];
 $erroConsulta  = '';
 
 try {
-    $dadosIniciais = consultarProcessosTl($pdo, $FONTES, $PALAVRAS_ENCERRADO, $situacaoInicial, $filtroTexto);
+    $dadosIniciais = consultarProcessosTl($pdo, $FONTES, $PALAVRAS_ENCERRADO, $situacaoInicial, $filtroTexto, $PALAVRAS_PARECER_JURIDICO);
 } catch (Throwable $e) {
     $erroConsulta = 'Erro ao carregar ocorrências jurídicas: ' . $e->getMessage();
 }
@@ -1087,6 +1125,9 @@ $flagsScript = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UT
                             <div class="jur-seg" id="seg-situacao" role="tablist">
                                 <button type="button" data-sit="andamento" role="tab">
                                     <i class="fa-solid fa-hourglass-half"></i> Em andamento <span class="n" id="n-andamento"><?= (int) $dadosIniciais['contagens']['andamento'] ?></span>
+                                </button>
+                                <button type="button" data-sit="parecer_juridico" role="tab">
+                                    <i class="fa-solid fa-scale-balanced"></i> Aguardando parecer jurídico <span class="n" id="n-parecer_juridico"><?= (int) $dadosIniciais['contagens']['parecer_juridico'] ?></span>
                                 </button>
                                 <button type="button" data-sit="encerrada" role="tab">
                                     <i class="fa-solid fa-circle-check"></i> Encerradas <span class="n" id="n-encerrada"><?= (int) $dadosIniciais['contagens']['encerrada'] ?></span>
